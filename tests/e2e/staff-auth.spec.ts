@@ -189,3 +189,40 @@ test("se enrola un puesto y una persona opera con su PIN; en el puesto no existe
   await expect(page.getByRole("heading", { name: "¿Quién opera?" })).toBeVisible();
   await station.close();
 });
+
+// Recorrido de todas las pantallas del sistema interno: ninguna tiene que desbordar de costado ni estar
+// rota, en celular (360 px) y en escritorio. Es el "recorrido en celular" del cierre de la etapa.
+const SCREENS = [
+  "/admin",
+  "/admin/personal",
+  "/admin/roles",
+  "/admin/dispositivos",
+  "/admin/auditoria",
+  "/admin/importaciones",
+  "/admin/configuracion/sedes",
+  "/admin/configuracion/horarios",
+  "/admin/configuracion/feriados-y-dias-especiales",
+  "/admin/configuracion/negocio",
+  "/admin/configuracion/seguridad",
+  "/admin/plataforma",
+  "/admin/perfil",
+  "/admin/ayuda",
+  "/admin/ayuda/entrar-al-sistema",
+  "/admin/permisos/staff.manage",
+];
+
+test("todas las pantallas del sistema se ven bien, sin desborde horizontal", async () => {
+  for (const screen of SCREENS) {
+    await admin.goto(screen);
+    await admin.waitForLoadState("load");
+    await admin.waitForTimeout(400);
+    await expect(
+      admin.getByText("This page could not be found."),
+      `${screen} no existe`,
+    ).toHaveCount(0);
+    const overflow = await admin.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(overflow, `${screen} tiene scroll horizontal`).toBe(false);
+  }
+});

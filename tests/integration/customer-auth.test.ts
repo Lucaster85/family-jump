@@ -360,3 +360,38 @@ describe("límite de pedidos en los flujos de ingreso (P10)", () => {
     expect(statuses[3]).toBe(429);
   });
 });
+
+describe("seguridad: no se puede usar la app para mandar correo a otras personas (P20)", () => {
+  it("los pedidos de código de recuperación se limitan también por IP (20 por hora), no solo por email", async () => {
+    const t = createTestAuth(db, { rateLimited: true });
+    const statuses: number[] = [];
+    for (let n = 0; n < 21; n++) {
+      const response = await authRequest(
+        t.auth,
+        "/email-otp/request-password-reset",
+        { email: `victima${n}@ejemplo.com` },
+        { headers: { "x-forwarded-for": "203.0.113.77" } },
+      );
+      statuses.push(response.status);
+    }
+    expect(statuses.slice(0, 20).every((s) => s !== 429)).toBe(true);
+    expect(statuses[20]).toBe(429);
+  });
+
+  it("el límite por IP no se evita inventando direcciones por delante en x-forwarded-for", async () => {
+    const t = createTestAuth(db, { rateLimited: true });
+    const statuses: number[] = [];
+    for (let n = 0; n < 6; n++) {
+      // Cada pedido manda una IP falsa distinta por delante; el proxy agrega la verdadera al final.
+      const response = await authRequest(
+        t.auth,
+        "/sign-up/email",
+        { name: "Ana", email: `fake${n}@ejemplo.com`, password: PASSWORD },
+        { headers: { "x-forwarded-for": `10.9.8.${n}, 203.0.113.88` } },
+      );
+      statuses.push(response.status);
+    }
+    expect(statuses.slice(0, 5)).toEqual([200, 200, 200, 200, 200]);
+    expect(statuses[5]).toBe(429);
+  });
+});

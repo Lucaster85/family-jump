@@ -166,10 +166,14 @@ export function createAuth({ db, env, sendOtp, limiter, googleOverride }: AuthDe
             if (email) checks.push([rateLimitKey("login", "email", email), RATE_LIMITS.login]);
           } else if (ctx.path === "/sign-up/email") {
             checks.push([rateLimitKey("signup", "ip", ip), RATE_LIMITS.signUp]);
-          } else if (ctx.path === "/email-otp/request-password-reset" && email) {
-            checks.push([rateLimitKey("recovery", "email", email), RATE_LIMITS.recovery]);
-          } else if (ctx.path === "/email-otp/send-verification-otp" && email) {
-            checks.push([rateLimitKey("resend-code", "email", email), RATE_LIMITS.resendCode]);
+          } else if (ctx.path === "/email-otp/request-password-reset") {
+            checks.push([rateLimitKey("otp", "ip", ip), RATE_LIMITS.otpPerIp]);
+            if (email)
+              checks.push([rateLimitKey("recovery", "email", email), RATE_LIMITS.recovery]);
+          } else if (ctx.path === "/email-otp/send-verification-otp") {
+            checks.push([rateLimitKey("otp", "ip", ip), RATE_LIMITS.otpPerIp]);
+            if (email)
+              checks.push([rateLimitKey("resend-code", "email", email), RATE_LIMITS.resendCode]);
           }
           for (const [key, rule] of checks) {
             if (!(await limiter(key, rule))) {

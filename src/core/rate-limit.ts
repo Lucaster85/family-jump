@@ -25,6 +25,8 @@ export const RATE_LIMITS = {
   login: { limit: 10, windowSeconds: 15 * 60 },
   signUp: { limit: 5, windowSeconds: 60 * 60 },
   recovery: { limit: 3, windowSeconds: 60 * 60 },
+  /** Pedidos de códigos por email (recuperación y reenvío) desde una misma IP: evita usar la app para mandar correo a otros. */
+  otpPerIp: { limit: 20, windowSeconds: 60 * 60 },
   /** Reenvío del código de verificación. */
   resendCode: { limit: 5, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;

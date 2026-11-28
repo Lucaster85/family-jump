@@ -565,6 +565,12 @@ En GitHub (no en la app): usuario y token de Docker Hub; y, por cliente, la cone
 
 Se completa al cerrar cada paso.
 
+> **Cierre de la etapa (2026-11-28).** La tabla de abajo **quedó sin horas por paso**, y no por olvido: los pasos se ejecutaron de corrido en una sola sesión y varios se commitearon juntos, así que la hora de cada commit no mide lo que llevó cada uno, y las horas del usuario (planificación, revisión) no se registraron. Los únicos datos reales y verificables son estos:
+>
+> - **Tiempo de pared de toda la etapa:** de las 13:23 (primer commit de planificación) a las ~19:00 del mismo día, con una pausa por falta de internet del usuario. La ejecución con Sonnet fue **mucho más rápida que lo estimado** por tamaño; lo que más tiempo llevó no fue escribir código sino **estabilizar las pruebas de punta a punta** (hidratación, límites de pedidos, estados de navegador) y la **revisión de seguridad** (6 hallazgos corregidos, ver `etapa-0-revision-de-seguridad.md`).
+> - **Resultado:** 20 pasos entregados, 477 pruebas de unidades e integración y 44 de punta a punta (celular y escritorio), 17 temas de ayuda, 13 migraciones.
+> - **Para recalcular las horas por tamaño** hace falta que el usuario ponga sus propias horas (revisión, decisiones, pruebas a mano); sin ese dato, **no se tocan las horas por tamaño de `docs/10-plan-por-etapas.md`** y se las sigue tratando como hipótesis. Para las próximas etapas conviene anotar al cerrar cada paso cuánto llevó.
+
 | Paso | Tamaño | Planificación (h) | Ejecución (h) | Pruebas y correcciones (h) | Notas |
 |---|---|---|---|---|---|
 | P1 | M | | | | |
