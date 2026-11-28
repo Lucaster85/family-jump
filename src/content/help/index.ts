@@ -106,7 +106,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       "excepcion",
     ],
     file: "darle-a-alguien-un-permiso-extra.md",
-    screens: ["/admin/permisos"],
+    screens: ["/admin/permisos/[permiso]"],
   },
   {
     id: "entrar-al-sistema",
@@ -174,5 +174,21 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
     file: "si-te-bloqueaste-u-olvidaste-la-contrasena.md",
     screens: [],
+  },
+  {
+    id: "como-usar-la-ayuda",
+    category: "Ayuda",
+    title: "Cómo usar la ayuda",
+    keywords: [
+      "ayuda",
+      "buscar",
+      "buscador",
+      "tema",
+      "boton de ayuda",
+      "signo de pregunta",
+      "ayuda de la pantalla",
+    ],
+    file: "como-usar-la-ayuda.md",
+    screens: ["/admin/ayuda", "/admin/ayuda/[tema]"],
   },
 ];
