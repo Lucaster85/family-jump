@@ -1,16 +1,48 @@
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 
-// Las pruebas unitarias viven junto al código (`*.test.ts`) y no tocan la base.
-// El proyecto `integration` (contra una MySQL real) se suma en P2.
-export default defineConfig({
-  resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
-  test: {
-    projects: [
-      {
-        extends: true,
-        test: { name: "unit", include: ["src/**/*.test.ts"], environment: "node" },
-      },
-    ],
-  },
+// Dos proyectos:
+// - unit: no toca la base. Pruebas junto al código (src/**/*.test.ts) y estructurales (tests/structure).
+// - integration: contra una MySQL real (tests/integration). La base de pruebas se arma corriendo
+//   TODAS las migraciones (tests/helpers/global-setup.ts), igual que en producción.
+export default defineConfig(() => {
+  try {
+    process.loadEnvFile(); // .env local (en CI no existe y las variables vienen del flujo)
+  } catch {}
+  const testDatabaseUrl = process.env.TEST_DATABASE_URL ?? "";
+
+  return {
+    resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
+    test: {
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: "unit",
+            include: ["src/**/*.test.ts", "tests/structure/**/*.test.ts"],
+            environment: "node",
+          },
+        },
+        {
+          extends: true,
+          test: {
+            name: "integration",
+            include: ["tests/integration/**/*.test.ts"],
+            environment: "node",
+            globalSetup: ["tests/helpers/global-setup.ts"],
+            fileParallelism: false,
+            testTimeout: 20_000,
+            hookTimeout: 60_000,
+            env: {
+              TEST_DATABASE_URL: testDatabaseUrl,
+              APP_ENV: "test",
+              APP_URL: "http://localhost:3000",
+              DATABASE_URL: testDatabaseUrl,
+              MIGRATION_DATABASE_URL: testDatabaseUrl,
+            },
+          },
+        },
+      ],
+    },
+  };
 });
