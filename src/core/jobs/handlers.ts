@@ -5,6 +5,7 @@ import { DONE_RETENTION_MS } from "./worker";
 import { createEmailProvider } from "../providers/email";
 import { brandFromSettings, registerEmailJobHandler } from "../email/handler";
 import { getEnv } from "../env";
+import { cleanupUnverifiedUsers } from "../auth/cleanup";
 import { recordHeartbeat } from "../health";
 import { registerImportJobHandlers } from "../imports/service";
 import { getStorage } from "../storage";
@@ -30,6 +31,11 @@ export function registerCoreJobHandlers(): void {
     await db
       .delete(rateLimitCounters)
       .where(lt(rateLimitCounters.windowStart, new Date(now.getTime() - 24 * 3_600_000)));
+  });
+
+  // Borra las cuentas de clientes sin verificar de más de una hora (P20, seguridad).
+  registerJobHandler("users.cleanup_unverified", z.object({}), async (_payload, { db, now }) => {
+    await cleanupUnverifiedUsers(db as never, now);
   });
 
   // Señal de vida del worker (P18): se encola cada minuto; si la cola o el worker se frenan, deja de actualizarse.

@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { zipUncompressedSize } from "./zip";
 import Papa from "papaparse";
 
 export interface ParsedTable {
@@ -18,6 +19,8 @@ export class ImportFileError extends Error {
 export const MAX_IMPORT_ROWS = 20_000;
 /** Máximo de tamaño del archivo: 10 MB. */
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+/** Máximo de tamaño de una planilla ya descomprimida (protege de las "bombas de compresión"). */
+export const MAX_XLSX_UNCOMPRESSED_BYTES = 100 * 1024 * 1024;
 
 /** Quita acentos, mayúsculas y espacios de los extremos: así "Fecha " y "fecha" son la misma columna. */
 export function normalizeHeader(value: string): string {
@@ -59,6 +62,12 @@ export async function parseTable(buffer: Buffer): Promise<ParsedTable> {
 
   let table: ParsedTable;
   if (detectFormat(buffer) === "xlsx") {
+    const uncompressed = zipUncompressedSize(buffer);
+    if (uncompressed === null || uncompressed > MAX_XLSX_UNCOMPRESSED_BYTES) {
+      throw new ImportFileError(
+        "La planilla es demasiado grande o no se puede leer. Probá guardarla de nuevo desde Excel.",
+      );
+    }
     const workbook = new ExcelJS.Workbook();
     try {
       await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
