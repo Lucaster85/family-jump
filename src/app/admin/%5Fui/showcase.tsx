@@ -82,7 +82,7 @@ function Showcase() {
       <PageHeader
         title="Componentes"
         description="Página de muestra del design system. Solo existe en desarrollo."
-        helpTopic="componentes"
+
         action={<Button onClick={() => toast.show("Guardado", "success")}>Acción principal</Button>}
       />
 
