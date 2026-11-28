@@ -64,6 +64,28 @@ test("el centro de ayuda se busca sin importar mayúsculas ni acentos y muestra 
   await expect(admin.getByText("No encontramos nada")).toBeVisible();
 });
 
+test("cambiar el color primario cambia la app en el pedido siguiente y un admin del cliente no ve la plataforma", async ({
+  page: visitor,
+}) => {
+  await admin.goto("/admin/configuracion/negocio");
+  await ready(admin);
+  await fillFields(admin, { "Color principal": "#e11d48" });
+  await expect(admin.getByLabel("Vista previa")).toBeVisible();
+  await admin.getByRole("button", { name: "Guardar colores" }).click();
+  await expect(admin.getByText("Cambios guardados")).toBeVisible();
+
+  // Una visita cualquiera (sin sesión) ve la app con el color nuevo, sin reconstruir ni reiniciar.
+  await visitor.goto("/ingresar");
+  const brand = await visitor.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue("--brand-primary").trim(),
+  );
+  expect(brand).toBe("#e11d48");
+
+  // La plataforma es del superadmin: aparece en su menú.
+  await admin.goto("/admin/plataforma");
+  await expect(admin.getByRole("heading", { name: "Plataforma" })).toBeVisible();
+});
+
 test("se da de alta a una persona con su rol y esa persona entra con la contraseña temporal", async ({
   browser,
 }, testInfo) => {

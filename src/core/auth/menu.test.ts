@@ -40,6 +40,19 @@ describe("menú del sistema interno", () => {
     ]);
   });
 
+  it("la configuración de plataforma es solo del superadmin (y con ingreso personal)", () => {
+    const all = new Set(Object.keys(PERMISSIONS));
+    const admin = labels(buildMenu({ isSuperadmin: false, permissions: all, method: "password" }));
+    expect(admin).toContain("Datos y marca");
+    expect(admin).not.toContain("Plataforma");
+    expect(
+      labels(buildMenu({ isSuperadmin: true, permissions: new Set(), method: "password" })),
+    ).toContain("Plataforma");
+    expect(
+      labels(buildMenu({ isSuperadmin: true, permissions: new Set(), method: "pin" })),
+    ).not.toContain("Plataforma");
+  });
+
   it("cada ítem con permiso apunta a un permiso que existe y las direcciones no se repiten", () => {
     const hrefs = ADMIN_MENU.map((entry) => entry.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);

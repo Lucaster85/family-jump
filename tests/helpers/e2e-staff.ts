@@ -18,10 +18,28 @@ export const field = (page: Page, label: string) =>
 
 export async function fillFields(page: Page, fields: Record<string, string>) {
   await expect(async () => {
-    for (const [label, value] of Object.entries(fields)) await field(page, label).fill(value);
-    for (const [label, value] of Object.entries(fields))
-      await expect(field(page, label)).toHaveValue(value, { timeout: 500 });
-  }).toPass({ timeout: 15_000 });
+    for (const [label, value] of Object.entries(fields)) {
+      // Se espera a que React haya tomado el campo (hidratación): si se escribe antes, el DOM queda con
+      // el texto pero el estado de React vacío, y los botones que dependen de él siguen deshabilitados.
+      await expect
+        .poll(
+          () =>
+            field(page, label).evaluate((node) =>
+              Object.keys(node).some((key) => key.startsWith("__reactProps$")),
+            ),
+          { timeout: 5000 },
+        )
+        .toBe(true);
+      await field(page, label).fill(value);
+    }
+    // Se verifica dos veces, con una pausa en el medio: si la página termina de hidratarse recién ahí,
+    // React reinicia los campos y hay que volver a escribirlos.
+    for (let check = 0; check < 2; check++) {
+      for (const [label, value] of Object.entries(fields))
+        await expect(field(page, label)).toHaveValue(value, { timeout: 500 });
+      if (check === 0) await page.waitForTimeout(400);
+    }
+  }).toPass({ timeout: 20_000 });
 }
 
 /** El superadmin ingresa. Resuelve el paso que toque: cambiar la clave inicial, configurar el segundo factor o ingresar el código. */
