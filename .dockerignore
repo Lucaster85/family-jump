@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+.next
+node_modules
+dist
+.env
+.env.*
+!.env.example
+docs
+design-references
+tests
+*.md
+!README.md
+npm-debug.log*
