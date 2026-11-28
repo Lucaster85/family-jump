@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, lt, lte } from "drizzle-orm";
 import type { Database } from "../db/client";
+import { withTransaction } from "../db/transaction";
 import { jobs } from "../db/schema";
 import { nowUtc } from "../dates";
 import { enqueue } from "./enqueue";
@@ -20,7 +21,11 @@ export interface ScheduledTask {
 }
 
 /** Tareas programadas: tipo e intervalo. El worker las encola con una clave que incluye el horario. */
-export const SCHEDULED_TASKS: ScheduledTask[] = [{ type: "jobs.cleanup", everyMs: 3_600_000 }];
+export const SCHEDULED_TASKS: ScheduledTask[] = [
+  { type: "jobs.cleanup", everyMs: 3_600_000 },
+  { type: "idempotency_keys.cleanup", everyMs: 24 * 3_600_000 },
+  { type: "rate_limits.cleanup", everyMs: 3_600_000 },
+];
 
 export function retryDelayMs(attempt: number): number {
   return RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length) - 1];
@@ -37,23 +42,26 @@ export async function claimNextJob(
   workerId: string,
   now: Date = nowUtc(),
 ): Promise<ClaimedJob | null> {
-  return db.transaction(async (tx) => {
-    const [candidate] = await tx
-      .select()
-      .from(jobs)
-      .where(and(inArray(jobs.status, ["pending", "failed"]), lte(jobs.runAt, now)))
-      .orderBy(asc(jobs.runAt))
-      .limit(1)
-      .for("update", { skipLocked: true });
-    if (!candidate) return null;
+  return withTransaction(
+    async (tx) => {
+      const [candidate] = await tx
+        .select()
+        .from(jobs)
+        .where(and(inArray(jobs.status, ["pending", "failed"]), lte(jobs.runAt, now)))
+        .orderBy(asc(jobs.runAt))
+        .limit(1)
+        .for("update", { skipLocked: true });
+      if (!candidate) return null;
 
-    const attempts = candidate.attempts + 1;
-    await tx
-      .update(jobs)
-      .set({ status: "running", attempts, lockedAt: now, lockedBy: workerId, updatedAt: now })
-      .where(eq(jobs.id, candidate.id));
-    return { ...candidate, status: "running", attempts, lockedAt: now, lockedBy: workerId };
-  });
+      const attempts = candidate.attempts + 1;
+      await tx
+        .update(jobs)
+        .set({ status: "running", attempts, lockedAt: now, lockedBy: workerId, updatedAt: now })
+        .where(eq(jobs.id, candidate.id));
+      return { ...candidate, status: "running", attempts, lockedAt: now, lockedBy: workerId };
+    },
+    { db },
+  );
 }
 
 /** Ejecuta una tarea ya tomada y deja su estado: `done`, reintento o `dead`. */

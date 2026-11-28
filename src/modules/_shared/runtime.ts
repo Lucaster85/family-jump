@@ -1,0 +1,61 @@
+import { headers } from "next/headers";
+import { getCustomerSession } from "@/modules/customer-auth/queries/session";
+import type { AuthContext, EffectivePermissions, StaffSession } from "@/core/auth/authorize";
+import { getDb, type Database } from "@/core/db/client";
+import { clientIpFrom } from "@/core/client-ip";
+import { isModuleEnabled } from "@/core/modules";
+
+/**
+ * Todo lo que `defineAction` necesita del mundo exterior. Se puede reemplazar entero en las pruebas
+ * (`setActionRuntime`). Las sesiones del personal y los permisos los implementan P14 y P15.
+ */
+export interface ActionRuntime {
+  getDb(): Database;
+  getStaffSession(): Promise<StaffSession | null>;
+  getCustomerSession(): Promise<{ userId: string } | null>;
+  getAuthContext(session: StaffSession | null): AuthContext;
+  getClientIp(): Promise<string>;
+}
+
+type StaffSessionResolver = () => Promise<StaffSession | null>;
+type PermissionsResolver = (staffMemberId: string) => Promise<EffectivePermissions>;
+
+// Hasta P15 no hay sesión del personal; hasta P14, nadie tiene permisos (salvo el superadmin).
+let staffSessionResolver: StaffSessionResolver = async () => null;
+let permissionsResolver: PermissionsResolver = async () => new Map();
+
+/** Lo llama P15 para enchufar la resolución real de la sesión del personal. */
+export function setStaffSessionResolver(resolver: StaffSessionResolver): void {
+  staffSessionResolver = resolver;
+}
+
+/** Lo llama P14 para enchufar el cálculo real de los permisos efectivos. */
+export function setPermissionsResolver(resolver: PermissionsResolver): void {
+  permissionsResolver = resolver;
+}
+
+const defaultRuntime: ActionRuntime = {
+  getDb,
+  getStaffSession: () => staffSessionResolver(),
+  getCustomerSession: async () => {
+    const session = await getCustomerSession();
+    return session ? { userId: session.userId } : null;
+  },
+  getAuthContext: (session) => ({
+    session,
+    getPermissions: (staffMemberId) => permissionsResolver(staffMemberId),
+    isModuleEnabled,
+  }),
+  getClientIp: async () => clientIpFrom(await headers()),
+};
+
+let runtime: ActionRuntime = defaultRuntime;
+
+export function getActionRuntime(): ActionRuntime {
+  return runtime;
+}
+
+/** Solo para las pruebas. Sin argumento, vuelve al predeterminado. */
+export function setActionRuntime(next?: ActionRuntime): void {
+  runtime = next ?? defaultRuntime;
+}

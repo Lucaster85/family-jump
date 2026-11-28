@@ -3,6 +3,16 @@ import { latestEmailCode } from "../helpers/e2e-db";
 
 const PASSWORD = "una-clave-larga-123";
 let counter = 0;
+let ipCounter = 0;
+
+// Cada prueba "viene" de una dirección distinta: el alta de cuentas tiene límite por IP (5 por hora).
+test.beforeEach(async ({ context }) => {
+  ipCounter += 1;
+  await context.setExtraHTTPHeaders({
+    "x-forwarded-for": `10.20.${Date.now() % 250}.${ipCounter % 250}`,
+  });
+});
+
 const uniqueEmail = () => `cliente-${Date.now()}-${counter++}@ejemplo.com`;
 
 /** Espera a que la página termine de hidratarse: lo que se escribe antes se perdería. */

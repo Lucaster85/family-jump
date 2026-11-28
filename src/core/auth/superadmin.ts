@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import type { Database } from "../db/client";
+import { withTransaction } from "../db/transaction";
 import { accounts, users } from "../db/schema";
 import { nowUtc } from "../dates";
 import { newId } from "../ids";
@@ -46,26 +47,29 @@ export async function ensureSuperadmin(
   const userId = newId();
   const passwordHash = await hashPassword(env.SUPERADMIN_PASSWORD);
   const now = nowUtc();
-  await db.transaction(async (tx) => {
-    await tx.insert(users).values({
-      id: userId,
-      name: "Superadmin",
-      email,
-      emailVerified: true,
-      isSuperadmin: true,
-      status: "active",
-      createdAt: now,
-      updatedAt: now,
-    });
-    await tx.insert(accounts).values({
-      id: newId(),
-      accountId: userId,
-      providerId: "credential",
-      userId,
-      password: passwordHash,
-      createdAt: now,
-      updatedAt: now,
-    });
-  });
+  await withTransaction(
+    async (tx) => {
+      await tx.insert(users).values({
+        id: userId,
+        name: "Superadmin",
+        email,
+        emailVerified: true,
+        isSuperadmin: true,
+        status: "active",
+        createdAt: now,
+        updatedAt: now,
+      });
+      await tx.insert(accounts).values({
+        id: newId(),
+        accountId: userId,
+        providerId: "credential",
+        userId,
+        password: passwordHash,
+        createdAt: now,
+        updatedAt: now,
+      });
+    },
+    { db },
+  );
   return { status: "created", userId };
 }

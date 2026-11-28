@@ -1,0 +1,93 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { ALLOWED_API_ROUTES } from "../../src/core/api-routes";
+import "../../src/core/lookups/definitions";
+import { ALLOWED_LOOKUP_FIELDS, allLookups } from "../../src/core/lookups";
+
+const root = process.cwd();
+
+function walk(dir: string, files: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    const full = path.join(dir, entry);
+    if (statSync(full).isDirectory()) walk(full, files);
+    else files.push(full);
+  }
+  return files;
+}
+
+/** Devuelve los problemas de un archivo "use server": toda exportación tiene que ser `defineAction(...)`. */
+export function findNonDefineActionExports(source: string): string[] {
+  if (!/^\s*["']use server["']/.test(source)) return [];
+  const problems: string[] = [];
+  for (const match of source.matchAll(
+    /^export\s+(?:default\s+)?(async\s+function|function|const|let|var|class)\s+(\w+)?([^\n]*)/gm,
+  )) {
+    const [, kind, name, rest] = match;
+    if (kind === "const") {
+      const after = source.slice(match.index! + match[0].length - rest.length);
+      const isDefineAction = /^\s*=\s*defineAction\s*[(<]/.test(
+        after.split("\n").slice(0, 3).join("\n"),
+      );
+      if (!isDefineAction) problems.push(`${name}: se exporta sin defineAction`);
+    } else {
+      problems.push(`${name ?? "(anónima)"}: una acción escrita a mano (${kind})`);
+    }
+  }
+  return problems;
+}
+
+describe("estructura: acciones del servidor", () => {
+  it("toda acción del servidor está hecha con defineAction", () => {
+    const sourceFiles = walk(path.join(root, "src")).filter(
+      (file) =>
+        /\.(ts|tsx)$/.test(file) && !file.endsWith(".test.ts") && !file.endsWith(".test.tsx"),
+    );
+    const offenders: string[] = [];
+    for (const file of sourceFiles) {
+      for (const problem of findNonDefineActionExports(readFileSync(file, "utf8"))) {
+        offenders.push(`${path.relative(root, file)} → ${problem}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("el verificador detecta una acción escrita a mano y acepta defineAction", () => {
+    const bad = `"use server";\nexport async function borrarTodo() {}\nexport const otra = async () => {};`;
+    expect(findNonDefineActionExports(bad)).toHaveLength(2);
+    const good = `"use server";\nimport { defineAction } from "x";\nexport const crear = defineAction({\n name: "a" });\nexport const editar = defineAction<Foo>({ name: "b" });`;
+    expect(findNonDefineActionExports(good)).toEqual([]);
+    expect(findNonDefineActionExports(`export async function normal() {}`)).toEqual([]);
+  });
+});
+
+describe("estructura: rutas de api", () => {
+  it("toda ruta de api/ está en la lista permitida, y la lista no tiene rutas que no existen", () => {
+    const apiDir = path.join(root, "src/app/api");
+    const found = walk(apiDir)
+      .filter((file) => /route\.(ts|tsx)$/.test(file))
+      .map((file) => "/api/" + path.relative(apiDir, path.dirname(file)).split(path.sep).join("/"))
+      .map((route) => route.replace(/\/$/, ""));
+    const allowed = ALLOWED_API_ROUTES.map((route) => route.route);
+    expect(found.sort()).toEqual([...allowed].sort());
+  });
+
+  it("cada ruta permitida tiene su protección anotada", () => {
+    for (const route of ALLOWED_API_ROUTES) {
+      expect(route.protection.length, route.route).toBeGreaterThan(20);
+    }
+  });
+});
+
+describe("estructura: lookups", () => {
+  it("ningún lookup devuelve un campo fuera de la lista permitida", () => {
+    for (const lookup of allLookups()) {
+      for (const field of lookup.fields) {
+        expect(ALLOWED_LOOKUP_FIELDS as readonly string[], `${lookup.key}.${field}`).toContain(
+          field,
+        );
+      }
+    }
+    expect([...ALLOWED_LOOKUP_FIELDS]).toEqual(["id", "name", "code", "order", "level", "active"]);
+  });
+});

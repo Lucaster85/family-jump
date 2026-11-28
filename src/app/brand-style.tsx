@@ -1,13 +1,14 @@
-import { connection } from "next/server";
+import { headers } from "next/headers";
 import { getSetting } from "@/core/settings";
 import { DEFAULT_BRAND, themeCss } from "@/ui";
 
 /**
  * Aplica la marca del negocio como variables de CSS al SERVIR la página: cambiar los colores en la
- * configuración cambia la app sin reconstruir. Si la configuración no se puede leer, usa la de por defecto.
+ * configuración cambia la app sin reconstruir. Si la configuración no se puede leer, usa la de por
+ * defecto. El estilo lleva el `nonce` del pedido (política de contenido).
  */
 export async function BrandStyle() {
-  await connection();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   let css = themeCss(DEFAULT_BRAND);
   try {
     const brand = await getSetting("business.brand");
@@ -15,5 +16,5 @@ export async function BrandStyle() {
   } catch {
     // Sin base disponible la página igual se ve, con la marca por defecto.
   }
-  return <style dangerouslySetInnerHTML={{ __html: css }} />;
+  return <style nonce={nonce} dangerouslySetInnerHTML={{ __html: css }} />;
 }

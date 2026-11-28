@@ -1,6 +1,6 @@
 import { and, eq, lt } from "drizzle-orm";
 import { z } from "zod";
-import { jobs } from "../db/schema";
+import { idempotencyKeys, jobs, rateLimitCounters } from "../db/schema";
 import { DONE_RETENTION_MS } from "./worker";
 import { createEmailProvider } from "../providers/email";
 import { brandFromSettings, registerEmailJobHandler } from "../email/handler";
@@ -13,6 +13,20 @@ export function registerCoreJobHandlers(): void {
   registerJobHandler("jobs.cleanup", z.object({}), async (_payload, { db, now }) => {
     const limit = new Date(now.getTime() - DONE_RETENTION_MS);
     await db.delete(jobs).where(and(eq(jobs.status, "done"), lt(jobs.updatedAt, limit)));
+  });
+
+  // Borra las claves de idempotencia de más de 7 días (P10). Se puede correr dos veces sin daño.
+  registerJobHandler("idempotency_keys.cleanup", z.object({}), async (_payload, { db, now }) => {
+    await db
+      .delete(idempotencyKeys)
+      .where(lt(idempotencyKeys.createdAt, new Date(now.getTime() - 7 * 24 * 3_600_000)));
+  });
+
+  // Borra los contadores del límite de pedidos de ventanas de más de un día (P10).
+  registerJobHandler("rate_limits.cleanup", z.object({}), async (_payload, { db, now }) => {
+    await db
+      .delete(rateLimitCounters)
+      .where(lt(rateLimitCounters.windowStart, new Date(now.getTime() - 24 * 3_600_000)));
   });
 
   // Envío de emails (P8): el proveedor y la configuración salen de las variables de entorno.

@@ -35,7 +35,8 @@ export default defineConfig({
   ],
   webServer: {
     command: `npm run build && npm run start -- -p ${PORT}`,
-    url: `http://localhost:${PORT}/api/health`,
+    // No usa /api/health: ese control exige la base al día, y la base de pruebas se arma recién en globalSetup.
+    url: `http://localhost:${PORT}/ingresar`,
     timeout: 300_000,
     reuseExistingServer: !process.env.CI,
     env: {
