@@ -33,6 +33,41 @@ Plataforma de gestión para un local de camas elásticas y saltos para niños y 
 
 **Entregas:** se planifica todo el proyecto. La entrega 1 es la web (con CMS) y la gestión de reservas al 100 %: lo más importante son las reservas (listas alrededor de la semana 18,5) y la web con CMS se entrega junto si llega a tiempo (entrega completa alrededor de la semana 20,5, más dos de marcha blanca). La gastronomía va en la entrega 2 (≈ 6 semanas más). La gestión de personal queda registrada para una etapa posterior, sin estimar.
 
+## Desarrollo local
+
+Requisitos: **Node 26** (ver `.nvmrc`; con nvm alcanza con `nvm use`) y una **MySQL 8 o superior en localhost** (sin Docker).
+
+```bash
+nvm use
+npm install
+cp .env.example .env        # completá los valores que haga falta (usuario y clave de tu MySQL)
+npm run db:migrate          # aplica las migraciones sobre tu base local
+npm run dev                 # http://localhost:3000
+```
+
+Una sola vez, creá la base y el usuario en tu MySQL local (con la collation que pide el proyecto, `utf8mb4_0900_ai_ci`):
+
+```sql
+CREATE DATABASE family_jump CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'family_jump'@'localhost' IDENTIFIED BY 'cambiame';
+GRANT ALL PRIVILEGES ON family_jump.* TO 'family_jump'@'localhost';
+```
+
+Ponele esa misma clave en `DATABASE_URL` y `MIGRATION_DATABASE_URL` del `.env`. (Las pruebas de integración de P2 usan otra base aparte, que se crea de la misma forma.)
+
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` / `build` / `start` | Next.js |
+| `npm run lint` / `typecheck` / `format:check` | Controles estáticos (`format` aplica el formato) |
+| `npm test` | Pruebas unitarias y de integración (`test:unit`, `test:integration`; `test:e2e` aparte) |
+| `npm run db:generate` | Genera la migración a partir de un cambio en `src/core/db/schema/` |
+| `npm run db:migrate` | Aplica las migraciones pendientes |
+| `npm run db:check` | Falla si el esquema del código y las migraciones no coinciden |
+
+**No existe un comando de `push`:** todo cambio de base va por migración generada y versionada (`docs/02-arquitectura.md`, sección 5.b). Una migración ya aplicada no se edita: se corrige con otra.
+
+Las variables de entorno se validan en `src/core/env.ts` (el único lugar que lee `process.env`); la lista está en `.env.example`.
+
 ## Próximo paso
 
 1. Crear las cuentas y accesos de la etapa 0 ([10](docs/10-plan-por-etapas.md), sección 1.c) e iniciar los trámites de la semana 1 ([18](docs/18-preguntas-para-el-cliente.md), sección 1).

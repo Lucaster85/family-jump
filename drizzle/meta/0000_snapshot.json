@@ -1,0 +1,13 @@
+{
+  "id": "2bc11049-ea9b-473f-b0cb-c5bc10caa87f",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "5",
+  "dialect": "mysql",
+  "tables": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

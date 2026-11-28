@@ -1,0 +1,9 @@
+.next
+node_modules
+drizzle
+package-lock.json
+docs
+design-references
+.claude
+public
+*.md
