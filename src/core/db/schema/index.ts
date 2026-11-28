@@ -4,3 +4,4 @@
 // Los cambios de esquema se aplican SOLO por migración (nunca `drizzle-kit push`).
 export * from "./jobs";
 export * from "./settings";
+export * from "./notifications";
