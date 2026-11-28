@@ -18,7 +18,7 @@ const envSchema = z
     APP_URL: z.url(),
     DATABASE_URL: z.string().min(1),
     MIGRATION_DATABASE_URL: z.string().min(1),
-    BETTER_AUTH_SECRET: optionalText,
+    BETTER_AUTH_SECRET: z.string().min(32, "tiene que tener al menos 32 caracteres"),
     STAFF_SESSION_SECRET: optionalText,
     SUPERADMIN_EMAIL: optionalText,
     SUPERADMIN_PASSWORD: optionalText,
@@ -39,6 +39,13 @@ const envSchema = z
     TEST_EMAIL_REDIRECT: optionalText,
   })
   .superRefine((env, ctx) => {
+    if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["GOOGLE_CLIENT_SECRET"],
+        message: "GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET se definen juntas o ninguna",
+      });
+    }
     if (env.EMAIL_PROVIDER === "resend") {
       for (const key of ["RESEND_API_KEY", "EMAIL_FROM"] as const) {
         if (!env[key]) {

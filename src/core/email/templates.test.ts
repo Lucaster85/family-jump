@@ -13,12 +13,12 @@ describe("plantillas de email", () => {
     expect(email.text).toContain("10 minutos");
   });
 
-  it("la recuperación de contraseña incluye el enlace", () => {
-    const url = "https://ejemplo.com/recuperar-clave?token=abc";
-    const email = renderEmail("password-reset", { resetUrl: url }, brand);
-    expect(email.html).toContain(url);
-    expect(email.text).toContain(url);
+  it("la recuperación de contraseña incluye el código y no depende de un enlace", () => {
+    const email = renderEmail("password-reset", { code: "654321" }, brand);
+    expect(email.html).toContain("654321");
+    expect(email.text).toContain("654321");
     expect(email.subject).toContain("contraseña");
+    expect(email.text).not.toContain("http");
   });
 
   it("el email de prueba se arma sin datos", () => {
@@ -30,7 +30,7 @@ describe("plantillas de email", () => {
   it("todas las plantillas devuelven asunto, HTML y texto plano, con el nombre del negocio", () => {
     const samples: Record<EmailTemplateName, unknown> = {
       "verification-code": { code: "000000" },
-      "password-reset": { resetUrl: "https://ejemplo.com/x" },
+      "password-reset": { code: "000000" },
       test: {},
     };
     for (const name of Object.keys(EMAIL_TEMPLATES) as EmailTemplateName[]) {
@@ -61,8 +61,8 @@ describe("plantillas de email", () => {
     expect(escapeHtml(`a&b"c'd`)).toBe("a&amp;b&quot;c&#39;d");
   });
 
-  it("rechaza datos inválidos (código que no es de 6 dígitos, enlace roto)", () => {
+  it("rechaza datos inválidos (código que no es de 6 dígitos)", () => {
     expect(() => renderEmail("verification-code", { code: "12" }, brand)).toThrow();
-    expect(() => renderEmail("password-reset", { resetUrl: "no es url" }, brand)).toThrow();
+    expect(() => renderEmail("password-reset", { code: "abcdef" }, brand)).toThrow();
   });
 });

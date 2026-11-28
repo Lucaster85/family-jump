@@ -6,6 +6,7 @@ const valid = {
   APP_URL: "http://localhost:3000",
   DATABASE_URL: "mysql://user:pass@localhost:3306/db",
   MIGRATION_DATABASE_URL: "mysql://owner:pass@localhost:3306/db",
+  BETTER_AUTH_SECRET: "x".repeat(32),
 };
 
 describe("env", () => {
@@ -30,6 +31,20 @@ describe("env", () => {
         expect(message).toContain(name);
       }
     }
+  });
+
+  it("exige la clave de sesión de al menos 32 caracteres", () => {
+    expect(() => parseEnv({ ...valid, BETTER_AUTH_SECRET: "corta" })).toThrow(/BETTER_AUTH_SECRET/);
+    expect(() => parseEnv({ ...valid, BETTER_AUTH_SECRET: undefined })).toThrow(
+      /BETTER_AUTH_SECRET/,
+    );
+  });
+
+  it("las credenciales de Google se definen juntas o ninguna", () => {
+    expect(() => parseEnv({ ...valid, GOOGLE_CLIENT_ID: "id" })).toThrow(/GOOGLE_CLIENT_SECRET/);
+    expect(
+      parseEnv({ ...valid, GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "s" }).GOOGLE_CLIENT_ID,
+    ).toBe("id");
   });
 
   it("rechaza valores inválidos", () => {
