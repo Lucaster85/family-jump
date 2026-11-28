@@ -1,0 +1,81 @@
+name: Copia diaria de la base
+
+# Todos los días a las 3 de la mañana (hora de Argentina = 06:00 UTC) y a mano.
+# Volcado comprimido de la base, control de tamaño mínimo, CIFRADO con una clave propia, subida al
+# espacio PRIVADO de R2 y borrado de las copias de más de 30 días.
+# Un juego de secretos por cliente: cada cliente es un "ambiente" de GitHub (Settings → Environments)
+# con sus propios secretos. Para sumar un cliente, agregar su ambiente a la lista de `matrix.environment`.
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: backup-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Copia de ${{ matrix.environment }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [production]
+    environment: ${{ matrix.environment }}
+    env:
+      # Secretos del ambiente (uno por cliente):
+      DB_HOST: ${{ secrets.BACKUP_DB_HOST }}
+      DB_PORT: ${{ secrets.BACKUP_DB_PORT }}
+      DB_USER: ${{ secrets.BACKUP_DB_USER }}
+      DB_PASSWORD: ${{ secrets.BACKUP_DB_PASSWORD }}
+      DB_NAME: ${{ secrets.BACKUP_DB_NAME }}
+      BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      R2_PRIVATE_BUCKET: ${{ secrets.R2_PRIVATE_BUCKET }}
+      MIN_BACKUP_BYTES: "2048"
+      RETENTION_DAYS: "30"
+    steps:
+      - name: Instalar el cliente de MySQL
+        run: sudo apt-get update && sudo apt-get install -y mysql-client
+
+      - name: Volcar y comprimir la base
+        run: |
+          set -euo pipefail
+          mysqldump --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" --password="$DB_PASSWORD" \
+            --single-transaction --routines --triggers --no-tablespaces --set-gtid-purged=OFF \
+            "$DB_NAME" | gzip -9 > dump.sql.gz
+          SIZE=$(stat -c %s dump.sql.gz)
+          echo "Tamaño del volcado: $SIZE bytes"
+          if [ "$SIZE" -lt "$MIN_BACKUP_BYTES" ]; then
+            echo "::error::El volcado pesa menos de $MIN_BACKUP_BYTES bytes: algo salió mal. No se sube."
+            exit 1
+          fi
+
+      - name: Cifrar con la clave propia del cliente
+        run: |
+          set -euo pipefail
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_ENCRYPTION_KEY \
+            -in dump.sql.gz -out dump.sql.gz.enc
+          rm dump.sql.gz
+
+      - name: Subir al espacio privado de R2
+        run: |
+          set -euo pipefail
+          KEY="backups/${{ matrix.environment }}/$(date -u +%Y-%m-%dT%H-%M-%SZ).sql.gz.enc"
+          aws s3 cp dump.sql.gz.enc "s3://$R2_PRIVATE_BUCKET/$KEY" --endpoint-url "$R2_ENDPOINT"
+          echo "Copia subida: $KEY"
+
+      - name: Borrar las copias de más de 30 días
+        run: |
+          set -euo pipefail
+          LIMIT=$(date -u -d "$RETENTION_DAYS days ago" +%Y-%m-%dT%H:%M:%SZ)
+          aws s3api list-objects-v2 --bucket "$R2_PRIVATE_BUCKET" --prefix "backups/${{ matrix.environment }}/" \
+            --endpoint-url "$R2_ENDPOINT" --query "Contents[?LastModified<'$LIMIT'].Key" --output text \
+            | tr '\t' '\n' | grep -v '^None$' | grep -v '^$' | while read -r OLD; do
+              echo "Borrando $OLD"
+              aws s3 rm "s3://$R2_PRIVATE_BUCKET/$OLD" --endpoint-url "$R2_ENDPOINT"
+            done

@@ -16,6 +16,7 @@ Instructivo para nosotros. Sigue `docs/02-arquitectura.md`, sección 7.2.
 
 Las de `docs/etapas/etapa-0-base.md`, sección 7. Se cargan en cada servicio de Railway; nunca en el repositorio.
 
+- `/api/health` responde mal también si el **worker** no dio señales en 5 minutos: al desplegar, verificar que el servicio `worker` esté arriba.
 - Hasta el paso P19, `DATABASE_URL` y `MIGRATION_DATABASE_URL` pueden apuntar al mismo usuario de base.
 - **Ambiente de test:** `APP_ENV=test` hace que toda la app pida usuario y contraseña (`TEST_ACCESS_USER`, `TEST_ACCESS_PASSWORD`) y responda con la cabecera que impide indexar. `/api/health` queda **sin contraseña** para que Railway pueda consultar la salud; no devuelve datos. Si las credenciales no están definidas, nadie entra.
 
@@ -34,7 +35,7 @@ En el repositorio, en *Settings → Secrets and variables → Actions*: `DOCKERH
 1. Probar en test.
 2. Pasar `develop` a `main` con `/release` (decide la versión y crea la etiqueta) y subir `main` y la etiqueta.
 3. Esperar que `ci.yml` termine bien en `main` y que `docker-deploy.yml` publique la imagen.
-4. **Si hay migraciones nuevas, hacer antes una copia de la base** (backup manual desde el proveedor de la base). Las migraciones deben ser compatibles hacia atrás: la versión anterior de la app tiene que seguir andando con el esquema nuevo.
+4. **Si hay migraciones nuevas, hacer antes una copia de la base**: correr a mano el flujo *Copia diaria de la base* en GitHub (*Actions → Run workflow*) y esperar a que termine bien (ver `backups.md`). Las migraciones deben ser compatibles hacia atrás: la versión anterior de la app tiene que seguir andando con el esquema nuevo.
 5. En Railway, apuntar el servicio `web` y el servicio `worker` a la imagen nueva (por etiqueta del commit) y desplegar. El servicio `web` aplica las migraciones al arrancar.
 6. Verificar `/api/health` y hacer un recorrido corto.
 

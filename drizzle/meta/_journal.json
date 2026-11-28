@@ -85,6 +85,13 @@
       "when": 1795905890529,
       "tag": "0011_users_must_change_password",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "5",
+      "when": 1795909132070,
+      "tag": "0012_service_heartbeats",
+      "breakpoints": true
     }
   ]
 }
