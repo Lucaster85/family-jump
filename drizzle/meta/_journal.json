@@ -8,6 +8,13 @@
       "when": 1795890385083,
       "tag": "0000_control",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1795891627474,
+      "tag": "0001_jobs",
+      "breakpoints": true
     }
   ]
 }
