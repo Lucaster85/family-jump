@@ -56,3 +56,13 @@ export async function audit(tx: Transaction, entry: AuditEntry): Promise<string>
   });
   return id;
 }
+
+/** Quién actúa en el registro, a partir de lo que devolvió `authorize`: la persona del personal o, para el superadmin, su usuario. */
+export function auditActorOf(actor: {
+  staffMemberId: string | null;
+  userId: string | null;
+}): AuditActor {
+  if (actor.staffMemberId) return { type: "staff", staffMemberId: actor.staffMemberId };
+  if (actor.userId) return { type: "superadmin", userId: actor.userId };
+  return { type: "system" };
+}

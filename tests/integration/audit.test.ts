@@ -145,6 +145,7 @@ describe("auditoría", () => {
         "AUDIT_PAGE_SIZE",
         "REDACTED",
         "audit",
+        "auditActorOf",
         "getAuditEntry",
         "listAuditActions",
         "listAuditLog",

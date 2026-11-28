@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import "@/modules/_shared/importers";
 import { getImporter } from "@/core/imports/importers";
 import {
   ImportError,

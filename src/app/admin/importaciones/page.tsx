@@ -1,3 +1,4 @@
+import "@/modules/_shared/importers";
 import { allImporters } from "@/core/imports";
 import { listImportJobs } from "@/core/imports/service";
 import { ImportWizard } from "@/modules/imports/components/import-wizard";
