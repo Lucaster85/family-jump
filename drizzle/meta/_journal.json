@@ -43,6 +43,13 @@
       "when": 1795903572218,
       "tag": "0005_security",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1795904602506,
+      "tag": "0006_audit_and_imports",
+      "breakpoints": true
     }
   ]
 }

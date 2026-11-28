@@ -122,6 +122,15 @@ describe("almacenamiento: doble de prueba", () => {
     await expect(storage.open(url)).rejects.toThrow(/venció/);
   });
 
+  it("el servidor puede leer un archivo privado directamente", async () => {
+    const storage = new FakeStorageProvider();
+    await storage.putPrivate("imports/a.csv", Buffer.from("a,b"), { contentType: "text/csv" });
+    expect((await storage.getPrivate("imports/a.csv")).toString()).toBe("a,b");
+    await expect(storage.getPrivate("imports/no-existe.csv")).rejects.toThrow();
+    await storage.delete("private", "imports/a.csv");
+    await expect(storage.getPrivate("imports/a.csv")).rejects.toThrow();
+  });
+
   it("no hay forma de leer lo privado por el espacio público", async () => {
     const storage = new FakeStorageProvider();
     await storage.putPrivate("a/b.pdf", Buffer.from("x"), { contentType: "application/pdf" });

@@ -69,6 +69,14 @@ export class R2StorageProvider implements StorageProvider {
     return { key };
   }
 
+  async getPrivate(key: string): Promise<Buffer> {
+    const response = await this.client.send(
+      new GetObjectCommand({ Bucket: this.options.privateBucket, Key: key }),
+    );
+    if (!response.Body) throw new Error("El archivo no tiene contenido");
+    return Buffer.from(await response.Body.transformToByteArray());
+  }
+
   async getPrivateSignedUrl(
     key: string,
     ttlSeconds = DEFAULT_SIGNED_URL_TTL_SECONDS,

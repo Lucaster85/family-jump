@@ -5,6 +5,8 @@ import { DONE_RETENTION_MS } from "./worker";
 import { createEmailProvider } from "../providers/email";
 import { brandFromSettings, registerEmailJobHandler } from "../email/handler";
 import { getEnv } from "../env";
+import { registerImportJobHandlers } from "../imports/service";
+import { getStorage } from "../storage";
 import { registerJobHandler } from "./registry";
 
 /** Registra los manejadores de las tareas del sistema. Lo llaman el worker y las pruebas. */
@@ -35,4 +37,7 @@ export function registerCoreJobHandlers(): void {
     config: () => ({ appEnv: getEnv().APP_ENV, testRedirect: getEnv().TEST_EMAIL_REDIRECT }),
     brand: brandFromSettings,
   });
+
+  // Importaciones (P12): validan y importan en segundo plano. El archivo vive en el espacio privado.
+  registerImportJobHandlers({ storage: getStorage });
 }
