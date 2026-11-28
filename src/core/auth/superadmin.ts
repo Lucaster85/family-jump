@@ -56,6 +56,8 @@ export async function ensureSuperadmin(
         emailVerified: true,
         isSuperadmin: true,
         status: "active",
+        // Cambia la contraseña de las variables de entorno en su primer ingreso (D13).
+        mustChangePassword: true,
         createdAt: now,
         updatedAt: now,
       });

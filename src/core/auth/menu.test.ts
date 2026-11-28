@@ -11,16 +11,16 @@ describe("menú del sistema interno", () => {
     expect(labels(menu).at(-1)).toBe("Ayuda");
   });
 
-  it("se arma con los permisos efectivos: sin permisos solo queda la ayuda", () => {
+  it("se arma con los permisos efectivos: sin permisos solo quedan Mi perfil y la ayuda", () => {
     expect(
       labels(buildMenu({ isSuperadmin: false, permissions: new Map(), method: "password" })),
-    ).toEqual(["Ayuda"]);
+    ).toEqual(["Mi perfil", "Ayuda"]);
     const manager = buildMenu({
       isSuperadmin: false,
       permissions: new Map([["devices.manage", null]]),
       method: "password",
     });
-    expect(labels(manager)).toEqual(["Dispositivos", "Ayuda"]);
+    expect(labels(manager)).toEqual(["Dispositivos", "Mi perfil", "Ayuda"]);
     const auditor = buildMenu({
       isSuperadmin: false,
       permissions: new Set(["audit.view", "settings.manage"]),

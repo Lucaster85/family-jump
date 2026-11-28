@@ -41,6 +41,7 @@ export function StaffManager({ staff }: { staff: StaffRow[] }) {
   const [locationId, setLocationId] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | undefined>();
   const [pending, setPending] = React.useState(false);
+  const [created, setCreated] = React.useState<{ id: string; password: string } | null>(null);
 
   const visible = staff.filter((p) =>
     `${p.firstName} ${p.lastName}`.toLowerCase().includes(search.toLowerCase()),
@@ -60,7 +61,10 @@ export function StaffManager({ staff }: { staff: StaffRow[] }) {
     if (!result.ok) return setError(result.message);
     toast.show("Persona agregada", "success");
     setOpen(false);
-    router.push(`/admin/personal/${result.data.id}`);
+    // La contraseña temporal se muestra UNA sola vez, para dársela en mano.
+    if (result.data.temporaryPassword)
+      setCreated({ id: result.data.id, password: result.data.temporaryPassword });
+    else router.push(`/admin/personal/${result.data.id}`);
   }
 
   return (
@@ -114,6 +118,38 @@ export function StaffManager({ staff }: { staff: StaffRow[] }) {
           </ul>
         )}
       </div>
+      <BottomSheet
+        open={created !== null}
+        onOpenChange={(value) => {
+          if (!value && created) {
+            const id = created.id;
+            setCreated(null);
+            router.push(`/admin/personal/${id}`);
+          }
+        }}
+        title="Contraseña temporal"
+        description="Dásela en mano. Se muestra una sola vez y tiene que cambiarla en su primer ingreso. No se manda ningún email."
+        footer={
+          <Button
+            onClick={() => {
+              if (created) {
+                const id = created.id;
+                setCreated(null);
+                router.push(`/admin/personal/${id}`);
+              }
+            }}
+          >
+            Ya la anoté
+          </Button>
+        }
+      >
+        <p
+          data-testid="temporary-password"
+          className="rounded-ui bg-muted px-3 py-4 text-center font-mono text-2xl"
+        >
+          {created?.password}
+        </p>
+      </BottomSheet>
       <BottomSheet
         open={open}
         onOpenChange={setOpen}

@@ -13,6 +13,7 @@ import {
   staffPermissionGrants,
 } from "@/core/db/schema";
 import { newId } from "@/core/ids";
+import { PasswordError, createStaffLogin } from "@/core/staff-auth";
 import {
   ADMIN_ROLE_KEY,
   canArchiveRole,
@@ -117,14 +118,28 @@ export const createStaffMemberAction = defineAction({
     await assertLocationsExist(db, input.locationIds);
     await assertEmailFree(db, input.email);
 
+    // Si va a ingresar con usuario: se crea su usuario con una contraseña temporal (D14). No se manda ningún email.
+    const login = input.email
+      ? await createStaffLogin(tx, {
+          email: input.email,
+          name: `${input.firstName} ${input.lastName}`,
+        }).catch((error) => {
+          if (error instanceof PasswordError)
+            throw new ActionError("duplicate_email", error.message);
+          throw error;
+        })
+      : null;
+
     const memberId = newId();
     await tx.insert(staffMembers).values({
       id: memberId,
+      userId: login?.userId ?? null,
       firstName: input.firstName,
       lastName: input.lastName,
       email: input.email,
       phone: input.phone,
       roleId: role.id,
+      mustChangePassword: Boolean(login),
     });
     for (const locationId of new Set(input.locationIds)) {
       await tx.insert(staffMemberLocations).values({ staffMemberId: memberId, locationId });
@@ -139,9 +154,11 @@ export const createStaffMemberAction = defineAction({
         email: input.email,
         role: role.key,
         locationIds: input.locationIds,
+        withLogin: Boolean(login),
       },
     });
-    return { id: memberId };
+    // La contraseña temporal se devuelve UNA sola vez, para dársela en mano. No se guarda en ningún registro.
+    return { id: memberId, temporaryPassword: login?.temporaryPassword ?? null };
   },
 });
 

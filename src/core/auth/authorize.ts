@@ -11,6 +11,8 @@ export interface StaffSession {
   method: "password" | "pin";
   /** Sedes donde trabaja la persona. El superadmin vale para todas. */
   locationIds: readonly string[];
+  /** El puesto del local donde opera (solo con PIN). */
+  deviceId?: string | null;
 }
 
 /** Permisos efectivos de una persona: clave del permiso y su tope (`null` si no lleva valor). */

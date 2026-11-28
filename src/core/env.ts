@@ -19,7 +19,7 @@ const envSchema = z
     DATABASE_URL: z.string().min(1),
     MIGRATION_DATABASE_URL: z.string().min(1),
     BETTER_AUTH_SECRET: z.string().min(32, "tiene que tener al menos 32 caracteres"),
-    STAFF_SESSION_SECRET: optionalText,
+    STAFF_SESSION_SECRET: z.string().min(32, "tiene que tener al menos 32 caracteres"),
     SUPERADMIN_EMAIL: optionalText,
     SUPERADMIN_PASSWORD: optionalText,
     GOOGLE_CLIENT_ID: optionalText,

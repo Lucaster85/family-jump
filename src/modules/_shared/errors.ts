@@ -23,5 +23,6 @@ export const MESSAGES = {
   rateLimited: "Hiciste demasiados intentos. Esperá un rato y volvé a probar.",
   internal: "Ocurrió un error inesperado. Probá de nuevo.",
   idempotencyKeyMissing: "Falta la clave del formulario. Volvé a abrirlo e intentá de nuevo.",
+  approvalRequired: "Hace falta el PIN de alguien con permiso para hacer esto.",
   idempotencyConflict: "Esta operación ya se usó con otra clave. Volvé a abrir el formulario.",
 } as const;

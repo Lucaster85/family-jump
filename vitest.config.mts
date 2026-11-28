@@ -41,6 +41,7 @@ export default defineConfig(() => {
               DATABASE_URL: testDatabaseUrl,
               MIGRATION_DATABASE_URL: testDatabaseUrl,
               BETTER_AUTH_SECRET: "una-clave-de-pruebas-de-al-menos-32-caracteres",
+              STAFF_SESSION_SECRET: "otra-clave-de-pruebas-del-personal-32-caracteres",
             },
           },
         },

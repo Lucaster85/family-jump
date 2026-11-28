@@ -7,6 +7,7 @@ const valid = {
   DATABASE_URL: "mysql://user:pass@localhost:3306/db",
   MIGRATION_DATABASE_URL: "mysql://owner:pass@localhost:3306/db",
   BETTER_AUTH_SECRET: "x".repeat(32),
+  STAFF_SESSION_SECRET: "y".repeat(32),
 };
 
 describe("env", () => {
@@ -37,6 +38,15 @@ describe("env", () => {
     expect(() => parseEnv({ ...valid, BETTER_AUTH_SECRET: "corta" })).toThrow(/BETTER_AUTH_SECRET/);
     expect(() => parseEnv({ ...valid, BETTER_AUTH_SECRET: undefined })).toThrow(
       /BETTER_AUTH_SECRET/,
+    );
+  });
+
+  it("exige la clave de las sesiones del personal de al menos 32 caracteres", () => {
+    expect(() => parseEnv({ ...valid, STAFF_SESSION_SECRET: "corta" })).toThrow(
+      /STAFF_SESSION_SECRET/,
+    );
+    expect(() => parseEnv({ ...valid, STAFF_SESSION_SECRET: undefined })).toThrow(
+      /STAFF_SESSION_SECRET/,
     );
   });
 

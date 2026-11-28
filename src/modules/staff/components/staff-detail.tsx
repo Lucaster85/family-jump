@@ -16,6 +16,12 @@ import {
   AuditLine,
   LookupSelect,
 } from "@/ui";
+import {
+  resetStaffPasswordAction,
+  resetStaffTwoFactorAction,
+  setStaffPinAction,
+  unlockStaffAction,
+} from "@/modules/staff-auth/actions/staff-security-actions";
 import { PERMISSIONS, type PermissionKey } from "@/core/auth/permissions";
 import {
   grantExtraPermissionAction,
@@ -60,6 +66,8 @@ export function StaffDetail({ person }: { person: StaffDetailData }) {
   const [permission, setPermission] = React.useState<PermissionKey>("devices.manage");
   const [reason, setReason] = React.useState("");
   const [confirmActive, setConfirmActive] = React.useState(false);
+  const [pin, setPin] = React.useState("");
+  const [temporary, setTemporary] = React.useState<string | null>(null);
 
   const run = async (task: () => Promise<{ ok: boolean; message?: string }>, done: string) => {
     if (pending) return;
@@ -198,6 +206,80 @@ export function StaffDetail({ person }: { person: StaffDetailData }) {
         >
           Dar un permiso extra
         </Button>
+      </Card>
+
+      <Card className="flex flex-col gap-3">
+        <CardTitle>Acceso y PIN</CardTitle>
+        <TextField
+          id={`${uid}-newpin`}
+          label="PIN nuevo (de 4 a 6 números)"
+          inputMode="numeric"
+          maxLength={6}
+          value={pin}
+          onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            disabled={pending || pin.length < 4}
+            onClick={() =>
+              run(async () => {
+                const r = await setStaffPinAction({ staffMemberId: person.id, pin });
+                if (r.ok) setPin("");
+                return r;
+              }, "PIN guardado")
+            }
+          >
+            Fijar o reiniciar PIN
+          </Button>
+          <Button
+            variant="outline"
+            disabled={pending}
+            onClick={() =>
+              run(() => unlockStaffAction({ staffMemberId: person.id }), "Persona desbloqueada")
+            }
+          >
+            Desbloquear
+          </Button>
+          <Button
+            variant="outline"
+            disabled={pending}
+            onClick={() =>
+              run(async () => {
+                const r = await resetStaffPasswordAction({ staffMemberId: person.id });
+                if (r.ok) setTemporary(r.data.temporaryPassword);
+                return r;
+              }, "Contraseña temporal generada")
+            }
+          >
+            Nueva contraseña temporal
+          </Button>
+          <Button
+            variant="outline"
+            disabled={pending}
+            onClick={() =>
+              run(
+                () => resetStaffTwoFactorAction({ staffMemberId: person.id }),
+                "Segundo factor reiniciado",
+              )
+            }
+          >
+            Reiniciar segundo factor
+          </Button>
+        </div>
+        {temporary ? (
+          <div className="rounded-ui bg-muted px-3 py-3 text-center">
+            <p className="text-sm text-muted-foreground">
+              Contraseña temporal (se muestra una sola vez; tiene que cambiarla al ingresar):
+            </p>
+            <p data-testid="temporary-password" className="font-mono text-2xl">
+              {temporary}
+            </p>
+            <Button variant="ghost" onClick={() => setTemporary(null)}>
+              Ya la anoté
+            </Button>
+          </div>
+        ) : null}
       </Card>
 
       <Card className="flex flex-col gap-3">

@@ -1,11 +1,17 @@
 import type { z } from "zod";
-import { authorize, AuthorizationError, type AuthorizedActor } from "@/core/auth/authorize";
+import {
+  authorize,
+  AuthorizationError,
+  type AuthorizedActor,
+  type StaffSession,
+} from "@/core/auth/authorize";
 import type { PermissionKey } from "@/core/auth/permissions";
 import { runAs } from "@/core/db/actor";
 import type { Database, DbExecutor } from "@/core/db/client";
 import { withTransaction } from "@/core/db/transaction";
 import { runOnce } from "@/core/idempotency";
 import { rateLimit, rateLimitKey, type RateLimitRule } from "@/core/rate-limit";
+import { consumeApproval, registerApprovableAction } from "@/core/staff-auth";
 import { ActionError, MESSAGES, type ActionResult } from "./errors";
 import { getActionRuntime } from "./runtime";
 
@@ -24,6 +30,8 @@ export type ActionAccess<I> =
       locationId?: (input: I) => string | undefined;
     }
   | { kind: "customer" }
+  /** Cualquier persona del personal con sesión (sin permiso): su perfil, cambiar su clave, cerrar sesión. */
+  | { kind: "session"; /** También con sesión de PIN. */ allowPin?: boolean }
   | { kind: "public" };
 
 export interface ActionContext {
@@ -33,6 +41,14 @@ export interface ActionContext {
   actorId: string | null;
   /** Si es del personal, lo que se autorizó (incluye el tope del permiso). */
   staff: AuthorizedActor | null;
+  /** La sesión del personal que hizo el pedido (con PIN: la del operador activo), si la hay. */
+  session: StaffSession | null;
+  /** Si la acción se aprobó con un PIN en el momento: quién operaba y quién aprobó. */
+  approval: {
+    approverStaffMemberId: string;
+    operatorStaffMemberId: string | null;
+    kind: "confirm" | "authorize";
+  } | null;
   clientIp: string;
 }
 
@@ -47,12 +63,20 @@ export interface ActionConfig<S extends z.ZodType, R> {
   idempotent?: boolean;
   /** Límite de pedidos por IP (y por persona si hay sesión). Obligatorio en las acciones públicas. */
   rateLimit?: RateLimitRule;
+  /**
+   * "PIN en el momento" (`always`: siempre pide el PIN, aunque haya un operador activo; queda a nombre de
+   * quien lo ingresó) o "autorización en el momento" (`if-lacking`: si quien opera no tiene el permiso,
+   * otra persona que lo tiene ingresa su PIN). Solo para acciones del personal.
+   */
+  approval?: { mode: "always" | "if-lacking"; permission: PermissionKey };
   handler: (input: z.infer<S>, context: ActionContext) => Promise<R>;
 }
 
 export interface ActionOptions {
   /** Clave generada al abrir el formulario (acciones idempotentes). */
   idempotencyKey?: string;
+  /** Aprobación de un solo uso emitida por el servidor (acciones con PIN en el momento). */
+  approvalToken?: string;
 }
 
 const MAX_KEY_LENGTH = 64;
@@ -69,6 +93,12 @@ export function defineAction<S extends z.ZodType, R>(config: ActionConfig<S, R>)
   }
   if (config.access.kind === "public" && !config.rateLimit) {
     throw new Error(`La acción pública "${config.name}" tiene que declarar su límite de pedidos.`);
+  }
+
+  if (config.approval) {
+    if (config.access.kind !== "staff")
+      throw new Error(`La acción "${config.name}": el PIN en el momento es solo para el personal.`);
+    registerApprovableAction(config.name, config.approval);
   }
 
   return async function action(
@@ -93,20 +123,44 @@ export function defineAction<S extends z.ZodType, R>(config: ActionConfig<S, R>)
       // 2. Sesión y permiso: sin esto no se ejecuta nada.
       let actorId: string | null = null;
       let staff: AuthorizedActor | null = null;
+      let session: StaffSession | null = null;
+      let approval: ActionContext["approval"] = null;
+      let needsApproval = false;
       let staffContext: ReturnType<typeof runtime.getAuthContext> | null = null;
       if (config.access.kind === "staff") {
         staffContext = runtime.getAuthContext(await runtime.getStaffSession());
+        session = staffContext.session;
         if (typeof config.access.permission === "function") {
           // Permiso según la entrada: sin sesión no se sigue; el permiso se exige tras validar la entrada.
-          if (!staffContext.session) throw new AuthorizationError("no_session");
+          if (!session) throw new AuthorizationError("no_session");
+        } else if (config.approval?.mode === "always") {
+          // PIN en el momento: siempre lo pide aunque haya un operador activo. Hace falta la sesión del puesto.
+          if (!session) throw new AuthorizationError("no_session");
+          needsApproval = true;
         } else {
-          staff = await authorize(staffContext, config.access.permission);
-          actorId = staff.actorId;
+          try {
+            staff = await authorize(staffContext, config.access.permission);
+            actorId = staff.actorId;
+          } catch (error) {
+            // Autorización en el momento: si a quien opera le falta el permiso, otra persona lo aprueba con su PIN.
+            if (
+              config.approval &&
+              error instanceof AuthorizationError &&
+              error.code === "forbidden"
+            )
+              needsApproval = true;
+            else throw error;
+          }
         }
+      } else if (config.access.kind === "session") {
+        session = await runtime.getStaffSession();
+        if (!session || (session.method === "pin" && !config.access.allowPin))
+          throw new AuthorizationError("no_session");
+        actorId = session.staffMemberId ?? session.userId;
       } else if (config.access.kind === "customer") {
-        const session = await runtime.getCustomerSession();
-        if (!session) return fail("unauthorized", MESSAGES.unauthorized);
-        actorId = session.userId;
+        const customer = await runtime.getCustomerSession();
+        if (!customer) return fail("unauthorized", MESSAGES.unauthorized);
+        actorId = customer.userId;
       }
 
       // 3. Validación de la entrada: lo inválido no llega a la función.
@@ -122,7 +176,7 @@ export function defineAction<S extends z.ZodType, R>(config: ActionConfig<S, R>)
       const input = parsed.data as z.infer<S>;
 
       // 4. Permiso dinámico y/o sede: se autoriza con lo que ahora se sabe de la entrada.
-      if (config.access.kind === "staff" && staffContext) {
+      if (config.access.kind === "staff" && staffContext && !needsApproval) {
         const dynamic = typeof config.access.permission === "function";
         const permission =
           typeof config.access.permission === "function"
@@ -135,11 +189,43 @@ export function defineAction<S extends z.ZodType, R>(config: ActionConfig<S, R>)
         }
       }
 
+      // 4b. PIN en el momento / autorización en el momento: se consume la aprobación de un solo uso
+      // (atada a ESTA acción, a ESTOS datos y a ESTE puesto). Quien ingresó el PIN queda como autor.
+      if (needsApproval && config.approval && session) {
+        const consumed = await consumeApproval(db, runtime.getStaffSecret?.() ?? "", {
+          token: options.approvalToken,
+          action: config.name,
+          payload: input,
+          deviceId: session.deviceId ?? null,
+        });
+        if (consumed.kind !== "ok") return fail("approval_required", MESSAGES.approvalRequired);
+        const approverSession: StaffSession = {
+          staffMemberId: consumed.approverStaffMemberId,
+          userId: null,
+          isSuperadmin: false,
+          method: "pin",
+          locationIds: session.locationIds,
+          deviceId: session.deviceId ?? null,
+        };
+        staff = await authorize(
+          runtime.getAuthContext(approverSession),
+          config.approval.permission,
+        );
+        actorId = staff.actorId;
+        approval = {
+          approverStaffMemberId: consumed.approverStaffMemberId,
+          operatorStaffMemberId: consumed.operatorStaffMemberId,
+          kind: consumed.approvalKind,
+        };
+      }
+
       // 5. Se ejecuta con el actor establecido: la capa de datos completa created_by y updated_by.
       const context = (executor: DbExecutor): ActionContext => ({
         db: executor,
         actorId,
         staff,
+        session,
+        approval,
         clientIp,
       });
       return await runAs(actorId, async () => {
