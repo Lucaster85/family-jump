@@ -10,6 +10,7 @@ export default defineConfig(() => {
     process.loadEnvFile(); // .env local (en CI no existe y las variables vienen del flujo)
   } catch {}
   const testDatabaseUrl = process.env.TEST_DATABASE_URL ?? "";
+  const testAdminUrl = process.env.TEST_ADMIN_DATABASE_URL ?? "";
 
   return {
     resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
@@ -36,6 +37,7 @@ export default defineConfig(() => {
             hookTimeout: 60_000,
             env: {
               TEST_DATABASE_URL: testDatabaseUrl,
+              TEST_ADMIN_DATABASE_URL: testAdminUrl,
               APP_ENV: "test",
               APP_URL: "http://localhost:3000",
               DATABASE_URL: testDatabaseUrl,

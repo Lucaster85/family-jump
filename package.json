@@ -18,7 +18,8 @@
     "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
     "db:check": "tsx scripts/db-check.ts",
     "build:scripts": "esbuild scripts/migrate.ts --bundle --platform=node --format=cjs --target=node26 --external:sharp --outfile=dist/migrate.cjs && esbuild src/worker/index.ts --bundle --platform=node --format=cjs --target=node26 --external:sharp --outfile=dist/worker.cjs",
-    "superadmin:reset-2fa": "tsx --env-file-if-exists=.env scripts/reset-superadmin-2fa.ts"
+    "superadmin:reset-2fa": "tsx --env-file-if-exists=.env scripts/reset-superadmin-2fa.ts",
+    "instance:setup": "tsx --env-file-if-exists=.env scripts/setup-instance.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1179.0",
