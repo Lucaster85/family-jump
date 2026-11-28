@@ -24,6 +24,8 @@ export interface StorageProvider {
   putPublic(key: string, body: Buffer, options: PutOptions): Promise<{ key: string; url: string }>;
   /** Guarda en el espacio privado. No tiene dirección pública. */
   putPrivate(key: string, body: Buffer, options: PutOptions): Promise<{ key: string }>;
+  /** Lee un archivo privado desde el servidor (por ejemplo, para procesar una importación). Nunca va a un cliente. */
+  getPrivate(key: string): Promise<Buffer>;
   /** Enlace firmado para abrir un archivo privado. Vence a los `ttlSeconds` (5 minutos por defecto). */
   getPrivateSignedUrl(key: string, ttlSeconds?: number): Promise<string>;
   delete(space: StorageSpace, key: string): Promise<void>;

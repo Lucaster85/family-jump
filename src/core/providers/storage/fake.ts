@@ -29,6 +29,12 @@ export class FakeStorageProvider implements StorageProvider {
     return { key };
   }
 
+  async getPrivate(key: string): Promise<Buffer> {
+    const found = this.privateObjects.get(key);
+    if (!found) throw new Error("No existe");
+    return found.body;
+  }
+
   private sign(key: string, expires: number): string {
     return createHmac("sha256", this.secret).update(`${key}:${expires}`).digest("hex");
   }

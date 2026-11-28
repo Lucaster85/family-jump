@@ -2,7 +2,7 @@ import type { z } from "zod";
 import { authorize, AuthorizationError, type AuthorizedActor } from "@/core/auth/authorize";
 import type { PermissionKey } from "@/core/auth/permissions";
 import { runAs } from "@/core/db/actor";
-import type { DbExecutor } from "@/core/db/client";
+import type { Database, DbExecutor } from "@/core/db/client";
 import { withTransaction } from "@/core/db/transaction";
 import { runOnce } from "@/core/idempotency";
 import { rateLimit, rateLimitKey, type RateLimitRule } from "@/core/rate-limit";
@@ -13,7 +13,13 @@ import { getActionRuntime } from "./runtime";
 export type ActionAccess<I> =
   | {
       kind: "staff";
-      permission: PermissionKey;
+      /**
+       * El permiso que exige la acción. Puede resolverse según la entrada (por ejemplo, cada
+       * importador declara el suyo): en ese caso se autoriza después de validar la entrada.
+       */
+      permission:
+        | PermissionKey
+        | ((input: I, deps: { db: Database }) => PermissionKey | Promise<PermissionKey>);
       /** Si la acción es de una sede, de dónde sale su identificador. */
       locationId?: (input: I) => string | undefined;
     }
@@ -90,8 +96,13 @@ export function defineAction<S extends z.ZodType, R>(config: ActionConfig<S, R>)
       let staffContext: ReturnType<typeof runtime.getAuthContext> | null = null;
       if (config.access.kind === "staff") {
         staffContext = runtime.getAuthContext(await runtime.getStaffSession());
-        staff = await authorize(staffContext, config.access.permission);
-        actorId = staff.actorId;
+        if (typeof config.access.permission === "function") {
+          // Permiso según la entrada: sin sesión no se sigue; el permiso se exige tras validar la entrada.
+          if (!staffContext.session) throw new AuthorizationError("no_session");
+        } else {
+          staff = await authorize(staffContext, config.access.permission);
+          actorId = staff.actorId;
+        }
       } else if (config.access.kind === "customer") {
         const session = await runtime.getCustomerSession();
         if (!session) return fail("unauthorized", MESSAGES.unauthorized);
@@ -110,11 +121,18 @@ export function defineAction<S extends z.ZodType, R>(config: ActionConfig<S, R>)
       }
       const input = parsed.data as z.infer<S>;
 
-      // 4. Si la acción es de una sede, se vuelve a autorizar con esa sede.
+      // 4. Permiso dinámico y/o sede: se autoriza con lo que ahora se sabe de la entrada.
       if (config.access.kind === "staff" && staffContext) {
+        const dynamic = typeof config.access.permission === "function";
+        const permission =
+          typeof config.access.permission === "function"
+            ? await config.access.permission(input, { db })
+            : config.access.permission;
         const locationId = config.access.locationId?.(input);
-        if (locationId)
-          staff = await authorize(staffContext, config.access.permission, { locationId });
+        if (dynamic || locationId) {
+          staff = await authorize(staffContext, permission, locationId ? { locationId } : {});
+          actorId = staff.actorId;
+        }
       }
 
       // 5. Se ejecuta con el actor establecido: la capa de datos completa created_by y updated_by.
