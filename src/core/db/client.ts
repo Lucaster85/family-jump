@@ -23,8 +23,17 @@ export type Database = ReturnType<typeof createDb>["db"];
 
 const globalForDb = globalThis as unknown as { __familyJumpDb?: ReturnType<typeof createDb> };
 
+function shared() {
+  globalForDb.__familyJumpDb ??= createDb(getEnv().DATABASE_URL);
+  return globalForDb.__familyJumpDb;
+}
+
 /** Conexión de la app (usuario restringido). Una sola por proceso. */
 export function getDb(): Database {
-  globalForDb.__familyJumpDb ??= createDb(getEnv().DATABASE_URL);
-  return globalForDb.__familyJumpDb.db;
+  return shared().db;
+}
+
+/** El pool de la conexión de la app, para consultas directas (control de salud, tareas). */
+export function getPool() {
+  return shared().pool;
 }
