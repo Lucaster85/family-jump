@@ -17,9 +17,11 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
     "db:check": "tsx scripts/db-check.ts",
-    "build:scripts": "esbuild scripts/migrate.ts --bundle --platform=node --format=cjs --target=node26 --outfile=dist/migrate.cjs && esbuild src/worker/index.ts --bundle --platform=node --format=cjs --target=node26 --outfile=dist/worker.cjs"
+    "build:scripts": "esbuild scripts/migrate.ts --bundle --platform=node --format=cjs --target=node26 --external:sharp --outfile=dist/migrate.cjs && esbuild src/worker/index.ts --bundle --platform=node --format=cjs --target=node26 --external:sharp --outfile=dist/worker.cjs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1179.0",
+    "@aws-sdk/s3-request-presigner": "^3.1179.0",
     "better-auth": "^1.7.29",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -31,6 +33,7 @@
     "radix-ui": "^1.8.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "sharp": "^0.35.6",
     "tailwind-merge": "^3.7.1",
     "ulid": "^3.0.2",
     "zod": "^4.6.7"
