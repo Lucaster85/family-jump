@@ -47,3 +47,7 @@ next-env.d.ts
 
 # bundles de scripts para la imagen (npm run build:scripts)
 /dist
+
+# playwright
+/playwright-report
+/test-results

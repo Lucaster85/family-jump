@@ -1,0 +1,50 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// Pruebas de punta a punta. Corren contra la app CONSTRUIDA (`next build` + `next start`), con la
+// base de pruebas (se recrea corriendo todas las migraciones) y proveedores de prueba.
+// Proyecto principal: celular. Además, escritorio.
+try {
+  process.loadEnvFile(); // .env local (en CI las variables vienen del flujo)
+} catch {}
+
+const PORT = 3100;
+const testDatabaseUrl = process.env.TEST_DATABASE_URL ?? "";
+
+export default defineConfig({
+  testDir: "./tests/e2e",
+  globalSetup: "./tests/helpers/e2e-global-setup.ts",
+  fullyParallel: false,
+  workers: 1,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    trace: "retain-on-failure",
+  },
+  projects: [
+    // Celular: 360 px de ancho, el tamaño de diseño del proyecto.
+    {
+      name: "mobile",
+      use: { ...devices["Pixel 7"], viewport: { width: 360, height: 780 } },
+    },
+    {
+      name: "desktop",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
+    },
+  ],
+  webServer: {
+    command: `npm run build && npm run start -- -p ${PORT}`,
+    url: `http://localhost:${PORT}/api/health`,
+    timeout: 300_000,
+    reuseExistingServer: !process.env.CI,
+    env: {
+      APP_ENV: "local",
+      APP_URL: `http://localhost:${PORT}`,
+      DATABASE_URL: testDatabaseUrl,
+      MIGRATION_DATABASE_URL: testDatabaseUrl,
+      TEST_DATABASE_URL: testDatabaseUrl,
+      EMAIL_PROVIDER: "none",
+    },
+  },
+});
