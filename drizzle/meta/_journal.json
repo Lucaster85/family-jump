@@ -57,6 +57,20 @@
       "when": 1795904982089,
       "tag": "0007_locations_hours",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1795905412915,
+      "tag": "0008_roles_staff",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1795905413219,
+      "tag": "0009_seed_roles",
+      "breakpoints": true
     }
   ]
 }
