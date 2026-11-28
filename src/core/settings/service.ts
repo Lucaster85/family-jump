@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { Database } from "../db/client";
+import type { Database, DbExecutor } from "../db/client";
 import { getDb } from "../db/client";
 import { settings } from "../db/schema";
 import { nowUtc } from "../dates";
@@ -65,6 +65,8 @@ export function createSettingsService(
     key: K,
     value: SettingValue<K>,
     actor: SettingActor,
+    /** Para guardar adentro de una transacción (junto con su auditoría). */
+    executor?: DbExecutor,
   ): Promise<void> {
     const definition = definitionOf(key);
     const parsed = definition.schema.safeParse(value);
@@ -74,7 +76,7 @@ export function createSettingsService(
       );
     }
     const at = now();
-    await getDatabase()
+    await (executor ?? getDatabase())
       .insert(settings)
       .values({
         id: newId(),

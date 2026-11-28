@@ -191,4 +191,26 @@ export const HELP_TOPICS: HelpTopic[] = [
     file: "como-usar-la-ayuda.md",
     screens: ["/admin/ayuda", "/admin/ayuda/[tema]"],
   },
+  {
+    id: "datos-y-marca-del-negocio",
+    category: "Configuración",
+    title: "Datos y marca del negocio",
+    keywords: [
+      "negocio",
+      "marca",
+      "logo",
+      "colores",
+      "contacto",
+      "redes",
+      "seguridad",
+      "nombre comercial",
+      "plataforma",
+    ],
+    file: "datos-y-marca-del-negocio.md",
+    screens: [
+      "/admin/configuracion/negocio",
+      "/admin/configuracion/seguridad",
+      "/admin/plataforma",
+    ],
+  },
 ];

@@ -16,6 +16,8 @@ export interface MenuEntry {
   icon: string;
   /** Solo para quien ingresó con usuario y contraseña (no desde un puesto con PIN). */
   passwordOnly?: boolean;
+  /** Solo para el superadmin. */
+  superadminOnly?: boolean;
   position: number;
 }
 
@@ -111,6 +113,7 @@ export function buildMenu(options: {
       : (options.permissions as ReadonlySet<string>).has(permission);
   return ADMIN_MENU.filter((entry) => {
     if (entry.passwordOnly && options.method === "pin") return false;
+    if (entry.superadminOnly) return options.isSuperadmin && options.method === "password";
     if (!entry.permission) return true;
     if (options.method === "pin" && !PERMISSIONS[entry.permission].allowsPin) return false;
     return options.isSuperadmin || has(entry.permission);
