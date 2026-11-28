@@ -40,6 +40,7 @@ export default defineConfig(() => {
               APP_URL: "http://localhost:3000",
               DATABASE_URL: testDatabaseUrl,
               MIGRATION_DATABASE_URL: testDatabaseUrl,
+              BETTER_AUTH_SECRET: "una-clave-de-pruebas-de-al-menos-32-caracteres",
             },
           },
         },

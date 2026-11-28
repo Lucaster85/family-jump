@@ -68,20 +68,21 @@ export const EMAIL_TEMPLATES = {
   }),
   "password-reset": template({
     schema: z.object({
-      resetUrl: z.url(),
+      code: z.string().regex(/^\d{6}$/),
       name: z.string().max(100).optional(),
+      expiresMinutes: z.number().int().positive().default(10),
     }),
-    render: ({ resetUrl, name }, brand) => {
+    render: ({ code, name, expiresMinutes }, brand) => {
       const greeting = name ? `Hola ${name},` : "Hola,";
       return {
         subject: `Recuperá tu contraseña de ${brand.name}`,
         html: frame(
           brand,
-          `<p>${escapeHtml(greeting)}</p><p>Para elegir una contraseña nueva, tocá el botón:</p>` +
-            `<p style="text-align:center"><a href="${escapeHtml(resetUrl)}" style="background:#1e40af;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Elegir contraseña nueva</a></p>` +
-            `<p>Si no lo pediste vos, ignorá este mensaje: tu contraseña no cambia.</p>`,
+          `<p>${escapeHtml(greeting)}</p><p>Para elegir una contraseña nueva, ingresá este código:</p>` +
+            `<p style="font-size:32px;letter-spacing:6px;font-weight:bold;text-align:center">${code}</p>` +
+            `<p>Vale ${expiresMinutes} minutos. Si no lo pediste vos, ignorá este mensaje: tu contraseña no cambia.</p>`,
         ),
-        text: `${greeting}\n\nPara elegir una contraseña nueva en ${brand.name}, entrá a:\n${resetUrl}\n\nSi no lo pediste vos, ignorá este mensaje: tu contraseña no cambia.`,
+        text: `${greeting}\n\nPara elegir una contraseña nueva en ${brand.name}, ingresá este código: ${code}\nVale ${expiresMinutes} minutos. Si no lo pediste vos, ignorá este mensaje: tu contraseña no cambia.`,
       };
     },
   }),

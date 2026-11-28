@@ -45,6 +45,7 @@ export default defineConfig({
       MIGRATION_DATABASE_URL: testDatabaseUrl,
       TEST_DATABASE_URL: testDatabaseUrl,
       EMAIL_PROVIDER: "none",
+      BETTER_AUTH_SECRET: "una-clave-de-pruebas-e2e-de-al-menos-32-caracteres",
     },
   },
 });

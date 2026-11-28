@@ -86,6 +86,12 @@ Precisiones de Claude (a confirmar):
 - La página lleva datos estructurados de preguntas frecuentes, para los buscadores.
 - El bloque de preguntas frecuentes del gestor de contenidos (`08`) lee estas mismas preguntas, para mostrar una sección en otra página (por ejemplo, las de cumpleaños en la página de cumpleaños) sin cargarlas dos veces.
 
+### 3.3. Preguntas anotadas por los pasos de ejecución (para la tarea 1.9)
+
+Cada paso que cambia algo que hace el cliente anota acá su pregunta. Se cargan cuando exista la página de preguntas frecuentes.
+
+- **P9 (ingreso de clientes):** "¿Cómo entro con Google?" (un toque en «Continuar con Google»; si ya tenías una cuenta con ese email, es la misma cuenta) y "¿Cómo creo un usuario?" (nombre, email y contraseña de al menos 10 caracteres; te llega un código de 6 dígitos al email, que vale 10 minutos; hasta verificarlo la cuenta no accede a nada). Sin servicio de email contratado, en producción solo se ofrece Google.
+
 ## 4. La regla, en la definición de terminado
 
 Una tarea no está terminada si cambió algo que ve una persona y la ayuda no lo refleja (ver `10`, sección 1.b):

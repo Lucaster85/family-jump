@@ -20,6 +20,7 @@
     "build:scripts": "esbuild scripts/migrate.ts --bundle --platform=node --format=cjs --target=node26 --outfile=dist/migrate.cjs && esbuild src/worker/index.ts --bundle --platform=node --format=cjs --target=node26 --outfile=dist/worker.cjs"
   },
   "dependencies": {
+    "better-auth": "^1.7.29",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "decimal.js": "^10.6.0",

@@ -29,6 +29,13 @@
       "when": 1795902398688,
       "tag": "0003_notifications_log",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1795902622688,
+      "tag": "0004_auth",
+      "breakpoints": true
     }
   ]
 }
