@@ -3,6 +3,7 @@ import type { Database } from "../db/client";
 import { withTransaction } from "../db/transaction";
 import { jobs } from "../db/schema";
 import { nowUtc } from "../dates";
+import { reportError } from "../observability/sentry";
 import { enqueue } from "./enqueue";
 import { getJobHandler } from "./registry";
 
@@ -25,6 +26,7 @@ export const SCHEDULED_TASKS: ScheduledTask[] = [
   { type: "jobs.cleanup", everyMs: 3_600_000 },
   { type: "idempotency_keys.cleanup", everyMs: 24 * 3_600_000 },
   { type: "rate_limits.cleanup", everyMs: 3_600_000 },
+  { type: "system.heartbeat", everyMs: 60_000 },
 ];
 
 export function retryDelayMs(attempt: number): number {
@@ -99,7 +101,11 @@ export async function runJob(
         updatedAt: failedAt,
       })
       .where(eq(jobs.id, job.id));
-    if (exhausted) console.error(`Tarea ${job.type} (${job.id}) agotó sus intentos: ${message}`);
+    if (exhausted) {
+      console.error(`Tarea ${job.type} (${job.id}) agotó sus intentos: ${message}`);
+      // Las tareas que quedan `dead` llegan al registro de errores (sin su contenido: solo el tipo).
+      reportError(new Error(`La tarea ${job.type} quedó dead`), { jobType: job.type });
+    }
   }
 }
 

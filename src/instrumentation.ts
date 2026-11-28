@@ -7,6 +7,10 @@ export async function register() {
   const { getDb } = await import("@/core/db/client");
   const { ensureSuperadmin } = await import("@/core/auth");
   const { getEnv } = await import("@/core/env");
+  const { initErrorReporting } = await import("@/core/observability/sentry");
+
+  // Registro de errores (solo con SENTRY_DSN), con el ambiente como etiqueta y sin datos personales.
+  initErrorReporting({ dsn: getEnv().SENTRY_DSN, environment: getEnv().APP_ENV, service: "web" });
 
   try {
     const result = await ensureSuperadmin(getDb(), getEnv());
@@ -33,3 +37,6 @@ export async function register() {
     );
   }
 }
+
+// Errores de los pedidos del servidor, al registro de errores (ya limpios de datos personales).
+export { captureRequestError as onRequestError } from "@/core/observability/sentry";

@@ -5,6 +5,7 @@ import { DONE_RETENTION_MS } from "./worker";
 import { createEmailProvider } from "../providers/email";
 import { brandFromSettings, registerEmailJobHandler } from "../email/handler";
 import { getEnv } from "../env";
+import { recordHeartbeat } from "../health";
 import { registerImportJobHandlers } from "../imports/service";
 import { getStorage } from "../storage";
 import { registerJobHandler } from "./registry";
@@ -29,6 +30,11 @@ export function registerCoreJobHandlers(): void {
     await db
       .delete(rateLimitCounters)
       .where(lt(rateLimitCounters.windowStart, new Date(now.getTime() - 24 * 3_600_000)));
+  });
+
+  // Señal de vida del worker (P18): se encola cada minuto; si la cola o el worker se frenan, deja de actualizarse.
+  registerJobHandler("system.heartbeat", z.object({}), async (_payload, { db, now }) => {
+    await recordHeartbeat(db as never, "worker", now);
   });
 
   // Envío de emails (P8): el proveedor y la configuración salen de las variables de entorno.

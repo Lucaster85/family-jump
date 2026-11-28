@@ -1,0 +1,82 @@
+name: Prueba de restauración de la copia
+
+# Una vez por mes y a mano. Baja la última copia, la descifra, la restaura en una MySQL temporal y
+# comprueba que estén las tablas y la última migración. Si falla, el flujo falla y avisa:
+# una copia que no se puede restaurar no sirve.
+on:
+  schedule:
+    - cron: "0 9 1 * *"
+  workflow_dispatch:
+
+jobs:
+  restore:
+    name: Restaurar la última copia de ${{ matrix.environment }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [production]
+    environment: ${{ matrix.environment }}
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      R2_PRIVATE_BUCKET: ${{ secrets.R2_PRIVATE_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar el cliente de MySQL
+        run: sudo apt-get update && sudo apt-get install -y mysql-client
+
+      - name: Bajar la última copia
+        run: |
+          set -euo pipefail
+          LAST=$(aws s3api list-objects-v2 --bucket "$R2_PRIVATE_BUCKET" --prefix "backups/${{ matrix.environment }}/" \
+            --endpoint-url "$R2_ENDPOINT" --query "sort_by(Contents, &LastModified)[-1].Key" --output text)
+          if [ -z "$LAST" ] || [ "$LAST" = "None" ]; then
+            echo "::error::No hay ninguna copia en backups/${{ matrix.environment }}/"
+            exit 1
+          fi
+          echo "Última copia: $LAST"
+          aws s3 cp "s3://$R2_PRIVATE_BUCKET/$LAST" dump.sql.gz.enc --endpoint-url "$R2_ENDPOINT"
+
+      - name: Descifrar y descomprimir
+        run: |
+          set -euo pipefail
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_ENCRYPTION_KEY -in dump.sql.gz.enc | gunzip > dump.sql
+          test -s dump.sql
+
+      - name: Restaurar en una MySQL temporal
+        run: |
+          set -euo pipefail
+          mysql --host=127.0.0.1 --user=root --password=root -e "CREATE DATABASE restore_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
+          mysql --host=127.0.0.1 --user=root --password=root restore_test < dump.sql
+
+      - name: Comprobar las tablas y la última migración
+        run: |
+          set -euo pipefail
+          Q() { mysql --host=127.0.0.1 --user=root --password=root -N -B restore_test -e "$1"; }
+          for TABLE in __drizzle_migrations users roles settings jobs audit_log; do
+            [ "$(Q "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='restore_test' AND table_name='$TABLE'")" = "1" ] \
+              || { echo "::error::Falta la tabla $TABLE en la copia restaurada"; exit 1; }
+          done
+          APPLIED=$(Q "SELECT COALESCE(MAX(created_at),0) FROM __drizzle_migrations")
+          if [ "$APPLIED" = "0" ]; then echo "::error::La copia no tiene migraciones aplicadas"; exit 1; fi
+          # La copia puede estar una versión atrás del código (si se hizo antes de un despliegue): se avisa, no se falla.
+          NEWEST=$(node -e "const j=require('./drizzle/meta/_journal.json'); console.log(Math.max(...j.entries.map(e=>e.when)))")
+          echo "Última migración en la copia: $APPLIED. Última del repositorio: $NEWEST."
+          if [ "$APPLIED" -lt "$NEWEST" ]; then echo "::warning::La copia es anterior a la última migración del repositorio."; fi
+          echo "Restauración correcta."
