@@ -9,6 +9,7 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    "dist/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
@@ -36,6 +37,42 @@ const eslintConfig = defineConfig([
             {
               group: ["**/ui", "**/ui/*", "**/modules", "**/modules/*", "**/app", "**/app/*"],
               message: "src/core no puede importar de src/ui, src/modules ni src/app.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // Las piezas básicas de shadcn/ui (Radix, cva, íconos) solo se importan dentro de src/ui:
+  // las pantallas usan los componentes de `@/ui`, nunca arman los suyos.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/ui/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "radix-ui",
+                "radix-ui/*",
+                "@radix-ui/*",
+                "class-variance-authority",
+                "lucide-react",
+              ],
+              message:
+                "Las piezas básicas de la interfaz solo se importan dentro de src/ui. Usá los componentes de @/ui (los íconos, con icons).",
+            },
+            {
+              group: [
+                "@/ui/primitives",
+                "@/ui/primitives/*",
+                "**/ui/primitives",
+                "**/ui/primitives/*",
+              ],
+              message:
+                "Las piezas básicas de shadcn/ui solo se importan dentro de src/ui. Usá el componente de @/ui.",
             },
           ],
         },

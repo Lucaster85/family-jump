@@ -19,8 +19,9 @@ export default defineConfig(() => {
           extends: true,
           test: {
             name: "unit",
-            include: ["src/**/*.test.ts", "tests/structure/**/*.test.ts"],
+            include: ["src/**/*.test.{ts,tsx}", "tests/structure/**/*.test.ts"],
             environment: "node",
+            setupFiles: ["tests/helpers/dom-setup.ts"],
           },
         },
         {

@@ -1,0 +1,20 @@
+// Íconos disponibles para las pantallas. `lucide-react` solo se importa acá, dentro de src/ui.
+export {
+  CalendarDays,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CircleHelp,
+  Delete,
+  Ellipsis,
+  Filter,
+  Home,
+  Loader2,
+  Menu,
+  Plus,
+  Search,
+  Settings,
+  Users,
+  X,
+} from "lucide-react";
