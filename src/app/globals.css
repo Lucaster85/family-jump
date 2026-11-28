@@ -1,26 +1,56 @@
 @import "tailwindcss";
 
+/*
+ * Tokens de diseño. Los valores de marca (--brand-*) se pisan al SERVIR la página con la marca
+ * guardada en la configuración (src/ui/theme.ts); no se fijan al construir.
+ * Solo tema claro: tiene que leerse al sol en una tablet de recepción.
+ */
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #52525b;
+  --border: #d4d4d8;
+  --ring: #1e40af;
+  --radius: 0.75rem;
+
+  --brand-primary: #1e40af;
+  --brand-primary-foreground: #ffffff;
+  --brand-secondary: #0f766e;
+  --brand-secondary-foreground: #ffffff;
+
+  --danger: #b91c1c;
+  --success: #15803d;
+  --warning: #92400e;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand-primary);
+  --color-brand-foreground: var(--brand-primary-foreground);
+  --color-accent: var(--brand-secondary);
+  --color-accent-foreground: var(--brand-secondary-foreground);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --radius-ui: var(--radius);
   --font-sans: ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, monospace;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+}
+
+/* Foco visible y áreas táctiles cómodas en todo el sistema. */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
