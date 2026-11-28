@@ -4,6 +4,7 @@ import type { AuthContext, EffectivePermissions, StaffSession } from "@/core/aut
 import { getDb, type Database } from "@/core/db/client";
 import { clientIpFrom } from "@/core/client-ip";
 import { isModuleEnabled } from "@/core/modules";
+import { getEffectivePermissions } from "@/core/staff";
 
 /**
  * Todo lo que `defineAction` necesita del mundo exterior. Se puede reemplazar entero en las pruebas
@@ -20,9 +21,10 @@ export interface ActionRuntime {
 type StaffSessionResolver = () => Promise<StaffSession | null>;
 type PermissionsResolver = (staffMemberId: string) => Promise<EffectivePermissions>;
 
-// Hasta P15 no hay sesión del personal; hasta P14, nadie tiene permisos (salvo el superadmin).
+// Hasta P15 no hay sesión del personal. Los permisos efectivos (rol + extras) se calculan en cada pedido (P14).
 let staffSessionResolver: StaffSessionResolver = async () => null;
-let permissionsResolver: PermissionsResolver = async () => new Map();
+let permissionsResolver: PermissionsResolver = (staffMemberId) =>
+  getEffectivePermissions(getDb(), staffMemberId);
 
 /** Lo llama P15 para enchufar la resolución real de la sesión del personal. */
 export function setStaffSessionResolver(resolver: StaffSessionResolver): void {

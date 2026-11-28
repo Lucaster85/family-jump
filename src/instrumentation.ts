@@ -22,6 +22,10 @@ export async function register() {
         "SUPERADMIN_PASSWORD es demasiado corta (mínimo 10 caracteres): no se creó el superadmin.",
       );
     }
+    // Después de migrar: asigna una sola vez los permisos por defecto de cada permiso nuevo del catálogo.
+    const { applyPermissionDefaults } = await import("@/core/staff");
+    const applied = await applyPermissionDefaults(getDb());
+    if (applied.length > 0) console.log(`Permisos por defecto asignados: ${applied.join(", ")}.`);
   } catch (error) {
     console.error(
       "No se pudo verificar el superadmin:",

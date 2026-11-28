@@ -9,3 +9,4 @@ export * from "./auth";
 export * from "./security";
 export * from "./audit";
 export * from "./locations";
+export * from "./staff";
