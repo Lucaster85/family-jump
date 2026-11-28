@@ -1,6 +1,7 @@
 import { getDb } from "../db/client";
 import { sendEmail } from "../email";
 import { getEnv } from "../env";
+import { rateLimit } from "../rate-limit";
 import { createAuth, type Auth, type OtpType } from "./config";
 
 export { emailAuthAvailable, createAuth, type Auth } from "./config";
@@ -27,6 +28,7 @@ export function getAuth(): Auth {
     db: getDb(),
     env: getEnv(),
     sendOtp: (data) => sendOtpByEmail(getDb(), data),
+    limiter: async (key, rule) => (await rateLimit(getDb(), key, rule)).allowed,
   });
   return globalForAuth.__familyJumpAuth;
 }

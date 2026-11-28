@@ -291,3 +291,72 @@ describe("sin servicio de email en producción", () => {
     expect(await db.select().from(users)).toHaveLength(0);
   });
 });
+
+describe("límite de pedidos en los flujos de ingreso (P10)", () => {
+  const forIp = (ip: string) => ({ headers: { "x-forwarded-for": ip } });
+
+  it("el ingreso se limita a 10 intentos cada 15 minutos por IP", async () => {
+    const t = createTestAuth(db, { rateLimited: true });
+    const statuses: number[] = [];
+    for (let n = 0; n < 11; n++) {
+      const email = `intento${n}@ejemplo.com`;
+      const response = await authRequest(
+        t.auth,
+        "/sign-in/email",
+        { email, password: "cualquier-clave-1" },
+        forIp("203.0.113.50"),
+      );
+      statuses.push(response.status);
+    }
+    expect(statuses.slice(0, 10).every((s) => s !== 429)).toBe(true);
+    expect(statuses[10]).toBe(429);
+  });
+
+  it("el ingreso también se limita por email, aunque cambie la IP", async () => {
+    const t = createTestAuth(db, { rateLimited: true });
+    const statuses: number[] = [];
+    for (let n = 0; n < 11; n++) {
+      const response = await authRequest(
+        t.auth,
+        "/sign-in/email",
+        { email: "victima@ejemplo.com", password: "cualquier-clave-1" },
+        forIp(`198.51.100.${n}`),
+      );
+      statuses.push(response.status);
+    }
+    expect(statuses[10]).toBe(429);
+  });
+
+  it("el alta de cuenta se limita a 5 por hora por IP", async () => {
+    const t = createTestAuth(db, { rateLimited: true });
+    const statuses: number[] = [];
+    for (let n = 0; n < 6; n++) {
+      const response = await authRequest(
+        t.auth,
+        "/sign-up/email",
+        { name: "Ana", email: `alta${n}@ejemplo.com`, password: PASSWORD },
+        forIp("203.0.113.60"),
+      );
+      statuses.push(response.status);
+    }
+    expect(statuses.slice(0, 5)).toEqual([200, 200, 200, 200, 200]);
+    expect(statuses[5]).toBe(429);
+    expect(await db.select().from(users)).toHaveLength(5);
+  });
+
+  it("la recuperación de contraseña se limita a 3 por hora por email", async () => {
+    const t = createTestAuth(db, { rateLimited: true });
+    const statuses: number[] = [];
+    for (let n = 0; n < 4; n++) {
+      const response = await authRequest(
+        t.auth,
+        "/email-otp/request-password-reset",
+        { email: "ana@ejemplo.com" },
+        forIp(`192.0.2.${n}`),
+      );
+      statuses.push(response.status);
+    }
+    expect(statuses.slice(0, 3).every((s) => s !== 429)).toBe(true);
+    expect(statuses[3]).toBe(429);
+  });
+});

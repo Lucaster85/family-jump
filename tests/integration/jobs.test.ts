@@ -228,3 +228,32 @@ describe("cola de tareas", () => {
     expect((await findJob(db, id!))?.status).toBe("done");
   });
 });
+
+describe("limpiezas programadas de seguridad (P10)", () => {
+  it("las tareas de limpieza borran lo viejo y dejan lo reciente", async () => {
+    const { registerCoreJobHandlers } = await import("../../src/core/jobs");
+    const { idempotencyKeys, rateLimitCounters } = await import("../../src/core/db/schema");
+    clearJobHandlers();
+    registerCoreJobHandlers();
+    const now = new Date("2026-03-30T12:00:00Z");
+    const oldDate = new Date("2026-03-01T12:00:00Z");
+    const recent = new Date("2026-03-29T12:00:00Z");
+
+    await db.insert(idempotencyKeys).values([
+      { key: "vieja", action: "a", actor: null, result: null, createdAt: oldDate },
+      { key: "reciente", action: "a", actor: null, result: null, createdAt: recent },
+    ]);
+    await db.insert(rateLimitCounters).values([
+      { key: "vieja", windowStart: oldDate, count: 3 },
+      { key: "reciente", windowStart: new Date("2026-03-30T11:00:00Z"), count: 3 },
+    ]);
+
+    for (const type of ["idempotency_keys.cleanup", "rate_limits.cleanup"]) {
+      await enqueue(db, type, {}, { runAt: now });
+      const job = await claimNextJob(db, "w", now);
+      await runJob(db, job!, () => now);
+    }
+    expect((await db.select().from(idempotencyKeys)).map((r) => r.key)).toEqual(["reciente"]);
+    expect((await db.select().from(rateLimitCounters)).map((r) => r.key)).toEqual(["reciente"]);
+  });
+});

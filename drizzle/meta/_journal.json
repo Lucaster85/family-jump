@@ -36,6 +36,13 @@
       "when": 1795902622688,
       "tag": "0004_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1795903572218,
+      "tag": "0005_security",
+      "breakpoints": true
     }
   ]
 }

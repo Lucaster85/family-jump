@@ -1,0 +1,177 @@
+import type { z } from "zod";
+import { authorize, AuthorizationError, type AuthorizedActor } from "@/core/auth/authorize";
+import type { PermissionKey } from "@/core/auth/permissions";
+import { runAs } from "@/core/db/actor";
+import type { DbExecutor } from "@/core/db/client";
+import { withTransaction } from "@/core/db/transaction";
+import { runOnce } from "@/core/idempotency";
+import { rateLimit, rateLimitKey, type RateLimitRule } from "@/core/rate-limit";
+import { ActionError, MESSAGES, type ActionResult } from "./errors";
+import { getActionRuntime } from "./runtime";
+
+/** Quién puede ejecutar la acción (docs/etapas/etapa-0-base.md, 5.3). */
+export type ActionAccess<I> =
+  | {
+      kind: "staff";
+      permission: PermissionKey;
+      /** Si la acción es de una sede, de dónde sale su identificador. */
+      locationId?: (input: I) => string | undefined;
+    }
+  | { kind: "customer" }
+  | { kind: "public" };
+
+export interface ActionContext {
+  /** La conexión o, en una acción transaccional, la transacción abierta. */
+  db: DbExecutor;
+  /** Quién actúa; `null` en una acción pública. */
+  actorId: string | null;
+  /** Si es del personal, lo que se autorizó (incluye el tope del permiso). */
+  staff: AuthorizedActor | null;
+  clientIp: string;
+}
+
+export interface ActionConfig<S extends z.ZodType, R> {
+  /** Nombre único de la acción (se usa en el límite de pedidos y en las claves de idempotencia). */
+  name: string;
+  access: ActionAccess<z.infer<S>>;
+  input: S;
+  /** Todo lo que escribe va en una sola transacción (D16). */
+  transactional?: boolean;
+  /** El formulario manda una clave: enviarlo dos veces ejecuta una sola vez. Exige `transactional`. */
+  idempotent?: boolean;
+  /** Límite de pedidos por IP (y por persona si hay sesión). Obligatorio en las acciones públicas. */
+  rateLimit?: RateLimitRule;
+  handler: (input: z.infer<S>, context: ActionContext) => Promise<R>;
+}
+
+export interface ActionOptions {
+  /** Clave generada al abrir el formulario (acciones idempotentes). */
+  idempotencyKey?: string;
+}
+
+const MAX_KEY_LENGTH = 64;
+
+/**
+ * ÚNICA forma de crear una acción del servidor (lo verifica una prueba estructural). Se encarga de:
+ * límite de pedidos → sesión → `authorize` → validar la entrada → establecer quién actúa (para
+ * `created_by`/`updated_by`) → transacción e idempotencia → y convertir cualquier error en un
+ * resultado sin datos internos.
+ */
+export function defineAction<S extends z.ZodType, R>(config: ActionConfig<S, R>) {
+  if (config.idempotent && !config.transactional) {
+    throw new Error(`La acción "${config.name}" es idempotente: tiene que ser transaccional.`);
+  }
+  if (config.access.kind === "public" && !config.rateLimit) {
+    throw new Error(`La acción pública "${config.name}" tiene que declarar su límite de pedidos.`);
+  }
+
+  return async function action(
+    rawInput: z.input<S>,
+    options: ActionOptions = {},
+  ): Promise<ActionResult<R>> {
+    const runtime = getActionRuntime();
+    try {
+      const db = runtime.getDb();
+      const clientIp = await runtime.getClientIp();
+
+      // 1. Límite de pedidos (por IP). Un pedido rechazado igual cuenta.
+      if (config.rateLimit) {
+        const result = await rateLimit(
+          db,
+          rateLimitKey("action", config.name, "ip", clientIp),
+          config.rateLimit,
+        );
+        if (!result.allowed) return fail("rate_limited", MESSAGES.rateLimited);
+      }
+
+      // 2. Sesión y permiso: sin esto no se ejecuta nada.
+      let actorId: string | null = null;
+      let staff: AuthorizedActor | null = null;
+      let staffContext: ReturnType<typeof runtime.getAuthContext> | null = null;
+      if (config.access.kind === "staff") {
+        staffContext = runtime.getAuthContext(await runtime.getStaffSession());
+        staff = await authorize(staffContext, config.access.permission);
+        actorId = staff.actorId;
+      } else if (config.access.kind === "customer") {
+        const session = await runtime.getCustomerSession();
+        if (!session) return fail("unauthorized", MESSAGES.unauthorized);
+        actorId = session.userId;
+      }
+
+      // 3. Validación de la entrada: lo inválido no llega a la función.
+      const parsed = config.input.safeParse(rawInput);
+      if (!parsed.success) {
+        return {
+          ok: false,
+          code: "invalid_input",
+          message: MESSAGES.invalidInput,
+          fieldErrors: fieldErrorsOf(parsed.error),
+        };
+      }
+      const input = parsed.data as z.infer<S>;
+
+      // 4. Si la acción es de una sede, se vuelve a autorizar con esa sede.
+      if (config.access.kind === "staff" && staffContext) {
+        const locationId = config.access.locationId?.(input);
+        if (locationId)
+          staff = await authorize(staffContext, config.access.permission, { locationId });
+      }
+
+      // 5. Se ejecuta con el actor establecido: la capa de datos completa created_by y updated_by.
+      const context = (executor: DbExecutor): ActionContext => ({
+        db: executor,
+        actorId,
+        staff,
+        clientIp,
+      });
+      return await runAs(actorId, async () => {
+        if (!config.transactional) {
+          return ok(await config.handler(input, context(db)));
+        }
+        if (!config.idempotent) {
+          return ok(await withTransaction((tx) => config.handler(input, context(tx)), { db }));
+        }
+
+        const key = options.idempotencyKey;
+        if (!key || key.length > MAX_KEY_LENGTH)
+          return fail("idempotency_key_missing", MESSAGES.idempotencyKeyMissing);
+        return await withTransaction(
+          async (tx): Promise<ActionResult<R>> => {
+            const outcome = await runOnce(
+              tx,
+              { key, action: config.name, actor: actorId },
+              async () => ok(await config.handler(input, context(tx))),
+            );
+            if ("conflict" in outcome)
+              return fail("idempotency_conflict", MESSAGES.idempotencyConflict);
+            return outcome.value as ActionResult<R>;
+          },
+          { db },
+        );
+      });
+    } catch (error) {
+      if (error instanceof AuthorizationError) return fail("unauthorized", MESSAGES.unauthorized);
+      if (error instanceof ActionError) return fail(error.code, error.message);
+      // Error inesperado: se registra en el servidor y a la persona se le muestra un mensaje genérico.
+      console.error(`Error en la acción "${config.name}":`, error);
+      return fail("internal", MESSAGES.internal);
+    }
+  };
+}
+
+function ok<T>(data: T): ActionResult<T> {
+  return { ok: true, data };
+}
+
+function fail(code: string, message: string): ActionResult<never> {
+  return { ok: false, code, message };
+}
+
+function fieldErrorsOf(error: z.ZodError): Record<string, string[]> {
+  const errors: Record<string, string[]> = {};
+  for (const issue of error.issues) {
+    const path = issue.path.join(".") || "_";
+    (errors[path] ??= []).push(issue.message);
+  }
+  return errors;
+}

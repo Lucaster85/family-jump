@@ -1,5 +1,6 @@
 import { createAuth, type Auth } from "../../src/core/auth/config";
 import type { Database } from "../../src/core/db/client";
+import { rateLimit } from "../../src/core/rate-limit";
 
 export interface TestEnv {
   APP_ENV: "local" | "test" | "production";
@@ -27,7 +28,12 @@ export interface CapturedOtp {
 /** Una instancia de autenticación para pruebas: los códigos se capturan en vez de enviarse. */
 export function createTestAuth(
   db: Database,
-  options: { env?: Partial<TestEnv>; googleOverride?: Record<string, unknown> } = {},
+  options: {
+    env?: Partial<TestEnv>;
+    googleOverride?: Record<string, unknown>;
+    /** Activa el límite de pedidos de la app (P10) contra la base de pruebas. */
+    rateLimited?: boolean;
+  } = {},
 ): { auth: Auth; otps: CapturedOtp[]; lastOtp: (email: string, type?: string) => string } {
   const otps: CapturedOtp[] = [];
   const auth = createAuth({
@@ -37,6 +43,9 @@ export function createTestAuth(
       otps.push(data);
     },
     googleOverride: options.googleOverride,
+    limiter: options.rateLimited
+      ? async (key, rule) => (await rateLimit(db, key, rule)).allowed
+      : undefined,
   });
   return {
     auth,

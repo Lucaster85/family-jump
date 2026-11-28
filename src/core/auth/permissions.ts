@@ -1,0 +1,74 @@
+import type { ModuleKey } from "../modules/modules";
+
+/**
+ * Catálogo de permisos. **Definido en el código**, tipado, con nombre y descripción en español.
+ * Agregar un permiso no requiere migración. Cada permiso declara qué roles de sistema lo reciben
+ * por defecto (se asignan una sola vez; ver P14).
+ *
+ * En la etapa 0 se cargan los cuatro de D7 (administración). Los de administración exigen ingresar
+ * con usuario y contraseña: no se pueden usar en un puesto con PIN (D4).
+ */
+export interface PermissionDefinition {
+  group: string;
+  name: string;
+  description: string;
+  /** Módulo al que pertenece: con el módulo apagado, el permiso no se muestra ni autoriza. */
+  module?: ModuleKey;
+  /** `true` si el permiso lleva un valor (un tope, por ejemplo el descuento máximo). */
+  hasValue: boolean;
+  /** `true` si se puede usar con PIN en un puesto del local (D4). */
+  allowsPin: boolean;
+  /** `key` de los roles de sistema que lo reciben por defecto. */
+  defaultRoles: readonly string[];
+}
+
+function permission(definition: PermissionDefinition): PermissionDefinition {
+  return definition;
+}
+
+export const PERMISSIONS = {
+  "staff.manage": permission({
+    group: "Administración",
+    name: "Personal y roles",
+    description: "Agregar personas, asignar roles y permisos extra, fijar PIN y desbloquear.",
+    hasValue: false,
+    allowsPin: false,
+    defaultRoles: ["admin"],
+  }),
+  "devices.manage": permission({
+    group: "Administración",
+    name: "Dispositivos enrolados",
+    description: "Enrolar y revocar las tablets y computadoras del local.",
+    hasValue: false,
+    allowsPin: false,
+    defaultRoles: ["admin", "manager"],
+  }),
+  "settings.manage": permission({
+    group: "Administración",
+    name: "Configuración del negocio",
+    description: "Cambiar los datos del negocio, la marca, los horarios y la seguridad.",
+    hasValue: false,
+    allowsPin: false,
+    defaultRoles: ["admin"],
+  }),
+  "audit.view": permission({
+    group: "Administración",
+    name: "Auditoría",
+    description: "Ver el registro de acciones sensibles del sistema.",
+    hasValue: false,
+    allowsPin: false,
+    defaultRoles: ["admin"],
+  }),
+} as const satisfies Record<string, PermissionDefinition>;
+
+export type PermissionKey = keyof typeof PERMISSIONS;
+
+export function isPermissionKey(key: string): key is PermissionKey {
+  return Object.hasOwn(PERMISSIONS, key);
+}
+
+export function permissionsOfGroup(group: string): PermissionKey[] {
+  return (Object.keys(PERMISSIONS) as PermissionKey[]).filter(
+    (key) => PERMISSIONS[key].group === group,
+  );
+}

@@ -1,5 +1,6 @@
 import { customType, datetime } from "drizzle-orm/mysql-core";
 import { newId } from "../ids";
+import { currentActorId } from "./actor";
 
 /**
  * Columnas comunes de todas las tablas. Se definen UNA sola vez acá y se suman a cada tabla.
@@ -28,6 +29,9 @@ export const primaryKeyColumn = () =>
 /** `DATETIME(3)` en UTC. */
 export const dateTimeColumn = (name: string) => datetime(name, { mode: "date", fsp: 3 });
 
+/** Quién actúa ahora. Sin actor devuelve `null` ("el sistema"); drizzle lo guarda como NULL. */
+const actorForAudit = () => currentActorId() as string;
+
 /** Las cuatro columnas de auditoría. Cada tabla las suma con `...auditColumns()`. */
 export const auditColumns = () => ({
   createdAt: dateTimeColumn("created_at")
@@ -37,8 +41,9 @@ export const auditColumns = () => ({
     .notNull()
     .$defaultFn(() => new Date())
     .$onUpdateFn(() => new Date()),
-  createdBy: idColumn("created_by"),
-  updatedBy: idColumn("updated_by"),
+  // Las completa la capa de datos con quien está actuando (src/core/db/actor.ts).
+  createdBy: idColumn("created_by").$defaultFn(actorForAudit),
+  updatedBy: idColumn("updated_by").$defaultFn(actorForAudit).$onUpdateFn(actorForAudit),
 });
 
 /** Para las tablas que se archivan en vez de borrarse. */

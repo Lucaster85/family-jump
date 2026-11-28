@@ -3,10 +3,12 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins";
+import { clientIpFrom } from "../client-ip";
 import type { Database } from "../db/client";
 import { accounts, sessions, users, verifications } from "../db/schema";
 import type { Env } from "../env";
 import { newId } from "../ids";
+import { RATE_LIMITS, rateLimitKey, type RateLimitRule } from "../rate-limit";
 
 /** Longitud mínima de la contraseña de un cliente (la configuración de seguridad llega en P17). */
 export const CUSTOMER_PASSWORD_MIN_LENGTH = 10;
@@ -24,6 +26,8 @@ export interface AuthDeps {
   };
   /** Envía el código al email. En producción se apoya en `sendEmail`; las pruebas lo reemplazan. */
   sendOtp: (data: { email: string; otp: string; type: OtpType }) => Promise<void>;
+  /** Cuenta un pedido y dice si está permitido (límite de pedidos, P10). Sin esto no hay límite. */
+  limiter?: (key: string, rule: RateLimitRule) => Promise<boolean>;
   /** Solo para las pruebas: reemplaza el proveedor de Google por uno simulado. */
   googleOverride?: Record<string, unknown>;
 }
@@ -59,7 +63,7 @@ const NEEDS_EMAIL = new Set([
   "/email-otp/reset-password",
 ]);
 
-export function createAuth({ db, env, sendOtp, googleOverride }: AuthDeps) {
+export function createAuth({ db, env, sendOtp, limiter, googleOverride }: AuthDeps) {
   const emailEnabled = emailAuthAvailable(env);
   const googleConfigured = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 
@@ -120,9 +124,8 @@ export function createAuth({ db, env, sendOtp, googleOverride }: AuthDeps) {
         },
       }),
     ],
-    // Límite de pedidos propio de la librería, hasta que P10 aplique el de la app a estos flujos.
-    // En desarrollo local se apaga para poder repetir pruebas sin esperar.
-    rateLimit: { enabled: env.APP_ENV !== "local" },
+    // El límite de pedidos es el de la app (`limiter`, P10), no el de la librería.
+    rateLimit: { enabled: false },
     advanced: {
       database: { generateId: () => newId() },
       useSecureCookies: env.APP_ENV !== "local",
@@ -149,6 +152,32 @@ export function createAuth({ db, env, sendOtp, googleOverride }: AuthDeps) {
       before: createAuthMiddleware(async (ctx) => {
         if (ALWAYS_BLOCKED.has(ctx.path) || (!emailEnabled && NEEDS_EMAIL.has(ctx.path))) {
           throw new APIError("NOT_FOUND", { message: "No disponible." });
+        }
+
+        // Límite de pedidos: ingreso 10 cada 15 min (IP y email), alta 5 por hora (IP),
+        // recuperación 3 por hora (email), reenvío de código 5 por hora (email).
+        if (limiter) {
+          const ip = clientIpFrom(ctx.request?.headers);
+          const body = (ctx.body ?? {}) as { email?: unknown };
+          const email = typeof body.email === "string" ? body.email : "";
+          const checks: [string, RateLimitRule][] = [];
+          if (ctx.path === "/sign-in/email") {
+            checks.push([rateLimitKey("login", "ip", ip), RATE_LIMITS.login]);
+            if (email) checks.push([rateLimitKey("login", "email", email), RATE_LIMITS.login]);
+          } else if (ctx.path === "/sign-up/email") {
+            checks.push([rateLimitKey("signup", "ip", ip), RATE_LIMITS.signUp]);
+          } else if (ctx.path === "/email-otp/request-password-reset" && email) {
+            checks.push([rateLimitKey("recovery", "email", email), RATE_LIMITS.recovery]);
+          } else if (ctx.path === "/email-otp/send-verification-otp" && email) {
+            checks.push([rateLimitKey("resend-code", "email", email), RATE_LIMITS.resendCode]);
+          }
+          for (const [key, rule] of checks) {
+            if (!(await limiter(key, rule))) {
+              throw new APIError("TOO_MANY_REQUESTS", {
+                message: "Demasiados intentos. Esperá un rato y volvé a probar.",
+              });
+            }
+          }
         }
       }),
     },

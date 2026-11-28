@@ -81,6 +81,21 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // withTransaction es la única forma de abrir una transacción (D16).
+  {
+    files: ["src/**/*.{ts,tsx}", "scripts/**/*.ts"],
+    ignores: ["src/core/db/transaction.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        {
+          property: "transaction",
+          message:
+            "Abrí las transacciones con withTransaction (src/core/db/transaction.ts): es la única forma.",
+        },
+      ],
+    },
+  },
   // Solo src/core/env.ts lee process.env.
   {
     files: ["**/*.{ts,tsx,js,mjs}"],
