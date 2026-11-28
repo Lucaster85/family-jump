@@ -1,7 +1,9 @@
 import { headers } from "next/headers";
 import { getCustomerSession } from "@/modules/customer-auth/queries/session";
+import { getStaffSessionFromCookies } from "@/modules/staff-auth/server";
 import type { AuthContext, EffectivePermissions, StaffSession } from "@/core/auth/authorize";
 import { getDb, type Database } from "@/core/db/client";
+import { getEnv } from "@/core/env";
 import { clientIpFrom } from "@/core/client-ip";
 import { isModuleEnabled } from "@/core/modules";
 import { getEffectivePermissions } from "@/core/staff";
@@ -16,13 +18,15 @@ export interface ActionRuntime {
   getCustomerSession(): Promise<{ userId: string } | null>;
   getAuthContext(session: StaffSession | null): AuthContext;
   getClientIp(): Promise<string>;
+  /** Clave de las sesiones del personal (para consumir aprobaciones). Opcional: solo la usan las acciones con PIN en el momento. */
+  getStaffSecret?(): string;
 }
 
 type StaffSessionResolver = () => Promise<StaffSession | null>;
 type PermissionsResolver = (staffMemberId: string) => Promise<EffectivePermissions>;
 
 // Hasta P15 no hay sesión del personal. Los permisos efectivos (rol + extras) se calculan en cada pedido (P14).
-let staffSessionResolver: StaffSessionResolver = async () => null;
+let staffSessionResolver: StaffSessionResolver = () => getStaffSessionFromCookies();
 let permissionsResolver: PermissionsResolver = (staffMemberId) =>
   getEffectivePermissions(getDb(), staffMemberId);
 
@@ -49,6 +53,7 @@ const defaultRuntime: ActionRuntime = {
     isModuleEnabled,
   }),
   getClientIp: async () => clientIpFrom(await headers()),
+  getStaffSecret: () => getEnv().STAFF_SESSION_SECRET,
 };
 
 let runtime: ActionRuntime = defaultRuntime;

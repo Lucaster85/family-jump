@@ -71,6 +71,20 @@
       "when": 1795905413219,
       "tag": "0009_seed_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1795905799013,
+      "tag": "0010_staff_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1795905890529,
+      "tag": "0011_users_must_change_password",
+      "breakpoints": true
     }
   ]
 }

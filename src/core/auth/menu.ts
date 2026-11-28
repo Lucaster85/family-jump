@@ -12,13 +12,17 @@ export interface MenuEntry {
   group: string;
   /** Sin permiso: la ven todas las personas del personal (por ejemplo, la ayuda). */
   permission?: PermissionKey;
-  /** Si el sistema está en un puesto con PIN, ¿se muestra? Solo las que admiten PIN (D4). */
+  /** Nombre del ícono (de src/ui/icons.ts). */
+  icon: string;
+  /** Solo para quien ingresó con usuario y contraseña (no desde un puesto con PIN). */
+  passwordOnly?: boolean;
   position: number;
 }
 
 export const ADMIN_MENU: readonly MenuEntry[] = [
   {
     href: "/admin/personal",
+    icon: "Users",
     label: "Personal",
     group: "Administración",
     permission: "staff.manage",
@@ -26,6 +30,7 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
   },
   {
     href: "/admin/roles",
+    icon: "UserCog",
     label: "Roles",
     group: "Administración",
     permission: "staff.manage",
@@ -33,6 +38,7 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
   },
   {
     href: "/admin/dispositivos",
+    icon: "Tablet",
     label: "Dispositivos",
     group: "Administración",
     permission: "devices.manage",
@@ -40,6 +46,7 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
   },
   {
     href: "/admin/auditoria",
+    icon: "ClipboardList",
     label: "Auditoría",
     group: "Administración",
     permission: "audit.view",
@@ -47,6 +54,7 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
   },
   {
     href: "/admin/importaciones",
+    icon: "FileUp",
     label: "Importaciones",
     group: "Administración",
     permission: "settings.manage",
@@ -54,6 +62,7 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
   },
   {
     href: "/admin/configuracion/horarios",
+    icon: "CalendarDays",
     label: "Horarios",
     group: "Configuración",
     permission: "settings.manage",
@@ -61,6 +70,7 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
   },
   {
     href: "/admin/configuracion/feriados-y-dias-especiales",
+    icon: "CalendarDays",
     label: "Feriados",
     group: "Configuración",
     permission: "settings.manage",
@@ -68,13 +78,22 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
   },
   {
     href: "/admin/configuracion/sedes",
+    icon: "Building2",
     label: "Sedes",
     group: "Configuración",
     permission: "settings.manage",
     position: 80,
   },
+  {
+    href: "/admin/perfil",
+    icon: "KeyRound",
+    label: "Mi perfil",
+    group: "Cuenta",
+    passwordOnly: true,
+    position: 900,
+  },
   // La ayuda es el último ítem y no depende de ningún permiso.
-  { href: "/admin/ayuda", label: "Ayuda", group: "Ayuda", position: 1000 },
+  { href: "/admin/ayuda", icon: "LifeBuoy", label: "Ayuda", group: "Ayuda", position: 1000 },
 ];
 
 /**
@@ -91,6 +110,7 @@ export function buildMenu(options: {
       ? options.permissions.has(permission)
       : (options.permissions as ReadonlySet<string>).has(permission);
   return ADMIN_MENU.filter((entry) => {
+    if (entry.passwordOnly && options.method === "pin") return false;
     if (!entry.permission) return true;
     if (options.method === "pin" && !PERMISSIONS[entry.permission].allowsPin) return false;
     return options.isSuperadmin || has(entry.permission);

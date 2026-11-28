@@ -72,6 +72,8 @@ export const staffMembers = mysqlTable(
     pinHash: varchar("pin_hash", { length: 255 }),
     pinFailedAttempts: int("pin_failed_attempts").notNull().default(0),
     pinLockedUntil: dateTimeColumn("pin_locked_until"),
+    /** Se prende al dar de alta con contraseña temporal o al reiniciarla: tiene que cambiarla en el primer ingreso. */
+    mustChangePassword: boolean("must_change_password").notNull().default(false),
     isActive: boolean("is_active").notNull().default(true),
     archivedAt: archivedColumn(),
     ...auditColumns(),

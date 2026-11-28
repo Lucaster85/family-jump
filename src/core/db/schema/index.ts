@@ -10,3 +10,4 @@ export * from "./security";
 export * from "./audit";
 export * from "./locations";
 export * from "./staff";
+export * from "./staff-auth";

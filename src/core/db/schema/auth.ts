@@ -28,6 +28,8 @@ export const users = mysqlTable(
     isSuperadmin: boolean("is_superadmin").notNull().default(false),
     /** `active` o `disabled`. */
     status: varchar("status", { length: 30 }).notNull().default("active"),
+    /** Solo el superadmin: tiene que cambiar la contraseña de las variables de entorno en su primer ingreso (D13). */
+    mustChangePassword: boolean("must_change_password").notNull().default(false),
     ...timestamps(),
   },
   (table) => [uniqueIndex("users_email_unique").on(table.email)],

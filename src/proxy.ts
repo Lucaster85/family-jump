@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_LOGIN_PATH, adminAccess, isAdminPath } from "@/core/admin-guard";
 import { getEnv } from "@/core/env";
+import { STAFF_COOKIE } from "@/modules/staff-auth/cookie-names";
 import { newNonce, securityHeaders } from "@/core/security-headers";
 import { NO_INDEX_HEADER, TEST_ACCESS_EXEMPT_PATHS, checkTestAccess } from "@/core/test-access";
 
@@ -46,7 +47,10 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  if (isAdminPath(pathname) && adminAccess(pathname, env.APP_ENV) === "login") {
+  if (
+    isAdminPath(pathname) &&
+    adminAccess(pathname, env.APP_ENV, request.cookies.has(STAFF_COOKIE)) === "login"
+  ) {
     return finish(NextResponse.redirect(new URL(ADMIN_LOGIN_PATH, request.url)));
   }
 

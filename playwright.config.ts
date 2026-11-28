@@ -7,6 +7,9 @@ try {
   process.loadEnvFile(); // .env local (en CI las variables vienen del flujo)
 } catch {}
 
+// Las claves de las pruebas se comparten con los procesos de prueba (para leer el segundo factor de la base).
+process.env.STAFF_SESSION_SECRET = "otra-clave-e2e-del-personal-de-al-menos-32-caracteres";
+
 const PORT = 3100;
 const testDatabaseUrl = process.env.TEST_DATABASE_URL ?? "";
 
@@ -47,6 +50,9 @@ export default defineConfig({
       TEST_DATABASE_URL: testDatabaseUrl,
       EMAIL_PROVIDER: "none",
       BETTER_AUTH_SECRET: "una-clave-de-pruebas-e2e-de-al-menos-32-caracteres",
+      STAFF_SESSION_SECRET: "otra-clave-e2e-del-personal-de-al-menos-32-caracteres",
+      SUPERADMIN_EMAIL: "superadmin-e2e@ejemplo.com",
+      SUPERADMIN_PASSWORD: "clave-superadmin-e2e-1234",
     },
   },
 });

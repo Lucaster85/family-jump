@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 import { cn } from "../cn";
 import { BottomSheet } from "../dialog";
+import * as iconSet from "../icons";
 import { Ellipsis } from "../icons";
 import type { ComponentType } from "react";
 import { ToastProvider } from "../toast";
@@ -12,7 +13,18 @@ import { ToastProvider } from "../toast";
 export interface NavItem {
   href: string;
   label: string;
-  icon: ComponentType<{ className?: string }>;
+  /** Un componente de ícono (solo desde componentes de cliente)... */
+  icon?: ComponentType<{ className?: string }>;
+  /** ...o el nombre de un ícono de `src/ui/icons.ts` (para armar el menú desde el servidor). */
+  iconName?: string;
+}
+
+function iconOf(item: NavItem): ComponentType<{ className?: string }> {
+  if (item.icon) return item.icon;
+  const found = item.iconName
+    ? (iconSet as unknown as Record<string, ComponentType<{ className?: string }>>)[item.iconName]
+    : undefined;
+  return found ?? iconSet.Home;
 }
 
 /** Cuántas secciones entran en la barra inferior del celular antes de pasar a "Más". */
@@ -61,7 +73,7 @@ export function AdminFrame({
                   isActive(pathname, item.href) && "bg-background font-semibold shadow-sm",
                 )}
               >
-                <item.icon className="size-5" />
+                {React.createElement(iconOf(item), { className: "size-5" })}
                 {item.label}
               </Link>
             ))}
@@ -88,7 +100,7 @@ export function AdminFrame({
                 isActive(pathname, item.href) && "text-brand",
               )}
             >
-              <item.icon className="size-6" />
+              {React.createElement(iconOf(item), { className: "size-6" })}
               {item.label}
             </Link>
           ))}
@@ -113,7 +125,7 @@ export function AdminFrame({
                 onClick={() => setMoreOpen(false)}
                 className="flex min-h-12 items-center gap-3 rounded-ui px-3 text-base font-medium hover:bg-muted"
               >
-                <item.icon className="size-5" />
+                {React.createElement(iconOf(item), { className: "size-5" })}
                 {item.label}
               </Link>
             ))}
