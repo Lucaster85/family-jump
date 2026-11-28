@@ -1,4 +1,5 @@
 // Esquema de la base. Un archivo por grupo de tablas, reexportado acá.
-// Cada tabla suma `primaryKeyColumn()` y `...auditColumns()` de `../columns`.
+// Cada tabla suma `primaryKeyColumn()` y `...auditColumns()` de `../columns`
+// (salvo las excepciones declaradas en ../audit.ts).
 // Los cambios de esquema se aplican SOLO por migración (nunca `drizzle-kit push`).
-export {};
+export * from "./jobs";

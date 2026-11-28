@@ -21,6 +21,12 @@ export function createDb(url: string) {
 
 export type Database = ReturnType<typeof createDb>["db"];
 
+/** Una transacción abierta (la entrega `withTransaction`, P10). */
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+/** Lo que acepta una función que lee o escribe: la conexión o una transacción. */
+export type DbExecutor = Database | Transaction;
+
 const globalForDb = globalThis as unknown as { __familyJumpDb?: ReturnType<typeof createDb> };
 
 function shared() {

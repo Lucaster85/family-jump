@@ -1,25 +1,32 @@
+import { hostname } from "node:os";
 import mysql from "mysql2/promise";
+import { createDb } from "../core/db/client";
 import { waitForSchema } from "../core/db/migrations-status";
 import { getEnv } from "../core/env";
+import { registerCoreJobHandlers, runWorker } from "../core/jobs";
 
-// Entrada del servicio `worker`. En P3 espera a que el esquema esté al día y queda vivo;
-// el ciclo de tareas llega en P6.
+// Entrada del servicio `worker`: espera a que el esquema esté al día y procesa la cola de tareas.
+// Al recibir la señal de apagado termina la tarea en curso y sale.
 async function main() {
-  const connection = await mysql.createConnection({ uri: getEnv().DATABASE_URL, timezone: "Z" });
-  let stopping = false;
-  const stop = () => {
-    stopping = true;
-  };
+  const { DATABASE_URL } = getEnv();
+  const checker = await mysql.createConnection({ uri: DATABASE_URL, timezone: "Z" });
+  await waitForSchema(checker);
+  await checker.end();
+
+  const { db, pool } = createDb(DATABASE_URL);
+  registerCoreJobHandlers();
+
+  const controller = new AbortController();
+  const stop = () => controller.abort();
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
 
-  await waitForSchema(connection);
-  console.log("Worker listo: el esquema está al día.");
+  const workerId = `${hostname()}:${process.pid}`.slice(0, 60);
+  console.log(`Worker ${workerId} listo: el esquema está al día.`);
+  await runWorker(db, { workerId, signal: controller.signal });
 
-  while (!stopping) {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
-  await connection.end();
+  await pool.end();
+  console.log("Worker detenido.");
 }
 
 main().catch((error) => {
