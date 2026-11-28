@@ -2,6 +2,34 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+const corePatterns = [
+  {
+    group: ["next", "next/*", "next-*", "next-*/*"],
+    message: "src/core no puede importar Next: es lógica pura (docs/02, sección 2).",
+  },
+  {
+    group: ["react", "react/*", "react-dom", "react-dom/*"],
+    message: "src/core no puede importar React: es lógica pura.",
+  },
+  {
+    group: ["@/ui", "@/ui/**", "@/modules", "@/modules/**", "@/app", "@/app/**"],
+    message: "src/core no puede importar de src/ui, src/modules ni src/app.",
+  },
+];
+
+const uiPatterns = [
+  {
+    group: ["radix-ui", "radix-ui/*", "@radix-ui/*", "class-variance-authority", "lucide-react"],
+    message:
+      "Las piezas básicas de la interfaz solo se importan dentro de src/ui. Usá los componentes de @/ui (los íconos, con icons).",
+  },
+  {
+    group: ["@/ui/primitives", "@/ui/primitives/*", "**/ui/primitives", "**/ui/primitives/*"],
+    message:
+      "Las piezas básicas de shadcn/ui solo se importan dentro de src/ui. Usá el componente de @/ui.",
+  },
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -16,69 +44,22 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
-  // src/core es lógica de negocio pura: no importa Next, React ni la interfaz.
+  // src/core es lógica de negocio pura: no importa Next, React ni la interfaz, y tampoco las piezas
+  // básicas de la interfaz. (Las dos listas se juntan en UN solo bloque: una regla posterior para los
+  // mismos archivos reemplazaría a la anterior en vez de sumarse.)
   {
     files: ["src/core/**/*.{ts,tsx}"],
     rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: ["next", "next/*", "next-*", "next-*/*"],
-              message: "src/core no puede importar Next: es lógica pura (docs/02, sección 2).",
-            },
-            {
-              group: ["react", "react/*", "react-dom", "react-dom/*"],
-              message: "src/core no puede importar React: es lógica pura.",
-            },
-            {
-              group: ["@/ui", "@/ui/*", "@/modules", "@/modules/*", "@/app", "@/app/*"],
-              message: "src/core no puede importar de src/ui, src/modules ni src/app.",
-            },
-            {
-              group: ["**/ui", "**/ui/*", "**/modules", "**/modules/*", "**/app", "**/app/*"],
-              message: "src/core no puede importar de src/ui, src/modules ni src/app.",
-            },
-          ],
-        },
-      ],
+      "no-restricted-imports": ["error", { patterns: [...corePatterns, ...uiPatterns] }],
     },
   },
   // Las piezas básicas de shadcn/ui (Radix, cva, íconos) solo se importan dentro de src/ui:
   // las pantallas usan los componentes de `@/ui`, nunca arman los suyos.
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/ui/**"],
+    ignores: ["src/ui/**", "src/core/**"],
     rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: [
-                "radix-ui",
-                "radix-ui/*",
-                "@radix-ui/*",
-                "class-variance-authority",
-                "lucide-react",
-              ],
-              message:
-                "Las piezas básicas de la interfaz solo se importan dentro de src/ui. Usá los componentes de @/ui (los íconos, con icons).",
-            },
-            {
-              group: [
-                "@/ui/primitives",
-                "@/ui/primitives/*",
-                "**/ui/primitives",
-                "**/ui/primitives/*",
-              ],
-              message:
-                "Las piezas básicas de shadcn/ui solo se importan dentro de src/ui. Usá el componente de @/ui.",
-            },
-          ],
-        },
-      ],
+      "no-restricted-imports": ["error", { patterns: uiPatterns }],
     },
   },
   // withTransaction es la única forma de abrir una transacción (D16).

@@ -4,6 +4,7 @@ import { createDb } from "../core/db/client";
 import { waitForSchema } from "../core/db/migrations-status";
 import { getEnv } from "../core/env";
 import { registerCoreJobHandlers, runWorker } from "../core/jobs";
+import "../modules/_shared/importers";
 
 // Entrada del servicio `worker`: espera a que el esquema esté al día y procesa la cola de tareas.
 // Al recibir la señal de apagado termina la tarea en curso y sale.

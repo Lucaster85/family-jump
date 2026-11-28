@@ -8,3 +8,4 @@ export * from "./notifications";
 export * from "./auth";
 export * from "./security";
 export * from "./audit";
+export * from "./locations";

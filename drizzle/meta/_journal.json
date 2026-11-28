@@ -50,6 +50,13 @@
       "when": 1795904602506,
       "tag": "0006_audit_and_imports",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1795904982089,
+      "tag": "0007_locations_hours",
+      "breakpoints": true
     }
   ]
 }
