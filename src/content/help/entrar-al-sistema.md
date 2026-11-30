@@ -19,7 +19,7 @@ Si todavía no tenías contraseña propia, alguien de tu equipo te va a dar una 
 
 Los **administradores** tienen un paso más: un **código de 6 dígitos** que muestra una aplicación en tu celular (Google Authenticator, Authy, 1Password…).
 
-- **La primera vez** se configura: el sistema te muestra una clave. Cargala en la aplicación (o tocá **Abrir en la aplicación de códigos**), escribí el primer código que muestra y tocá **Confirmar**.
+- **La primera vez** se configura: el sistema te muestra un código QR y, debajo, la clave. Escaneá el QR con la aplicación de códigos; si no podés, tocá **Abrir en la aplicación de códigos** o cargá la clave a mano, **sin espacios**, escribí el primer código que muestra y tocá **Confirmar**.
 - Después te muestra **códigos de respaldo**: si perdés el celular, cada uno te deja entrar **una vez**. Se muestran **una sola vez**: anotalos en un lugar seguro.
 - **Las veces siguientes**, ingresás el código que muestra la aplicación en ese momento.
 

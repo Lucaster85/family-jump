@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import * as React from "react";
-import { Button, Card, CardText, CardTitle, TextField } from "@/ui";
+import { Button, Card, CardText, CardTitle, QrCode, TextField } from "@/ui";
 import {
   changeInitialPasswordAction,
   confirmTwoFactorSetupAction,
@@ -137,7 +137,8 @@ export function StaffLoginFlow({ defaultPasswordMin }: { defaultPasswordMin: num
         <CardTitle>Configurá el segundo factor</CardTitle>
         <CardText>
           Tu rol exige un segundo factor. En tu celular, abrí una aplicación de códigos (Google
-          Authenticator, Authy, 1Password…) y agregá esta clave:
+          Authenticator, Authy, 1Password…) y escaneá este código. Si no podés escanearlo, cargá a
+          mano la clave de abajo, sin espacios:
         </CardText>
         {secret ? (
           <>
@@ -147,6 +148,7 @@ export function StaffLoginFlow({ defaultPasswordMin }: { defaultPasswordMin: num
             >
               {secret.text}
             </p>
+            <QrCode value={secret.uri} />
             <a className="text-center text-base font-medium text-brand" href={secret.uri}>
               Abrir en la aplicación de códigos
             </a>
