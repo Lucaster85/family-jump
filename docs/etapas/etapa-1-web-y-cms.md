@@ -1,6 +1,6 @@
 # Etapa 1: diseño, web pública y gestor de contenidos. Plan de ejecución
 
-> **BORRADOR para revisión del usuario** (escrito el 2026-12-01). **No se ejecuta hasta que el usuario lo apruebe**, porque la regla del proyecto es que sin plan de ejecución revisado Sonnet no decide nada por su cuenta (`10`, sección 1.c). Baja a detalle las 9 tareas de la etapa 1 de `10-plan-por-etapas.md` y sigue el formato de `etapa-0-base.md`.
+> **BORRADOR para revisión del usuario** (escrito el 2026-11-30). **No se ejecuta hasta que el usuario lo apruebe**, porque la regla del proyecto es que sin plan de ejecución revisado Sonnet no decide nada por su cuenta (`10`, sección 1.c). Baja a detalle las 9 tareas de la etapa 1 de `10-plan-por-etapas.md` y sigue el formato de `etapa-0-base.md`.
 >
 > Lo que viene de decisiones del usuario está en `08`, `11`, `14` (sección 7), `17` (sección 3) y se referencia acá. **Todo lo que este plan define por primera vez está en la sección 2 como propuesta de Claude, sin confirmar.** Hay **cuatro puntos que cambian el alcance o contradicen un documento** (2.3): conviene mirarlos primero.
 
