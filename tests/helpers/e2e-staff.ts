@@ -78,6 +78,7 @@ export async function loginAsSuperadmin(page: Page) {
 
   if (await page.getByRole("button", { name: "Confirmar" }).isVisible()) {
     // Configura el segundo factor con la clave que muestra la pantalla.
+    await expect(page.getByTestId("qr-code")).toBeVisible();
     const secret = ((await page.getByTestId("totp-secret").textContent()) ?? "").replace(/\s/g, "");
     await fillFields(page, { "Código de 6 dígitos": totpCode(secret, totpStep(new Date())) });
     await page.getByRole("button", { name: "Confirmar" }).click();
