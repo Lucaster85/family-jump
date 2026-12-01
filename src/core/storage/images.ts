@@ -21,6 +21,7 @@ export class ImageError extends Error {
 
 export interface ImageVariant {
   width: number;
+  height: number;
   contentType: "image/webp";
   data: Buffer;
 }
@@ -60,12 +61,12 @@ export async function processImage(input: Buffer): Promise<ImageVariant[]> {
       const width = originalWidth ? Math.min(target, originalWidth) : target;
       if (seen.has(width)) continue;
       seen.add(width);
-      const data = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS })
+      const { data, info } = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS })
         .rotate() // aplica la orientación EXIF antes de descartar los metadatos
         .resize({ width, withoutEnlargement: true })
         .webp({ quality: 82 })
-        .toBuffer(); // sin .withMetadata(): no conserva EXIF, ubicación ni perfiles
-      variants.push({ width, contentType: "image/webp", data });
+        .toBuffer({ resolveWithObject: true }); // sin .withMetadata(): no conserva EXIF, ubicación ni perfiles
+      variants.push({ width, height: info.height, contentType: "image/webp", data });
     }
     return variants;
   } catch {
@@ -76,7 +77,7 @@ export async function processImage(input: Buffer): Promise<ImageVariant[]> {
 export interface StoredImage {
   /** Identificador de la imagen (ULID). Los archivos se nombran con él, nunca con el nombre subido. */
   id: string;
-  variants: { width: number; key: string; url: string }[];
+  variants: { width: number; height: number; key: string; url: string }[];
 }
 
 /**
@@ -95,7 +96,7 @@ export async function storePublicImage(
     const { url } = await storage.putPublic(key, variant.data, {
       contentType: variant.contentType,
     });
-    stored.push({ width: variant.width, key, url });
+    stored.push({ width: variant.width, height: variant.height, key, url });
   }
   return { id, variants: stored };
 }

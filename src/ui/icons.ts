@@ -15,6 +15,7 @@ export {
   FileUp,
   Filter,
   Home,
+  Images,
   KeyRound,
   LifeBuoy,
   LogOut,
@@ -30,6 +31,8 @@ export {
   Settings,
   Tablet,
   UserCog,
+  Upload,
   Users,
+  Video,
   X,
 } from "lucide-react";

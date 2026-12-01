@@ -121,6 +121,7 @@ describe("alta de una instancia sobre una base vacía", () => {
         "audit.view",
         "devices.manage",
         "faq.manage",
+        "media.manage",
         "settings.manage",
         "staff.manage",
       ]);

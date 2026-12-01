@@ -18,6 +18,27 @@ export interface HelpTopic {
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
+    id: "subir-fotos-y-videos",
+    category: "Web",
+    title: "Subir fotos y videos",
+    keywords: [
+      "fotos",
+      "imagenes",
+      "videos",
+      "youtube",
+      "vimeo",
+      "subir",
+      "biblioteca",
+      "medios",
+      "recortar",
+      "etiquetas",
+      "descripcion",
+      "texto alternativo",
+    ],
+    file: "subir-fotos-y-videos.md",
+    screens: ["/admin/web/medios"],
+  },
+  {
     id: "preguntas-frecuentes-de-la-web",
     category: "Web",
     title: "Preguntas frecuentes de la web",
