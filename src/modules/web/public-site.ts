@@ -1,14 +1,13 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
 import { cache } from "react";
 import { getDb } from "@/core/db/client";
-import { businessHours, locations } from "@/core/db/schema";
 import { summarizeWeek } from "@/core/hours";
 import { enabledModules } from "@/core/modules";
 import { getSetting } from "@/core/settings";
-import { directionsLink, safeLink, socialLink, whatsappLink } from "@/core/web";
+import { cachedContent, directionsLink, safeLink, socialLink, whatsappLink } from "@/core/web";
 import { publicMediaUrl } from "@/modules/_shared/brand";
 import { loadNavigation } from "@/core/web/navigation-store";
 import { getActiveBanners } from "./banners";
+import { loadPrimaryLocation } from "./location";
 import type { PublicFrameData } from "@/ui";
 
 /** Menú de cabecera. Fijo por ahora; el gestor de contenidos lo vuelve editable. */
@@ -50,74 +49,64 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
   };
 
   try {
-    const [identity, brand, contact, social, web, modules] = await Promise.all([
-      getSetting("business.identity"),
-      getSetting("business.brand"),
-      getSetting("business.contact"),
-      getSetting("business.social"),
-      getSetting("business.web"),
-      enabledModules(),
-    ]);
-    const cms = modules.includes("cms");
-    const banners = await getActiveBanners(getDb());
-    // El menú que armó el local (si lo armó); si no, el automático. Con el módulo de la web apagado no hay menú propio.
-    const headerMenu = cms ? await loadNavigation(getDb(), "header") : null;
-    const footerLinks = cms ? ((await loadNavigation(getDb(), "footer")) ?? []) : [];
+    // Se guarda unos segundos (y se vacía al editar): una visita no cuesta varias consultas a la base.
+    return await cachedContent("site", async () => {
+      const [identity, brand, contact, social, web, modules] = await Promise.all([
+        getSetting("business.identity"),
+        getSetting("business.brand"),
+        getSetting("business.contact"),
+        getSetting("business.social"),
+        getSetting("business.web"),
+        enabledModules(),
+      ]);
+      const cms = modules.includes("cms");
+      const db = getDb();
+      const banners = await getActiveBanners(db);
+      // El menú que armó el local (si lo armó); si no, el automático. Con el módulo de la web apagado no hay menú propio.
+      const headerMenu = cms ? await loadNavigation(db, "header") : null;
+      const footerLinks = cms ? ((await loadNavigation(db, "footer")) ?? []) : [];
 
-    // Se muestra la primera sede activa (por nombre). Con varias sedes, el diseño se define con el cliente.
-    const db = getDb();
-    const [location] = await db
-      .select({ id: locations.id, address: locations.address, phone: locations.phone })
-      .from(locations)
-      .where(and(eq(locations.isActive, true), isNull(locations.archivedAt)))
-      .orderBy(asc(locations.name))
-      .limit(1);
-    const ranges = location
-      ? await db
-          .select({
-            weekday: businessHours.weekday,
-            opensAt: businessHours.opensAt,
-            closesAt: businessHours.closesAt,
-          })
-          .from(businessHours)
-          .where(eq(businessHours.locationId, location.id))
-      : [];
+      const primary = await loadPrimaryLocation(db);
+      const ranges = primary?.ranges ?? [];
 
-    const address = contact.address || location?.address || "";
-    const bookingUrl = safeLink(web.bookingUrl);
-    const whatsapp = whatsappLink(contact.whatsapp);
-    const socials = [
-      { label: "Instagram", href: socialLink("instagram", social.instagram) },
-      { label: "Facebook", href: socialLink("facebook", social.facebook) },
-      { label: "TikTok", href: socialLink("tiktok", social.tiktok) },
-    ].filter((entry): entry is { label: string; href: string } => entry.href !== null);
+      const address = contact.address || primary?.address || "";
+      const bookingUrl = safeLink(web.bookingUrl);
+      const whatsapp = whatsappLink(contact.whatsapp);
+      const socials = [
+        { label: "Instagram", href: socialLink("instagram", social.instagram) },
+        { label: "Facebook", href: socialLink("facebook", social.facebook) },
+        { label: "TikTok", href: socialLink("tiktok", social.tiktok) },
+      ].filter((entry): entry is { label: string; href: string } => entry.href !== null);
 
-    return {
-      brandName: identity.name,
-      logoUrl: publicMediaUrl(brand.logoKey),
-      menu: headerMenu ?? menuFor(cms),
-      banner: banners.siteTop,
-      homeBanner: banners.homeTop,
-      bookingUrl,
-      whatsappUrl: web.whatsappFloating ? whatsapp : null,
-      footer: {
+      const value: PublicFrameData = {
         brandName: identity.name,
-        note: web.footerNote,
-        address,
-        directionsUrl: directionsLink(address),
-        phone: contact.phone || location?.phone || "",
-        email: contact.email,
-        whatsappUrl: whatsapp,
-        hours: summarizeWeek(ranges),
-        social: socials,
-        links: footerLinks,
-        buttons: [
-          ...(bookingUrl ? [{ label: "Reservar", href: bookingUrl }] : []),
-          ...(cms ? [{ label: "Preguntas frecuentes", href: "/preguntas-frecuentes" }] : []),
-          ...(whatsapp ? [{ label: "Escribinos por WhatsApp", href: whatsapp }] : []),
-        ],
-      },
-    };
+        logoUrl: publicMediaUrl(brand.logoKey),
+        menu: headerMenu ?? menuFor(cms),
+        banner: banners.siteTop,
+        homeBanner: banners.homeTop,
+        bookingUrl,
+        whatsappUrl: web.whatsappFloating ? whatsapp : null,
+        footer: {
+          brandName: identity.name,
+          note: web.footerNote,
+          address,
+          directionsUrl: directionsLink(address),
+          phone: contact.phone || primary?.phone || "",
+          email: contact.email,
+          whatsappUrl: whatsapp,
+          hours: summarizeWeek(ranges),
+          social: socials,
+          links: footerLinks,
+          buttons: [
+            ...(bookingUrl ? [{ label: "Reservar", href: bookingUrl }] : []),
+            ...(cms ? [{ label: "Preguntas frecuentes", href: "/preguntas-frecuentes" }] : []),
+            ...(whatsapp ? [{ label: "Escribinos por WhatsApp", href: whatsapp }] : []),
+          ],
+        },
+      };
+      // Lo armado vale hasta que cambie un banner (empieza o termina) o hasta que alguien lo vacíe al editar.
+      return { value, validUntil: banners.nextChange };
+    });
   } catch {
     return fallback;
   }

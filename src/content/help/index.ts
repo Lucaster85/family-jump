@@ -18,6 +18,25 @@ export interface HelpTopic {
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
+    id: "como-aparece-tu-web-en-google",
+    category: "Web",
+    title: "Cómo aparece tu web en Google",
+    keywords: [
+      "seo",
+      "google",
+      "buscadores",
+      "titulo",
+      "descripcion",
+      "compartir",
+      "sitemap",
+      "imagen para compartir",
+      "whatsapp",
+      "indexar",
+    ],
+    file: "como-aparece-tu-web-en-google.md",
+    screens: [],
+  },
+  {
     id: "editar-el-menu",
     category: "Web",
     title: "Editar el menú de la web",

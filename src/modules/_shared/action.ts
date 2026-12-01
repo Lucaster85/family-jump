@@ -12,6 +12,7 @@ import { withTransaction } from "@/core/db/transaction";
 import { runOnce } from "@/core/idempotency";
 import { rateLimit, rateLimitKey, type RateLimitRule } from "@/core/rate-limit";
 import { consumeApproval, registerApprovableAction } from "@/core/staff-auth";
+import { invalidateWebContent } from "@/core/web/content-cache";
 import { ActionError, MESSAGES, type ActionResult } from "./errors";
 import { getActionRuntime } from "./runtime";
 
@@ -69,6 +70,11 @@ export interface ActionConfig<S extends z.ZodType, R> {
    * otra persona que lo tiene ingresa su PIN). Solo para acciones del personal.
    */
   approval?: { mode: "always" | "if-lacking"; permission: PermissionKey };
+  /**
+   * La acción cambia algo que ve el público de la web (una página, un banner, el menú, los datos del
+   * negocio…): al terminar bien, se vacía la caché de contenido para que se vea en el pedido siguiente.
+   */
+  invalidatesWebContent?: boolean;
   handler: (input: z.infer<S>, context: ActionContext) => Promise<R>;
 }
 
@@ -228,7 +234,7 @@ export function defineAction<S extends z.ZodType, R>(config: ActionConfig<S, R>)
         approval,
         clientIp,
       });
-      return await runAs(actorId, async () => {
+      const result = await runAs(actorId, async () => {
         if (!config.transactional) {
           return ok(await config.handler(input, context(db)));
         }
@@ -253,6 +259,8 @@ export function defineAction<S extends z.ZodType, R>(config: ActionConfig<S, R>)
           { db },
         );
       });
+      if (result.ok && config.invalidatesWebContent) invalidateWebContent();
+      return result;
     } catch (error) {
       if (error instanceof AuthorizationError) return fail("unauthorized", MESSAGES.unauthorized);
       if (error instanceof ActionError) return fail(error.code, error.message);

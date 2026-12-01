@@ -110,6 +110,7 @@ export const addVideoAction = defineAction({
 
 export const updateMediaAction = defineAction({
   name: "media.update",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id, altText, tags }),
   transactional: true,
@@ -129,6 +130,7 @@ export const updateMediaAction = defineAction({
 /** Un medio en uso (en una página o un banner, borradores incluidos) no se borra. */
 export const deleteMediaAction = defineAction({
   name: "media.delete",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id }),
   handler: async ({ id }) => {

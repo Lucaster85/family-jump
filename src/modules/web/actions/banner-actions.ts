@@ -57,6 +57,7 @@ function toWindow(input: BannerInput, timeZone: string) {
  */
 export const saveBannerAction = defineAction({
   name: "banners.save",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id: id.optional(), banner: bannerInputSchema }),
   transactional: true,
@@ -93,6 +94,7 @@ export const saveBannerAction = defineAction({
 
 export const setBannerActiveAction = defineAction({
   name: "banners.setActive",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id, active: z.boolean() }),
   transactional: true,
@@ -105,6 +107,7 @@ export const setBannerActiveAction = defineAction({
 
 export const deleteBannerAction = defineAction({
   name: "banners.delete",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id }),
   transactional: true,

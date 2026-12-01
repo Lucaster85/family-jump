@@ -524,10 +524,11 @@ test("el historial guarda cada publicación y se puede volver a una versión ant
 
   // Se publica la restaurada: la web vuelve al texto de la primera y el historial suma una versión.
   await publish();
+  // La publicación terminó cuando el historial suma la tercera versión (el cartel "Publicada" ya estaba).
+  await expect(history.getByRole("button", { name: /^Volver a la versión del/ })).toHaveCount(3);
   await page.reload();
   await ready(page);
   await expect(page.getByText("Versión uno del texto")).toBeVisible();
-  await expect(history.getByRole("button", { name: /^Volver a la versión del/ })).toHaveCount(3);
 
   // Limpieza: se saca de la web.
   await admin.getByRole("button", { name: "Sacar de la web" }).click();
@@ -587,7 +588,8 @@ test("un banner se programa, aparece en la web, y apagado o programado a futuro 
 
   // Apagarlo lo saca de la web, aunque esté dentro de sus fechas.
   await live.getByRole("switch").click();
-  await expect(live.getByText("Apagado")).toBeVisible();
+  // El cartel exacto: el texto de ayuda del interruptor también empieza con «Apagado».
+  await expect(live.getByText("Apagado", { exact: true })).toBeVisible();
   await page.reload();
   await ready(page);
   await expect(page.getByText(nowText)).toHaveCount(0);
@@ -731,6 +733,75 @@ test("el menú de la web se edita: entradas propias en la cabecera y el pie, y s
   await page.reload();
   await ready(page);
   await expect(page.getByRole("link", { name: headerLabel })).toHaveCount(0);
+  await visitor.close();
+});
+
+test("el SEO de una página: título, descripción y link canónico, y el sitemap la lista mientras está publicada", async ({
+  browser,
+}, testInfo) => {
+  const slug = `seo-${unique()}`;
+  const seoTitle = `Fiestas ${slug}`;
+  const seoDescription = `Descripción propia ${slug}`;
+  await admin.goto("/admin/web/paginas");
+  await ready(admin);
+  await admin.getByRole("button", { name: "Nueva página" }).click();
+  await admin.getByRole("dialog").getByLabel("Título").fill(`Página ${slug}`);
+  await admin.getByRole("dialog").getByLabel("Dirección").fill(slug);
+  await admin.getByRole("dialog").getByRole("button", { name: "Crear" }).click();
+  await expect(admin).toHaveURL(/\/admin\/web\/paginas\/[0-9A-Z]{26}/);
+  await ready(admin);
+
+  await admin.getByRole("button", { name: "Agregar bloque" }).click();
+  await admin.getByRole("button", { name: /^Texto/ }).click();
+  await admin
+    .getByRole("dialog")
+    .getByLabel("Texto", { exact: true })
+    .fill("Texto de una página con SEO.");
+  await admin.getByRole("dialog").getByRole("button", { name: "Listo" }).click();
+
+  // Se pasan los límites: el campo no deja escribir de más.
+  await admin.getByLabel("Título para buscadores").fill(seoTitle);
+  await admin.getByLabel("Descripción para buscadores").fill(seoDescription);
+  await admin.getByRole("button", { name: "Guardar datos" }).click();
+  await expect(admin.getByText("Datos guardados")).toBeVisible();
+  await admin.getByRole("button", { name: "Publicar", exact: true }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Publicar" }).click();
+  await expect(admin.getByText("Publicada").first()).toBeVisible();
+
+  const visitor = await browser.newContext(testInfo.project.use);
+  const page = await visitor.newPage();
+  await page.goto(`/${slug}`);
+  await ready(page);
+  expect(await page.title()).toContain(seoTitle);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", seoDescription);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    new RegExp(`/${slug}$`),
+  );
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    "content",
+    new RegExp(seoTitle),
+  );
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+    "content",
+    seoDescription,
+  );
+
+  // El sitemap la lista mientras está publicada; sacarla de la web la saca del sitemap.
+  const listed = await (await page.request.get("/sitemap.xml")).text();
+  expect(listed).toContain(`/${slug}</loc>`);
+  await admin.getByRole("button", { name: "Sacar de la web" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Sacar" }).click();
+  await expect(admin.getByText("Sin publicar").first()).toBeVisible();
+  const after = await (await page.request.get("/sitemap.xml")).text();
+  expect(after).not.toContain(`/${slug}</loc>`);
+
+  // En local nada se indexa; el inicio lleva los datos estructurados del negocio.
+  const robots = await (await page.request.get("/robots.txt")).text();
+  expect(robots).toMatch(/Disallow: \/\s*$/m);
+  await page.goto("/");
+  const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
+  expect(JSON.parse(ld ?? "{}")["@type"]).toBe("LocalBusiness");
   await visitor.close();
 });
 

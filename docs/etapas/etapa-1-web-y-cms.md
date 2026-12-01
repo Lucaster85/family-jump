@@ -182,6 +182,15 @@ El orden prioriza lo que necesita la reserva web y deja el CMS completo al final
 - **Pruebas:** unitarias de la caché (reloj simulado) y del armado del sitemap; integración de que una página no publicada no está en el sitemap; e2e que pide la página sin ejecutar JavaScript.
 - **Ayuda:** tema "Cómo aparece tu web en Google".
 
+> **Anotaciones al ejecutar W9 (2026-12-01):**
+>
+> - **Caché de contenido** (`src/core/web/content-cache.ts`): en memoria, por proceso, 30 segundos, hasta 500 entradas. Guarda el sitio (marco, menú, pie y banners), cada página publicada con sus medios, las preguntas frecuentes y los datos estructurados. **Se vacía entera** al terminar bien cualquier acción marcada con `invalidatesWebContent: true` (publicar, sacar, borrar y editar páginas; banners; menú; preguntas frecuentes; medios; datos, marca, módulos, seguridad y horarios del negocio). **Guardar un borrador no la vacía** (no cambia lo público). El sitio vence antes si empieza o termina un banner (`nextBannerChange`). Nunca guarda un error ni lo que se leía mientras alguien la vació. Con más de una instancia del servidor, el techo de desactualización es de 30 segundos.
+> - La caché está **apagada en las pruebas de integración** (`tests/helpers/integration-setup.ts`); las pruebas de la caché la prenden.
+> - **SEO por página:** título (hasta 70), descripción (hasta 160) e imagen para compartir; si faltan, se arman del título de la página, del primer texto y de la nota del pie. La imagen para compartir cuenta como medio en uso. Metadatos con `metadataBase` desde `APP_URL` (cada instalación el suyo; ya no hay descripción de la plataforma en la web), dirección canónica, Open Graph y Twitter.
+> - **`/sitemap.xml`** (inicio, páginas publicadas y preguntas frecuentes si hay) y **`/robots.txt`**: **solo producción se indexa**; el sistema interno, `/api`, las cuentas y la vista previa quedan afuera. Ambos se arman al servir, nunca al construir.
+> - **Datos estructurados** `LocalBusiness` en el inicio, con lo cargado (nombre, dirección, teléfono, email, horarios, redes y logo), escapados para que un nombre no pueda cerrar la etiqueta.
+> - Las rutas `sitemap.xml` y `robots.txt` ya estaban en las direcciones reservadas.
+
 ### W10. Cierre
 
 Revisión de seguridad **del código nuevo** (`14`, sección 7, y las reglas de `08`, sección 4): saneado de texto, enlaces, subidas, videos por identificador, vista previa con sesión, formulario de consulta con captcha y límite de envíos, y que **ninguna acción del CMS** escapa de `defineAction`. Suite completa, e2e a 360 px y escritorio, recorrido de todas las pantallas nuevas, y registro de horas **reales** de cada paso (la etapa 0 quedó sin ese dato).
