@@ -12,6 +12,7 @@ export {
   ClipboardList,
   Delete,
   Ellipsis,
+  FileText,
   FileUp,
   Filter,
   Home,

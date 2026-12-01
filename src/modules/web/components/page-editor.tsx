@@ -1,0 +1,443 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import * as React from "react";
+import {
+  BLOCK_TYPES,
+  BLOCK_TYPE_LIST,
+  createBlock,
+  duplicateBlock,
+  isBlockType,
+  type Block,
+  type BlockType,
+} from "@/core/web/blocks";
+import type { MediaItemView } from "@/core/web/media-view";
+import type { PageState } from "@/core/web/pages";
+import {
+  BottomSheet,
+  Button,
+  Card,
+  CardText,
+  CardTitle,
+  ConfirmDialog,
+  EmptyState,
+  StatusBadge,
+  SwitchField,
+  TextField,
+  icons,
+  useToast,
+} from "@/ui";
+import {
+  deletePageAction,
+  publishPageAction,
+  saveDraftAction,
+  unpublishPageAction,
+  updatePageAction,
+} from "../actions/page-actions";
+import { BlockForm } from "./block-forms";
+
+type Result = { ok: boolean; message?: string; fieldErrors?: Record<string, string[]> };
+const errorText = (result: Result) =>
+  Object.values(result.fieldErrors ?? {})[0]?.[0] ?? result.message ?? "No se pudo guardar";
+
+const STATE_LABEL: Record<PageState, { text: string; tone: "neutral" | "success" | "warning" }> = {
+  draft: { text: "Sin publicar", tone: "neutral" },
+  published: { text: "Publicada", tone: "success" },
+  changed: { text: "Con cambios sin publicar", tone: "warning" },
+};
+
+interface Props {
+  page: { id: string; title: string; slug: string; isHome: boolean; state: PageState };
+  initialBlocks: Block[];
+  media: MediaItemView[];
+}
+
+/**
+ * Editor de una página: sus datos y su lista de bloques (agregar, mover, ocultar, duplicar y borrar), con
+ * guardar borrador, vista previa y publicar. Lo que se edita no cambia la web hasta publicar.
+ */
+export function PageEditor({ page, initialBlocks, media }: Props) {
+  const router = useRouter();
+  const toast = useToast();
+  const uid = React.useId();
+  const [blocks, setBlocks] = React.useState<Block[]>(initialBlocks);
+  const [dirty, setDirty] = React.useState(false);
+  const [title, setTitle] = React.useState(page.title);
+  const [slug, setSlug] = React.useState(page.slug);
+  const [isHome, setIsHome] = React.useState(page.isHome);
+  const [adding, setAdding] = React.useState(false);
+  const [editing, setEditing] = React.useState<Block | null>(null);
+  const [editingIsNew, setEditingIsNew] = React.useState(false);
+  const [removing, setRemoving] = React.useState<Block | null>(null);
+  const [confirm, setConfirm] = React.useState<"publish" | "unpublish" | "delete" | null>(null);
+  const [error, setError] = React.useState<string | undefined>();
+  const [detailsError, setDetailsError] = React.useState<string | undefined>();
+  const [pending, setPending] = React.useState(false);
+
+  // Avisa si se intenta salir con cambios sin guardar.
+  React.useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  function update(next: Block[]) {
+    setBlocks(next);
+    setDirty(true);
+    setError(undefined);
+  }
+
+  function move(index: number, delta: -1 | 1) {
+    const target = index + delta;
+    if (target < 0 || target >= blocks.length) return;
+    const next = [...blocks];
+    [next[index], next[target]] = [next[target], next[index]];
+    update(next);
+  }
+
+  async function run(task: () => Promise<Result>, done?: string, after?: () => void) {
+    if (pending) return false;
+    setPending(true);
+    setError(undefined);
+    const result = await task();
+    setPending(false);
+    if (!result.ok) {
+      setError(errorText(result));
+      setConfirm(null);
+      return false;
+    }
+    if (done) toast.show(done, "success");
+    after?.();
+    router.refresh();
+    return true;
+  }
+
+  const saveDraft = () =>
+    run(
+      () => saveDraftAction({ id: page.id, blocks }),
+      "Borrador guardado",
+      () => setDirty(false),
+    );
+
+  async function saveAndPreview() {
+    if (dirty && !(await saveDraft())) return;
+    router.push(`/vista-previa/${page.id}`);
+  }
+
+  function saveDetails() {
+    setDetailsError(undefined);
+    void run(async () => {
+      const result = await updatePageAction({ id: page.id, title, slug, isHome });
+      if (!result.ok) setDetailsError(errorText(result));
+      return result;
+    }, "Datos guardados");
+  }
+
+  const editingValidation = editing
+    ? isBlockType(editing.type)
+      ? BLOCK_TYPES[editing.type].draft.safeParse(editing.data)
+      : null
+    : null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge tone={STATE_LABEL[page.state].tone}>
+          {STATE_LABEL[page.state].text}
+        </StatusBadge>
+        {dirty ? <StatusBadge tone="warning">Cambios sin guardar</StatusBadge> : null}
+      </div>
+
+      <Card className="flex flex-col gap-3">
+        <CardTitle>Datos de la página</CardTitle>
+        <TextField
+          id={`${uid}-title`}
+          label="Título"
+          maxLength={150}
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+        />
+        <TextField
+          id={`${uid}-slug`}
+          label="Dirección"
+          value={slug}
+          onChange={(event) => setSlug(event.target.value)}
+          hint={
+            isHome ? "Es la página de inicio: se ve en /" : `Así se llega a la página: /${slug}`
+          }
+          error={detailsError}
+        />
+        <SwitchField
+          id={`${uid}-home`}
+          label="Es la página de inicio"
+          hint="Reemplaza a la portada provisoria de la web."
+          checked={isHome}
+          onCheckedChange={setIsHome}
+        />
+        <Button disabled={pending || !title.trim()} onClick={saveDetails}>
+          Guardar datos
+        </Button>
+      </Card>
+
+      <Card className="flex flex-col gap-3">
+        <CardTitle>Bloques</CardTitle>
+        {blocks.length === 0 ? (
+          <EmptyState
+            title="La página está vacía"
+            description="Agregá un bloque: una portada, un texto o una imagen."
+          />
+        ) : (
+          <ol className="flex flex-col gap-2">
+            {blocks.map((block, index) => {
+              const definition = isBlockType(block.type) ? BLOCK_TYPES[block.type] : null;
+              return (
+                <li
+                  key={block.id}
+                  className="flex flex-col gap-2 rounded-ui border border-border p-3"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge>{definition?.label ?? "Bloque"}</StatusBadge>
+                    <p className="mr-auto min-w-0 truncate text-base font-semibold">
+                      {definition?.summarize(block.data) ?? ""}
+                    </p>
+                    {!block.visible ? <StatusBadge tone="warning">Oculto</StatusBadge> : null}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      aria-label={`Subir el bloque ${index + 1}`}
+                      disabled={pending || index === 0}
+                      onClick={() => move(index, -1)}
+                    >
+                      <icons.ChevronUp className="size-5" aria-hidden />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      aria-label={`Bajar el bloque ${index + 1}`}
+                      disabled={pending || index === blocks.length - 1}
+                      onClick={() => move(index, 1)}
+                    >
+                      <icons.ChevronDown className="size-5" aria-hidden />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      aria-label={`Editar el bloque ${index + 1}`}
+                      onClick={() => {
+                        setEditingIsNew(false);
+                        setEditing(structuredClone(block));
+                      }}
+                    >
+                      Editar
+                    </Button>
+                    <Button
+                      variant="outline"
+                      aria-label={`Duplicar el bloque ${index + 1}`}
+                      onClick={() => {
+                        const next = [...blocks];
+                        next.splice(index + 1, 0, duplicateBlock(block));
+                        update(next);
+                      }}
+                    >
+                      Duplicar
+                    </Button>
+                    <Button
+                      variant="outline"
+                      aria-label={`Borrar el bloque ${index + 1}`}
+                      onClick={() => setRemoving(block)}
+                    >
+                      Borrar
+                    </Button>
+                  </div>
+                  <SwitchField
+                    id={`${uid}-visible-${block.id}`}
+                    label="Se muestra en la web"
+                    checked={block.visible}
+                    onCheckedChange={(visible) =>
+                      update(blocks.map((b) => (b.id === block.id ? { ...b, visible } : b)))
+                    }
+                  />
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        <div>
+          <Button variant="secondary" onClick={() => setAdding(true)}>
+            <icons.Plus className="size-5" aria-hidden /> Agregar bloque
+          </Button>
+        </div>
+      </Card>
+
+      {error ? (
+        <p role="alert" className="text-base font-medium text-danger">
+          {error}
+        </p>
+      ) : null}
+
+      <div className="sticky bottom-20 z-20 flex flex-wrap gap-2 rounded-ui border border-border bg-background p-3 shadow-lg md:bottom-4">
+        <Button variant="outline" disabled={pending || !dirty} onClick={() => void saveDraft()}>
+          Guardar borrador
+        </Button>
+        <Button variant="outline" disabled={pending} onClick={() => void saveAndPreview()}>
+          Vista previa
+        </Button>
+        <Button disabled={pending} onClick={() => setConfirm("publish")}>
+          Publicar
+        </Button>
+        {page.state !== "draft" ? (
+          <Button variant="ghost" disabled={pending} onClick={() => setConfirm("unpublish")}>
+            Sacar de la web
+          </Button>
+        ) : null}
+        <Button
+          variant="ghost"
+          className="text-danger"
+          disabled={pending}
+          onClick={() => setConfirm("delete")}
+        >
+          Borrar página
+        </Button>
+      </div>
+
+      <BottomSheet
+        open={adding}
+        onOpenChange={setAdding}
+        title="Agregar un bloque"
+        description="Elegí qué querés mostrar."
+      >
+        <ul className="flex flex-col gap-2">
+          {BLOCK_TYPE_LIST.map((entry) => (
+            <li key={entry.type}>
+              <button
+                type="button"
+                className="flex w-full flex-col items-start gap-1 rounded-ui border border-border p-3 text-left hover:bg-muted"
+                onClick={() => {
+                  const block = createBlock(entry.type as BlockType);
+                  setAdding(false);
+                  setEditingIsNew(true);
+                  setEditing(block);
+                }}
+              >
+                <span className="text-lg font-semibold">{entry.label}</span>
+                <span className="text-sm text-muted-foreground">{entry.description}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </BottomSheet>
+
+      <BottomSheet
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        title={
+          editing && isBlockType(editing.type)
+            ? `${editingIsNew ? "Nuevo bloque" : "Editar"}: ${BLOCK_TYPES[editing.type].label}`
+            : "Bloque"
+        }
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setEditing(null)}>
+              Cancelar
+            </Button>
+            <Button
+              disabled={editingValidation !== null && !editingValidation.success}
+              onClick={() => {
+                if (!editing) return;
+                const next = editingIsNew
+                  ? [...blocks, editing]
+                  : blocks.map((b) => (b.id === editing.id ? editing : b));
+                update(next);
+                setEditing(null);
+              }}
+            >
+              Listo
+            </Button>
+          </>
+        }
+      >
+        {editing ? (
+          <>
+            <BlockForm
+              type={editing.type}
+              idPrefix={`${uid}-block`}
+              data={editing.data}
+              media={media}
+              onChange={(data) => setEditing({ ...editing, data })}
+            />
+            {editingValidation && !editingValidation.success ? (
+              <p role="alert" className="text-sm font-medium text-danger">
+                {editingValidation.error.issues[0]?.message}
+              </p>
+            ) : null}
+            <CardText className="text-sm">
+              Lo que cargues se guarda con el borrador y no cambia la web hasta que publiques.
+            </CardText>
+          </>
+        ) : null}
+      </BottomSheet>
+
+      <ConfirmDialog
+        open={removing !== null}
+        title="Borrar el bloque"
+        message="Se saca de la página. Si todavía no guardaste el borrador, podés volver a abrir la página para recuperarlo."
+        confirmLabel="Borrar"
+        destructive
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => {
+          if (removing) update(blocks.filter((b) => b.id !== removing.id));
+          setRemoving(null);
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirm !== null}
+        title={
+          confirm === "publish"
+            ? "Publicar la página"
+            : confirm === "unpublish"
+              ? "Sacar la página de la web"
+              : "Borrar la página"
+        }
+        message={
+          confirm === "publish"
+            ? "Lo que ves acá pasa a verse en la web ahora."
+            : confirm === "unpublish"
+              ? "La página deja de verse en la web. Podés volver a publicarla cuando quieras."
+              : "Se borra la página con todo su historial y no se puede deshacer."
+        }
+        confirmLabel={
+          confirm === "publish" ? "Publicar" : confirm === "unpublish" ? "Sacar" : "Borrar"
+        }
+        destructive={confirm === "delete"}
+        pending={pending}
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => {
+          if (confirm === "publish")
+            void run(
+              () => publishPageAction({ id: page.id, blocks }),
+              "Página publicada",
+              () => {
+                setDirty(false);
+                setConfirm(null);
+              },
+            );
+          if (confirm === "unpublish")
+            void run(
+              () => unpublishPageAction({ id: page.id }),
+              "La página ya no se ve en la web",
+              () => setConfirm(null),
+            );
+          if (confirm === "delete")
+            void run(
+              () => deletePageAction({ id: page.id }),
+              "Página borrada",
+              () => router.push("/admin/web/paginas"),
+            );
+        }}
+      />
+    </div>
+  );
+}

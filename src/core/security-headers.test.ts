@@ -16,6 +16,13 @@ describe("cabeceras de seguridad", () => {
     expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
   });
 
+  it("solo deja incrustar los reproductores de YouTube (sin cookies) y de Vimeo", () => {
+    const csp = buildContentSecurityPolicy(base);
+    expect(csp).toContain("frame-src https://www.youtube-nocookie.com https://player.vimeo.com");
+    expect(csp).not.toMatch(/frame-src[^;]*\*/);
+    expect(csp).not.toMatch(/frame-src[^;]*http:/);
+  });
+
   it("solo en desarrollo permite unsafe-eval", () => {
     expect(buildContentSecurityPolicy({ ...base, isDevelopment: true })).toContain("'unsafe-eval'");
   });

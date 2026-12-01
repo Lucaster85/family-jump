@@ -110,6 +110,7 @@ describe("authorize", () => {
   it("los permisos de administración no se pueden usar con PIN (D4)", () => {
     for (const key of [
       "staff.manage",
+      "web.manage",
       "devices.manage",
       "settings.manage",
       "audit.view",
@@ -149,11 +150,14 @@ describe("catálogo de permisos", () => {
       "media.manage",
       "settings.manage",
       "staff.manage",
+      "web.manage",
     ]);
     expect(PERMISSIONS["faq.manage"].defaultRoles).toEqual(["admin"]);
     expect(PERMISSIONS["faq.manage"].module).toBe("cms");
     expect(PERMISSIONS["media.manage"].defaultRoles).toEqual(["admin"]);
     expect(PERMISSIONS["media.manage"].allowsPin).toBe(false);
+    expect(PERMISSIONS["web.manage"].defaultRoles).toEqual(["admin"]);
+    expect(PERMISSIONS["web.manage"].module).toBe("cms");
     for (const key of ["staff.manage", "settings.manage", "audit.view"] as const) {
       expect(PERMISSIONS[key].defaultRoles).toEqual(["admin"]);
     }

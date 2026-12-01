@@ -18,6 +18,27 @@ export interface HelpTopic {
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
+    id: "crear-y-publicar-una-pagina",
+    category: "Web",
+    title: "Crear y publicar una página",
+    keywords: [
+      "pagina",
+      "paginas",
+      "bloques",
+      "portada",
+      "texto",
+      "imagen",
+      "publicar",
+      "borrador",
+      "vista previa",
+      "inicio",
+      "web",
+      "direccion",
+    ],
+    file: "crear-y-publicar-una-pagina.md",
+    screens: ["/admin/web/paginas", "/admin/web/paginas/[id]"],
+  },
+  {
     id: "subir-fotos-y-videos",
     category: "Web",
     title: "Subir fotos y videos",

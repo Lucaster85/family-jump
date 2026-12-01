@@ -1,0 +1,47 @@
+import { notFound } from "next/navigation";
+import { isBlockType, migrateBlock, type Block } from "@/core/web/blocks";
+import { getEditorState } from "@/core/web/page-store";
+import { PageEditor } from "@/modules/web/components/page-editor";
+import { listMedia } from "@/modules/web/media";
+import { requirePermission } from "@/modules/_shared/guard";
+import { getActionRuntime } from "@/modules/_shared/runtime";
+import { PageHeader } from "@/ui";
+
+export const metadata = { title: "Editar página" };
+
+export default async function EditPagePage({ params }: { params: Promise<{ id: string }> }) {
+  await requirePermission("web.manage");
+  const { id } = await params;
+  const db = getActionRuntime().getDb();
+  const state = await getEditorState(db, id);
+  if (!state) notFound();
+
+  // Los bloques guardados con un esquema viejo se llevan al actual; los de un tipo que ya no existe se omiten.
+  const blocks: Block[] = state.blocks.flatMap((stored) => {
+    const migrated = migrateBlock(stored);
+    return migrated && isBlockType(stored.type)
+      ? [{ ...stored, type: stored.type, ...migrated }]
+      : [];
+  });
+
+  return (
+    <>
+      <PageHeader
+        title={state.page.title}
+        description="Agregá bloques, ordenalos y publicá cuando esté listo."
+        helpTopic="crear-y-publicar-una-pagina"
+      />
+      <PageEditor
+        page={{
+          id: state.page.id,
+          title: state.page.title,
+          slug: state.page.slug,
+          isHome: state.page.isHome,
+          state: state.state,
+        }}
+        initialBlocks={blocks}
+        media={await listMedia(db)}
+      />
+    </>
+  );
+}

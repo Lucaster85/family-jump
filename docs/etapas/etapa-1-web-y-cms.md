@@ -117,6 +117,17 @@ El orden prioriza lo que necesita la reserva web y deja el CMS completo al final
 - **Pruebas:** unitarias de cada esquema de bloque y de `migrateBlock`; integración de publicar, restaurar y permisos, y de que la vista previa exige sesión; e2e a 360 px de armar y publicar una página.
 - **Ayuda:** temas "Crear y publicar una página", "Bloques disponibles" y "Volver a una versión anterior".
 
+> **Anotaciones al ejecutar W4 (2026-11-30):**
+>
+> - `pages` suma la columna **`draft_version_id`** (el borrador es una versión sin `published_at` apuntada desde la página). Evita depender de ordenar por fecha de creación. Una versión publicada **nunca se edita**; el borrador se actualiza en el lugar hasta publicar.
+> - La **vista previa** vive en `/vista-previa/[id]` (dentro del marco público, solo con sesión y permiso, sin indexar) y no dentro de `/admin`, para verse con el diseño real. Se muestra al ancho del dispositivo de quien mira: para ver el celular, se abre desde el celular. `vista-previa` queda en las direcciones reservadas.
+> - Permiso **`web.manage`** (páginas) con módulo `cms`; `media.manage` y `faq.manage` ya existían. El rol "Editor de contenidos" de W8 recibirá los tres.
+> - Se agrega **`frame-src`** a la política de contenido, limitada a `www.youtube-nocookie.com` y `player.vimeo.com`, para los videos de la portada.
+> - Bloques de W4: **portada, texto e imagen**. Cada tipo tiene un esquema de borrador (límites y links seguros) y uno de publicación (obligatorios). Los demás bloques son de W5.
+> - El tema de ayuda de bloques quedó **dentro de "Crear y publicar una página"**; "Volver a una versión anterior" llega con W6.
+> - Ya existe una portada provisoria en `/`: si hay una página con "Es la página de inicio" publicada, la reemplaza.
+> - Pendiente para W9: la caché de contenido publicado debe vaciarse al publicar, despublicar, cambiar la página de inicio y borrar.
+
 ### W7. Banners programados (1.5)
 
 - **Tabla `banners`:** como `09`: `title`, `image_desktop_id`, `image_mobile_id`, `text` (límite corto), `button_text`, `button_target` (dirección interna o `https:`), `placement` ('home_top' | 'site_top'), `starts_at`, `ends_at` (UTC), `priority`, `active`.

@@ -2,12 +2,13 @@ import {
   boolean,
   index,
   int,
+  json,
   mysqlTable,
   text,
   uniqueIndex,
   varchar,
 } from "drizzle-orm/mysql-core";
-import { auditColumns, idColumn, primaryKeyColumn } from "../columns";
+import { auditColumns, dateTimeColumn, idColumn, primaryKeyColumn } from "../columns";
 
 /**
  * Secciones de la página pública de preguntas frecuentes (1.9). El local las ordena y las renombra.
@@ -50,4 +51,59 @@ export const faqItems = mysqlTable(
     uniqueIndex("faq_items_system_key_unique").on(table.systemKey),
     index("faq_items_section_idx").on(table.faqSectionId, table.sortOrder),
   ],
+);
+
+/**
+ * Páginas de la web armadas con bloques (1.3). Lo que se ve en la web es la versión apuntada por
+ * `published_version_id`; editar no cambia lo público hasta publicar.
+ */
+export const pages = mysqlTable(
+  "pages",
+  {
+    id: primaryKeyColumn(),
+    /** Dirección de la página: una sola palabra o varias con guiones (`cumpleanos`, `como-llegar`). */
+    slug: varchar("slug", { length: 80 }).notNull(),
+    title: varchar("title", { length: 150 }).notNull(),
+    /** La página de inicio (`/`). Solo una; lo garantiza el código dentro de la transacción. */
+    isHome: boolean("is_home").notNull().default(false),
+    /** `draft` (todavía no publicada o despublicada) o `published`. */
+    status: varchar("status", { length: 20 }).notNull().default("draft"),
+    seoTitle: varchar("seo_title", { length: 150 }),
+    seoDescription: varchar("seo_description", { length: 300 }),
+    seoImageId: idColumn("seo_image_id"),
+    publishedVersionId: idColumn("published_version_id"),
+    /** El borrador: la versión que se está editando. Vacío si lo último que hay es lo publicado. */
+    draftVersionId: idColumn("draft_version_id"),
+    ...auditColumns(),
+  },
+  (table) => [uniqueIndex("pages_slug_unique").on(table.slug)],
+);
+
+/** Un bloque guardado: validado contra el esquema de su tipo (`src/core/web/blocks`). */
+export interface StoredBlock {
+  id: string;
+  type: string;
+  schemaVersion: number;
+  visible: boolean;
+  data: Record<string, unknown>;
+}
+
+/**
+ * Versiones de una página. Una versión **publicada** nunca se edita (el historial se puede restaurar).
+ * El **borrador** es la versión apuntada por `pages.draft_version_id` (sin `published_at`): se actualiza en
+ * el lugar hasta que se publica; después, el próximo cambio crea un borrador nuevo.
+ */
+export const pageVersions = mysqlTable(
+  "page_versions",
+  {
+    id: primaryKeyColumn(),
+    pageId: idColumn("page_id")
+      .notNull()
+      .references(() => pages.id),
+    blocks: json("blocks").$type<StoredBlock[]>().notNull(),
+    note: varchar("note", { length: 200 }),
+    publishedAt: dateTimeColumn("published_at"),
+    ...auditColumns(),
+  },
+  (table) => [index("page_versions_page_idx").on(table.pageId, table.id)],
 );
