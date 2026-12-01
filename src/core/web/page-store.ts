@@ -1,8 +1,22 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "../db/client";
-import { pages, pageVersions, type StoredBlock } from "../db/schema";
+import {
+  mediaAssets,
+  pages,
+  pageVersions,
+  staffMembers,
+  users,
+  type StoredBlock,
+} from "../db/schema";
 import { newId } from "../ids";
-import { renderableBlocks, type Block } from "./blocks";
+import {
+  blocksMediaIds,
+  dropMissingMedia,
+  isBlockType,
+  migrateBlock,
+  renderableBlocks,
+  type Block,
+} from "./blocks";
 import { pageState, type PageState } from "./pages";
 
 /** Lectura y escritura de las páginas, sus borradores y sus versiones publicadas. */
@@ -87,7 +101,8 @@ export async function saveDraft(
   if (page.draftVersionId) {
     await db
       .update(pageVersions)
-      .set({ blocks: stored, note: note ?? null })
+      // Sin nota nueva se conserva la que ya tenía el borrador (por ejemplo, la de una restauración).
+      .set(note === undefined ? { blocks: stored } : { blocks: stored, note })
       .where(
         and(eq(pageVersions.id, page.draftVersionId), sql`${pageVersions.publishedAt} IS NULL`),
       );
@@ -159,11 +174,131 @@ export async function loadPublishedHome(db: DbExecutor): Promise<PublishedPage |
   return publishedFrom(db, page);
 }
 
-/** El borrador (o lo publicado) listo para la vista previa. */
-export async function loadPreview(db: DbExecutor, pageId: string): Promise<PublishedPage | null> {
+/**
+ * El borrador (o lo publicado) listo para la vista previa. Con `versionId` muestra esa versión del
+ * historial (tiene que ser de esta página).
+ */
+export async function loadPreview(
+  db: DbExecutor,
+  pageId: string,
+  versionId?: string,
+): Promise<PublishedPage | null> {
+  if (versionId) {
+    const page = await getPage(db, pageId);
+    const version = await getVersion(db, versionId);
+    if (!page || !version || version.pageId !== pageId) return null;
+    return { page, blocks: renderableBlocks(version.blocks) };
+  }
   const state = await getEditorState(db, pageId);
   if (!state) return null;
   return { page: state.page, blocks: renderableBlocks(state.blocks) };
+}
+
+export interface VersionSummary {
+  id: string;
+  publishedAt: Date;
+  note: string | null;
+  /** Nombre de quien la publicó (o `null` si no se sabe). */
+  author: string | null;
+  /** Es la que se ve hoy en la web. */
+  current: boolean;
+  blockCount: number;
+}
+
+/**
+ * El historial de una página: sus versiones publicadas, la más nueva primero (hasta 50). Una versión
+ * publicada nunca se edita ni se borra.
+ */
+export async function listVersions(db: DbExecutor, pageId: string): Promise<VersionSummary[]> {
+  const page = await getPage(db, pageId);
+  if (!page) return [];
+  const rows = await db
+    .select()
+    .from(pageVersions)
+    .where(and(eq(pageVersions.pageId, pageId), isNotNull(pageVersions.publishedAt)))
+    .orderBy(desc(pageVersions.publishedAt), desc(pageVersions.id))
+    .limit(50);
+
+  // Quién la publicó: una persona del personal o, si no, una cuenta (el superadmin).
+  const actorIds = [...new Set(rows.flatMap((row) => (row.updatedBy ? [row.updatedBy] : [])))];
+  const names = new Map<string, string>();
+  if (actorIds.length > 0) {
+    for (const person of await db
+      .select({
+        id: staffMembers.id,
+        firstName: staffMembers.firstName,
+        lastName: staffMembers.lastName,
+      })
+      .from(staffMembers)
+      .where(inArray(staffMembers.id, actorIds)))
+      names.set(person.id, `${person.firstName} ${person.lastName}`.trim());
+    for (const account of await db
+      .select({ id: users.id, name: users.name })
+      .from(users)
+      .where(inArray(users.id, actorIds)))
+      if (!names.has(account.id)) names.set(account.id, account.name);
+  }
+
+  return rows.map((row) => ({
+    id: row.id,
+    publishedAt: row.publishedAt as Date,
+    note: row.note,
+    author: row.updatedBy ? (names.get(row.updatedBy) ?? null) : null,
+    current: row.id === page.publishedVersionId,
+    blockCount: row.blocks.length,
+  }));
+}
+
+export interface RestoreResult {
+  blocks: Block[];
+  /** Bloques que ya no se pueden abrir (su tipo no existe más). */
+  skippedBlocks: number;
+  /** Referencias a fotos o videos que ya no están en la biblioteca y se sacaron. */
+  removedMedia: number;
+}
+
+/**
+ * Restaura una versión publicada: **crea (o reemplaza) el borrador** con una copia de sus bloques,
+ * llevados al esquema actual y sin referencias a medios que ya no existen. No toca la versión elegida
+ * ni lo que se ve en la web: hay que publicar. Devuelve `null` si la versión no es publicada o no es de
+ * esta página.
+ */
+export async function restoreVersion(
+  db: DbExecutor,
+  pageId: string,
+  versionId: string,
+): Promise<RestoreResult | null> {
+  const version = await getVersion(db, versionId);
+  if (!version || version.pageId !== pageId || version.publishedAt === null) return null;
+
+  let skippedBlocks = 0;
+  const migrated: Block[] = [];
+  for (const stored of version.blocks) {
+    const result = migrateBlock(stored);
+    if (!result || !isBlockType(stored.type)) {
+      skippedBlocks++;
+      continue;
+    }
+    migrated.push({ ...stored, type: stored.type, ...result });
+  }
+
+  const ids = blocksMediaIds(migrated);
+  const existing = new Set<string>();
+  if (ids.length > 0)
+    for (const row of await db
+      .select({ id: mediaAssets.id })
+      .from(mediaAssets)
+      .where(inArray(mediaAssets.id, ids)))
+      existing.add(row.id);
+  const { blocks, removed } = dropMissingMedia(migrated, existing);
+
+  const when = new Intl.DateTimeFormat("es-AR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "America/Argentina/Buenos_Aires",
+  }).format(version.publishedAt);
+  await saveDraft(db, pageId, blocks, `Restaurada de la versión del ${when}`);
+  return { blocks, skippedBlocks, removedMedia: removed };
 }
 
 /**

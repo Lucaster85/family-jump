@@ -30,6 +30,7 @@ import {
 import {
   deletePageAction,
   publishPageAction,
+  restoreVersionAction,
   saveDraftAction,
   unpublishPageAction,
   updatePageAction,
@@ -46,18 +47,36 @@ const STATE_LABEL: Record<PageState, { text: string; tone: "neutral" | "success"
   changed: { text: "Con cambios sin publicar", tone: "warning" },
 };
 
+export interface VersionItem {
+  id: string;
+  /** ISO, para pasarlo al navegador. */
+  publishedAt: string;
+  note: string | null;
+  author: string | null;
+  current: boolean;
+  blockCount: number;
+}
+
+const formatWhen = (iso: string) =>
+  new Intl.DateTimeFormat("es-AR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "America/Argentina/Buenos_Aires",
+  }).format(new Date(iso));
+
 interface Props {
   page: { id: string; title: string; slug: string; isHome: boolean; state: PageState };
   initialBlocks: Block[];
   media: MediaItemView[];
   faqSections: FaqSectionOption[];
+  versions: VersionItem[];
 }
 
 /**
  * Editor de una página: sus datos y su lista de bloques (agregar, mover, ocultar, duplicar y borrar), con
  * guardar borrador, vista previa y publicar. Lo que se edita no cambia la web hasta publicar.
  */
-export function PageEditor({ page, initialBlocks, media, faqSections }: Props) {
+export function PageEditor({ page, initialBlocks, media, faqSections, versions }: Props) {
   const router = useRouter();
   const toast = useToast();
   const uid = React.useId();
@@ -74,6 +93,8 @@ export function PageEditor({ page, initialBlocks, media, faqSections }: Props) {
   const [error, setError] = React.useState<string | undefined>();
   const [detailsError, setDetailsError] = React.useState<string | undefined>();
   const [pending, setPending] = React.useState(false);
+  const [note, setNote] = React.useState("");
+  const [restoring, setRestoring] = React.useState<VersionItem | null>(null);
 
   // Avisa si se intenta salir con cambios sin guardar.
   React.useEffect(() => {
@@ -133,6 +154,35 @@ export function PageEditor({ page, initialBlocks, media, faqSections }: Props) {
       if (!result.ok) setDetailsError(errorText(result));
       return result;
     }, "Datos guardados");
+  }
+
+  async function restore(version: VersionItem) {
+    if (pending) return;
+    setPending(true);
+    setError(undefined);
+    const result = await restoreVersionAction({ id: page.id, versionId: version.id });
+    setPending(false);
+    setRestoring(null);
+    if (!result.ok) {
+      setError(errorText(result));
+      return;
+    }
+    // El borrador pasa a ser la versión elegida: el editor la muestra de inmediato.
+    setBlocks(result.data.blocks as Block[]);
+    setDirty(false);
+    const extras = [
+      result.data.removedMedia > 0
+        ? `Se sacaron ${result.data.removedMedia} foto(s) o video(s) que ya no están en la biblioteca.`
+        : "",
+      result.data.skippedBlocks > 0
+        ? `${result.data.skippedBlocks} bloque(s) no se pudieron abrir.`
+        : "",
+    ].filter(Boolean);
+    toast.show(
+      ["Versión restaurada como borrador. Revisala y publicá.", ...extras].join(" "),
+      "success",
+    );
+    router.refresh();
   }
 
   const editingValidation = editing
@@ -278,6 +328,54 @@ export function PageEditor({ page, initialBlocks, media, faqSections }: Props) {
         </p>
       ) : null}
 
+      <Card className="flex flex-col gap-3">
+        <CardTitle>Historial de versiones</CardTitle>
+        <CardText>
+          Cada vez que publicás se guarda una versión. Podés volver a cualquiera: se copia al
+          borrador y no cambia la web hasta que publiques.
+        </CardText>
+        {versions.length === 0 ? (
+          <CardText>Todavía no publicaste esta página.</CardText>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {versions.map((version) => (
+              <li
+                key={version.id}
+                className="flex flex-col gap-2 rounded-ui border border-border p-3"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="mr-auto text-base font-semibold">
+                    {formatWhen(version.publishedAt)}
+                  </p>
+                  {version.current ? <StatusBadge tone="success">En la web</StatusBadge> : null}
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {version.author ? `Publicada por ${version.author}` : "Publicada"} ·{" "}
+                  {version.blockCount} bloque{version.blockCount === 1 ? "" : "s"}
+                </p>
+                {version.note ? <p className="text-base">{version.note}</p> : null}
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={`/vista-previa/${page.id}?version=${version.id}`}
+                    className="inline-flex min-h-11 items-center justify-center rounded-ui border border-border px-4 text-base font-semibold hover:bg-muted"
+                  >
+                    Ver esta versión
+                  </a>
+                  <Button
+                    variant="outline"
+                    disabled={pending}
+                    aria-label={`Volver a la versión del ${formatWhen(version.publishedAt)}`}
+                    onClick={() => setRestoring(version)}
+                  >
+                    Volver a esta versión
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
       <div className="sticky bottom-20 z-20 flex flex-wrap gap-2 rounded-ui border border-border bg-background p-3 shadow-lg md:bottom-4">
         <Button variant="outline" disabled={pending || !dirty} onClick={() => void saveDraft()}>
           Guardar borrador
@@ -395,6 +493,18 @@ export function PageEditor({ page, initialBlocks, media, faqSections }: Props) {
       />
 
       <ConfirmDialog
+        open={restoring !== null}
+        title="Volver a esta versión"
+        message={`Se copia la versión del ${restoring ? formatWhen(restoring.publishedAt) : ""} al borrador y se reemplaza el borrador actual${dirty ? ", incluidos los cambios que no guardaste" : ""}. La web no cambia hasta que publiques.`}
+        confirmLabel="Volver a esta versión"
+        pending={pending}
+        onCancel={() => setRestoring(null)}
+        onConfirm={() => {
+          if (restoring) void restore(restoring);
+        }}
+      />
+
+      <ConfirmDialog
         open={confirm !== null}
         title={
           confirm === "publish"
@@ -419,10 +529,17 @@ export function PageEditor({ page, initialBlocks, media, faqSections }: Props) {
         onConfirm={() => {
           if (confirm === "publish")
             void run(
-              () => publishPageAction({ id: page.id, blocks }),
+              () =>
+                publishPageAction({
+                  id: page.id,
+                  blocks,
+                  // Sin nota nueva se conserva la del borrador (por ejemplo, la de una restauración).
+                  note: note.trim() || undefined,
+                }),
               "Página publicada",
               () => {
                 setDirty(false);
+                setNote("");
                 setConfirm(null);
               },
             );
@@ -439,7 +556,18 @@ export function PageEditor({ page, initialBlocks, media, faqSections }: Props) {
               () => router.push("/admin/web/paginas"),
             );
         }}
-      />
+      >
+        {confirm === "publish" ? (
+          <TextField
+            id={`${uid}-note`}
+            label="Nota para el historial (opcional)"
+            maxLength={200}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            hint="Por ejemplo: «Nuevos precios de verano»."
+          />
+        ) : null}
+      </ConfirmDialog>
     </div>
   );
 }

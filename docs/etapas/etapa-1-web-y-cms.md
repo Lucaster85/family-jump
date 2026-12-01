@@ -128,6 +128,14 @@ El orden prioriza lo que necesita la reserva web y deja el CMS completo al final
 > - Ya existe una portada provisoria en `/`: si hay una página con "Es la página de inicio" publicada, la reemplaza.
 > - Pendiente para W9: la caché de contenido publicado debe vaciarse al publicar, despublicar, cambiar la página de inicio y borrar.
 
+> **Anotaciones al ejecutar W6 (2026-11-30):**
+>
+> - El historial lista las **versiones publicadas** (hasta 50, la más nueva primero) con quién las publicó, la nota y cuál está en la web; el borrador no figura.
+> - **Volver a una versión** copia sus bloques al **borrador** (reemplaza el que había, con aviso) y no toca la web: hay que publicar. Se llevan al esquema actual (`migrateBlock`), se sacan los bloques de un tipo que ya no existe y las referencias a medios borrados.
+> - Al **publicar** se puede dejar una **nota**; sin nota nueva se conserva la del borrador (por ejemplo, «Restaurada de la versión del…»).
+> - **«Ver esta versión»** abre `/vista-previa/[id]?version=…`, solo con sesión y permiso.
+> - El tema de ayuda es «Volver a una versión anterior» (sin pantalla propia: se abre desde «Crear y publicar una página»).
+
 ### W7. Banners programados (1.5)
 
 - **Tabla `banners`:** como `09`: `title`, `image_desktop_id`, `image_mobile_id`, `text` (límite corto), `button_text`, `button_target` (dirección interna o `https:`), `placement` ('home_top' | 'site_top'), `starts_at`, `ends_at` (UTC), `priority`, `active`.

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { isBlockType, migrateBlock, type Block } from "@/core/web/blocks";
-import { getEditorState } from "@/core/web/page-store";
+import { getEditorState, listVersions } from "@/core/web/page-store";
 import { PageEditor } from "@/modules/web/components/page-editor";
 import { loadAdminFaq } from "@/modules/web/faq";
 import { listMedia } from "@/modules/web/media";
@@ -40,6 +40,10 @@ export default async function EditPagePage({ params }: { params: Promise<{ id: s
           isHome: state.page.isHome,
           state: state.state,
         }}
+        versions={(await listVersions(db, id)).map((version) => ({
+          ...version,
+          publishedAt: version.publishedAt.toISOString(),
+        }))}
         initialBlocks={blocks}
         media={await listMedia(db)}
         faqSections={(await loadAdminFaq(db)).map((section) => ({
