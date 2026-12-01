@@ -39,6 +39,9 @@ export default async function EditPagePage({ params }: { params: Promise<{ id: s
           slug: state.page.slug,
           isHome: state.page.isHome,
           state: state.state,
+          seoTitle: state.page.seoTitle ?? "",
+          seoDescription: state.page.seoDescription ?? "",
+          seoImageId: state.page.seoImageId,
         }}
         versions={(await listVersions(db, id)).map((version) => ({
           ...version,

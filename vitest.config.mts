@@ -32,6 +32,8 @@ export default defineConfig(() => {
             include: ["tests/integration/**/*.test.ts"],
             environment: "node",
             globalSetup: ["tests/helpers/global-setup.ts"],
+            // Sin caché de contenido: cada prueba lee la base como quedó (las de la caché la prenden ellas).
+            setupFiles: ["tests/helpers/integration-setup.ts"],
             fileParallelism: false,
             testTimeout: 20_000,
             hookTimeout: 60_000,

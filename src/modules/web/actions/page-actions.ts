@@ -7,6 +7,8 @@ import { mediaAssets, navigationItems, pages, pageVersions } from "@/core/db/sch
 import { newId } from "@/core/ids";
 import {
   BLOCK_TYPES,
+  SEO_DESCRIPTION_MAX,
+  SEO_TITLE_MAX,
   blocksMediaIds,
   isBlockType,
   parseBlocks,
@@ -108,16 +110,63 @@ export const createPageAction = defineAction({
 
 export const updatePageAction = defineAction({
   name: "pages.update",
+  invalidatesWebContent: true,
   access,
-  input: z.object({ id, title, slug: slugSchema, isHome: z.boolean() }),
+  input: z.object({
+    id,
+    title,
+    slug: slugSchema,
+    isHome: z.boolean(),
+    // SEO: lo que se ve en Google y al compartir el link. Sin mandarlo, no se toca.
+    seoTitle: z
+      .string()
+      .trim()
+      .max(SEO_TITLE_MAX, `El título para buscadores tiene como máximo ${SEO_TITLE_MAX} caracteres`)
+      .optional(),
+    seoDescription: z
+      .string()
+      .trim()
+      .max(
+        SEO_DESCRIPTION_MAX,
+        `La descripción tiene como máximo ${SEO_DESCRIPTION_MAX} caracteres`,
+      )
+      .optional(),
+    seoImageId: id.nullable().optional(),
+  }),
   transactional: true,
-  handler: async ({ id, title, slug, isHome }, { db }) => {
+  handler: async ({ id, title, slug, isHome, seoTitle, seoDescription, seoImageId }, { db }) => {
     const page = await getPage(db, id);
     if (!page) throw notFound();
     await assertSlugFree(db, slug, id);
+    if (seoImageId) {
+      const [image] = await db
+        .select({ kind: mediaAssets.kind })
+        .from(mediaAssets)
+        .where(eq(mediaAssets.id, seoImageId));
+      if (!image)
+        throw new ActionError(
+          "media_missing",
+          "La imagen para compartir ya no existe en la biblioteca.",
+        );
+      if (image.kind !== "image")
+        throw new ActionError(
+          "media_not_image",
+          "Para compartir hace falta una foto, no un video.",
+        );
+    }
     // Una sola página de inicio: se saca de las demás en la misma transacción.
     if (isHome) await db.update(pages).set({ isHome: false }).where(eq(pages.isHome, true));
-    await db.update(pages).set({ title, slug, isHome }).where(eq(pages.id, id));
+    await db
+      .update(pages)
+      .set({
+        title,
+        slug,
+        isHome,
+        ...(seoTitle !== undefined ? { seoTitle: seoTitle || null } : {}),
+        ...(seoDescription !== undefined ? { seoDescription: seoDescription || null } : {}),
+        ...(seoImageId !== undefined ? { seoImageId } : {}),
+      })
+      .where(eq(pages.id, id));
   },
 });
 
@@ -138,6 +187,7 @@ export const saveDraftAction = defineAction({
 /** Publica: valida todo lo obligatorio y pasa el borrador a ser lo que se ve en la web. */
 export const publishPageAction = defineAction({
   name: "pages.publish",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id, blocks: blocksInput, note: z.string().trim().max(200).optional() }),
   transactional: true,
@@ -151,6 +201,7 @@ export const publishPageAction = defineAction({
 
 export const unpublishPageAction = defineAction({
   name: "pages.unpublish",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id }),
   transactional: true,
@@ -162,6 +213,7 @@ export const unpublishPageAction = defineAction({
 
 export const deletePageAction = defineAction({
   name: "pages.delete",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id }),
   transactional: true,

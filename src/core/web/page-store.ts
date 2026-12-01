@@ -307,15 +307,40 @@ export async function restoreVersion(
  * simplemente se omite.)
  */
 export async function pageMediaUsage(db: DbExecutor, mediaId: string): Promise<string[]> {
-  const rows = await db
-    .select({ title: pages.title })
-    .from(pageVersions)
-    .innerJoin(pages, eq(pages.id, pageVersions.pageId))
-    .where(
-      and(
-        sql`JSON_SEARCH(${pageVersions.blocks}, 'one', ${mediaId}) IS NOT NULL`,
-        sql`(${pages.draftVersionId} = ${pageVersions.id} OR ${pages.publishedVersionId} = ${pageVersions.id})`,
+  const [inBlocks, asShareImage] = await Promise.all([
+    db
+      .select({ title: pages.title })
+      .from(pageVersions)
+      .innerJoin(pages, eq(pages.id, pageVersions.pageId))
+      .where(
+        and(
+          sql`JSON_SEARCH(${pageVersions.blocks}, 'one', ${mediaId}) IS NOT NULL`,
+          sql`(${pages.draftVersionId} = ${pageVersions.id} OR ${pages.publishedVersionId} = ${pageVersions.id})`,
+        ),
       ),
-    );
-  return [...new Set(rows.map((row) => `la página «${row.title}»`))];
+    db.select({ title: pages.title }).from(pages).where(eq(pages.seoImageId, mediaId)),
+  ]);
+  return [
+    ...new Set([
+      ...inBlocks.map((row) => `la página «${row.title}»`),
+      ...asShareImage.map((row) => `la imagen para compartir de la página «${row.title}»`),
+    ]),
+  ];
+}
+
+/** Las páginas publicadas para el `sitemap.xml`, con la fecha de su versión publicada. */
+export async function loadSitemapPages(
+  db: DbExecutor,
+): Promise<{ slug: string; isHome: boolean; publishedAt: Date | null }[]> {
+  const rows = await db
+    .select({
+      slug: pages.slug,
+      isHome: pages.isHome,
+      publishedAt: pageVersions.publishedAt,
+    })
+    .from(pages)
+    .leftJoin(pageVersions, eq(pageVersions.id, pages.publishedVersionId))
+    .where(eq(pages.status, "published"))
+    .orderBy(asc(pages.slug));
+  return rows;
 }

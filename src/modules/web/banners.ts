@@ -5,6 +5,7 @@ import { locations, mediaAssets } from "@/core/db/schema";
 import { isModuleEnabled } from "@/core/modules";
 import {
   bannerState,
+  nextBannerChange,
   pickBanner,
   type BannerData,
   type BannerState,
@@ -57,6 +58,8 @@ export function toBannerView(banner: BannerData, media: Map<string, MediaItemVie
 export interface ActiveBanners {
   siteTop: BannerView | null;
   homeTop: BannerView | null;
+  /** Próximo instante en que empieza o termina algún banner: hasta entonces lo que se muestra no cambia. */
+  nextChange: Date | null;
 }
 
 /** Los banners que se ven ahora: uno por ubicación. Con el módulo de la web apagado, ninguno. */
@@ -64,7 +67,7 @@ export async function getActiveBanners(
   db: DbExecutor = getDb(),
   now: Date = nowUtc(),
 ): Promise<ActiveBanners> {
-  if (!(await isModuleEnabled("cms"))) return { siteTop: null, homeTop: null };
+  if (!(await isModuleEnabled("cms"))) return { siteTop: null, homeTop: null, nextChange: null };
   const all = await loadBanners(db);
   const siteTop = pickBanner(all, "site_top", now);
   const homeTop = pickBanner(all, "home_top", now);
@@ -75,6 +78,7 @@ export async function getActiveBanners(
   return {
     siteTop: siteTop ? toBannerView(siteTop, media) : null,
     homeTop: homeTop ? toBannerView(homeTop, media) : null,
+    nextChange: nextBannerChange(all, now),
   };
 }
 

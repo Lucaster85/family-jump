@@ -18,6 +18,7 @@ const notFound = () => new ActionError("not_found", "Esa entrada ya no existe.")
 /** Crea o edita una entrada del menú. Una entrada lleva a una página del gestor o a una dirección segura. */
 export const saveNavItemAction = defineAction({
   name: "navigation.save",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id: id.optional(), item: navItemInputSchema }),
   transactional: true,
@@ -62,6 +63,7 @@ export const saveNavItemAction = defineAction({
 
 export const moveNavItemAction = defineAction({
   name: "navigation.move",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id, direction: z.enum(["up", "down"]) }),
   transactional: true,
@@ -72,6 +74,7 @@ export const moveNavItemAction = defineAction({
 
 export const setNavItemVisibleAction = defineAction({
   name: "navigation.setVisible",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id, visible: z.boolean() }),
   transactional: true,
@@ -87,6 +90,7 @@ export const setNavItemVisibleAction = defineAction({
 
 export const deleteNavItemAction = defineAction({
   name: "navigation.delete",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id }),
   transactional: true,
@@ -103,6 +107,7 @@ export const deleteNavItemAction = defineAction({
 /** Borra todas las entradas de una ubicación: la web vuelve a usar su menú automático. */
 export const resetNavigationAction = defineAction({
   name: "navigation.reset",
+  invalidatesWebContent: true,
   access,
   input: z.object({ location }),
   transactional: true,
@@ -117,6 +122,7 @@ export const resetNavigationAction = defineAction({
  */
 export const seedNavigationAction = defineAction({
   name: "navigation.seed",
+  invalidatesWebContent: true,
   access,
   input: z.object({ location }),
   transactional: true,

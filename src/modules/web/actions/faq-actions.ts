@@ -20,6 +20,7 @@ const notFound = () => new ActionError("not_found", "Ese elemento ya no existe."
 
 export const createFaqSectionAction = defineAction({
   name: "faq.createSection",
+  invalidatesWebContent: true,
   access,
   input: z.object({ name }),
   transactional: true,
@@ -34,6 +35,7 @@ export const createFaqSectionAction = defineAction({
 
 export const renameFaqSectionAction = defineAction({
   name: "faq.renameSection",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id, name }),
   transactional: true,
@@ -46,6 +48,7 @@ export const renameFaqSectionAction = defineAction({
 
 export const setFaqSectionVisibleAction = defineAction({
   name: "faq.setSectionVisible",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id, visible: z.boolean() }),
   transactional: true,
@@ -58,6 +61,7 @@ export const setFaqSectionVisibleAction = defineAction({
 
 export const moveFaqSectionAction = defineAction({
   name: "faq.moveSection",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id, direction }),
   transactional: true,
@@ -69,6 +73,7 @@ export const moveFaqSectionAction = defineAction({
 /** Solo se borra una sección **del local y vacía**: las nuestras se ocultan, no se borran. */
 export const deleteFaqSectionAction = defineAction({
   name: "faq.deleteSection",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id }),
   transactional: true,
@@ -93,6 +98,7 @@ export const deleteFaqSectionAction = defineAction({
 
 export const createFaqItemAction = defineAction({
   name: "faq.createItem",
+  invalidatesWebContent: true,
   access,
   input: z.object({ sectionId: id, question, answer }),
   transactional: true,
@@ -115,6 +121,7 @@ export const createFaqItemAction = defineAction({
 /** Solo las preguntas **del local** se editan: el texto de las nuestras vive en el código. */
 export const updateFaqItemAction = defineAction({
   name: "faq.updateItem",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id, question, answer }),
   transactional: true,
@@ -132,6 +139,7 @@ export const updateFaqItemAction = defineAction({
 
 export const setFaqItemVisibleAction = defineAction({
   name: "faq.setItemVisible",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id, visible: z.boolean() }),
   transactional: true,
@@ -144,6 +152,7 @@ export const setFaqItemVisibleAction = defineAction({
 
 export const moveFaqItemAction = defineAction({
   name: "faq.moveItem",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id, direction }),
   transactional: true,
@@ -154,6 +163,7 @@ export const moveFaqItemAction = defineAction({
 
 export const deleteFaqItemAction = defineAction({
   name: "faq.deleteItem",
+  invalidatesWebContent: true,
   access,
   input: z.object({ id }),
   transactional: true,

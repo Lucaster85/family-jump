@@ -28,6 +28,7 @@ function hoursError(error: unknown): never {
 /** Crea o edita los datos de una sede. */
 export const saveLocationAction = defineAction({
   name: "schedule.saveLocation",
+  invalidatesWebContent: true,
   access,
   input: locationInput,
   transactional: true,
@@ -77,6 +78,7 @@ export const saveLocationAction = defineAction({
 /** Reemplaza los tramos de un día de la semana. Sin tramos, el día queda cerrado. */
 export const saveDayHoursAction = defineAction({
   name: "schedule.saveDayHours",
+  invalidatesWebContent: true,
   access,
   input: dayHoursInput,
   transactional: true,

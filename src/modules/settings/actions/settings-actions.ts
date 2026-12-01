@@ -44,6 +44,7 @@ const text = (max: number) => z.string().trim().max(max);
 
 export const saveIdentityAction = defineAction({
   name: "settings.saveIdentity",
+  invalidatesWebContent: true,
   access,
   input: z.object({ name: text(100).min(1, "Falta el nombre") }),
   transactional: true,
@@ -52,6 +53,7 @@ export const saveIdentityAction = defineAction({
 
 export const saveBrandColorsAction = defineAction({
   name: "settings.saveBrandColors",
+  invalidatesWebContent: true,
   access,
   input: z.object({ primary: z.string(), secondary: z.string() }),
   transactional: true,
@@ -64,6 +66,7 @@ export const saveBrandColorsAction = defineAction({
 /** Sube el logo: se valida por contenido, se re-codifica y va al espacio público. Queda la versión de 960 px. */
 export const uploadLogoAction = defineAction({
   name: "settings.uploadLogo",
+  invalidatesWebContent: true,
   access,
   input: z.object({ file: z.instanceof(File) }),
   handler: async ({ file }, { staff }) => {
@@ -91,6 +94,7 @@ export const uploadLogoAction = defineAction({
 
 export const saveContactAction = defineAction({
   name: "settings.saveContact",
+  invalidatesWebContent: true,
   access,
   input: z.object({
     phone: text(40),
@@ -104,6 +108,7 @@ export const saveContactAction = defineAction({
 
 export const saveSocialAction = defineAction({
   name: "settings.saveSocial",
+  invalidatesWebContent: true,
   access,
   input: z.object({ instagram: text(150), facebook: text(150), tiktok: text(150) }),
   transactional: true,
@@ -112,6 +117,7 @@ export const saveSocialAction = defineAction({
 
 export const saveWebAction = defineAction({
   name: "settings.saveWeb",
+  invalidatesWebContent: true,
   access,
   input: z.object({
     bookingUrl: text(300),
@@ -125,6 +131,7 @@ export const saveWebAction = defineAction({
 /** Los valores de seguridad de D5: PIN, bloqueos, sesiones y contraseñas. */
 export const saveSecurityAction = defineAction({
   name: "settings.saveSecurity",
+  invalidatesWebContent: true,
   access,
   input: z.object({
     pinMinLength: z.number(),
@@ -146,6 +153,7 @@ export const saveSecurityAction = defineAction({
 /** Módulos prendidos y tema: SOLO el superadmin (el admin del cliente no puede, aunque tenga el permiso de configuración). */
 export const savePlatformAction = defineAction({
   name: "settings.savePlatform",
+  invalidatesWebContent: true,
   access,
   input: z.object({
     modules: z.array(z.string()).max(MODULE_KEYS.length),

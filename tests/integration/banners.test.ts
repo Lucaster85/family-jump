@@ -122,7 +122,7 @@ describe("banners: permisos y módulo", () => {
     await save();
     await turnOn([]);
     expect(await saveBannerAction({ banner: form() })).toMatchObject({ ok: false });
-    expect(await getActiveBanners(db)).toEqual({ siteTop: null, homeTop: null });
+    expect(await getActiveBanners(db)).toEqual({ siteTop: null, homeTop: null, nextChange: null });
   });
 });
 

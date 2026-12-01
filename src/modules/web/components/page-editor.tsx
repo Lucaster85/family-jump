@@ -12,6 +12,7 @@ import {
   type BlockType,
 } from "@/core/web/blocks";
 import type { MediaItemView } from "@/core/web/media-view";
+import { SEO_DESCRIPTION_MAX, SEO_TITLE_MAX } from "@/core/web/seo";
 import type { PageState } from "@/core/web/pages";
 import {
   BottomSheet,
@@ -21,6 +22,7 @@ import {
   CardTitle,
   ConfirmDialog,
   EmptyState,
+  MediaField,
   StatusBadge,
   SwitchField,
   TextField,
@@ -65,7 +67,16 @@ const formatWhen = (iso: string) =>
   }).format(new Date(iso));
 
 interface Props {
-  page: { id: string; title: string; slug: string; isHome: boolean; state: PageState };
+  page: {
+    id: string;
+    title: string;
+    slug: string;
+    isHome: boolean;
+    state: PageState;
+    seoTitle: string;
+    seoDescription: string;
+    seoImageId: string | null;
+  };
   initialBlocks: Block[];
   media: MediaItemView[];
   faqSections: FaqSectionOption[];
@@ -85,6 +96,9 @@ export function PageEditor({ page, initialBlocks, media, faqSections, versions }
   const [title, setTitle] = React.useState(page.title);
   const [slug, setSlug] = React.useState(page.slug);
   const [isHome, setIsHome] = React.useState(page.isHome);
+  const [seoTitle, setSeoTitle] = React.useState(page.seoTitle);
+  const [seoDescription, setSeoDescription] = React.useState(page.seoDescription);
+  const [seoImageId, setSeoImageId] = React.useState<string | null>(page.seoImageId);
   const [adding, setAdding] = React.useState(false);
   const [editing, setEditing] = React.useState<Block | null>(null);
   const [editingIsNew, setEditingIsNew] = React.useState(false);
@@ -150,7 +164,15 @@ export function PageEditor({ page, initialBlocks, media, faqSections, versions }
   function saveDetails() {
     setDetailsError(undefined);
     void run(async () => {
-      const result = await updatePageAction({ id: page.id, title, slug, isHome });
+      const result = await updatePageAction({
+        id: page.id,
+        title,
+        slug,
+        isHome,
+        seoTitle,
+        seoDescription,
+        seoImageId,
+      });
       if (!result.ok) setDetailsError(errorText(result));
       return result;
     }, "Datos guardados");
@@ -225,6 +247,32 @@ export function PageEditor({ page, initialBlocks, media, faqSections, versions }
           hint="Reemplaza a la portada provisoria de la web."
           checked={isHome}
           onCheckedChange={setIsHome}
+        />
+        <p className="pt-2 text-base font-semibold">Cómo se ve en Google y al compartir el link</p>
+        <TextField
+          id={`${uid}-seo-title`}
+          label="Título para buscadores"
+          maxLength={SEO_TITLE_MAX}
+          value={seoTitle}
+          onChange={(event) => setSeoTitle(event.target.value)}
+          hint={`Opcional. Si lo dejás vacío se usa el título de la página. Hasta ${SEO_TITLE_MAX} caracteres.`}
+        />
+        <TextField
+          id={`${uid}-seo-description`}
+          label="Descripción para buscadores"
+          maxLength={SEO_DESCRIPTION_MAX}
+          value={seoDescription}
+          onChange={(event) => setSeoDescription(event.target.value)}
+          hint={`Opcional. Si la dejás vacía se usa el comienzo del primer texto. Hasta ${SEO_DESCRIPTION_MAX} caracteres.`}
+        />
+        <MediaField
+          id={`${uid}-seo-image`}
+          label="Imagen para compartir"
+          kind="image"
+          value={seoImageId}
+          items={media}
+          onChange={setSeoImageId}
+          hint="Opcional. Es la que aparece cuando alguien comparte el link en redes o por WhatsApp."
         />
         <Button disabled={pending || !title.trim()} onClick={saveDetails}>
           Guardar datos

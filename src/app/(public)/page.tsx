@@ -1,9 +1,18 @@
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { icons } from "@/ui";
 import { PageView } from "@/modules/web/components/page-view";
 import { getPublishedHome } from "@/modules/web/pages";
 import { getPublicSite } from "@/modules/web/public-site";
+import { getLocalBusinessJsonLd, homeFallbackMetadata, pageMetadata } from "@/modules/web/seo";
 import { PillLink, PublicBanner, SectionBand } from "@/ui";
+
+/** Título, descripción y datos para compartir: los de la página de inicio del gestor, o los del negocio. */
+export async function generateMetadata() {
+  await connection();
+  const home = await getPublishedHome().catch(() => null);
+  return home ? pageMetadata(home) : homeFallbackMetadata();
+}
 
 // Inicio de la web pública. Hasta que el gestor de contenidos arme la portada editable, muestra
 // el nombre del negocio, cómo llegar y los horarios, todo desde la configuración.
@@ -16,9 +25,16 @@ export default async function Home() {
     <PublicBanner banner={site.homeBanner} label="Promoción del inicio" />
   ) : null;
   const home = await getPublishedHome().catch(() => null);
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  // Datos estructurados del negocio para los buscadores (el texto va escapado para que no pueda cerrar la etiqueta).
+  const jsonLd = await getLocalBusinessJsonLd().catch(() => null);
+  const structured = jsonLd ? (
+    <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLd }} />
+  ) : null;
   if (home)
     return (
       <>
+        {structured}
         {banner}
         <PageView content={home} />
       </>
@@ -26,6 +42,7 @@ export default async function Home() {
   const { footer } = site;
   return (
     <>
+      {structured}
       {banner}
       <section className="mx-auto flex w-full max-w-5xl flex-col items-start gap-5 px-4 pb-12 pt-10 sm:pt-16">
         <h1 className="text-4xl font-extrabold tracking-tight text-brand sm:text-6xl">

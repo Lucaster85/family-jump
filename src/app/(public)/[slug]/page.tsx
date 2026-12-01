@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { getBusinessName } from "@/modules/_shared/brand";
 import { PageView } from "@/modules/web/components/page-view";
 import { getPublishedPage } from "@/modules/web/pages";
+import { pageMetadata } from "@/modules/web/seo";
 
 async function load(params: Promise<{ slug: string }>) {
   await connection();
@@ -12,12 +12,7 @@ async function load(params: Promise<{ slug: string }>) {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const content = await load(params);
-  if (!content) return {};
-  const business = await getBusinessName();
-  return {
-    title: `${content.page.seoTitle || content.page.title} | ${business}`,
-    ...(content.page.seoDescription ? { description: content.page.seoDescription } : {}),
-  };
+  return content ? pageMetadata(content) : {};
 }
 
 /** Páginas armadas con el gestor de contenidos, por su dirección. Sin página publicada, no existe. */

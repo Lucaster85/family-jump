@@ -7,3 +7,5 @@ export * from "./blocks";
 export * from "./pages";
 export * from "./banners";
 export * from "./navigation";
+export * from "./content-cache";
+export * from "./seo";
