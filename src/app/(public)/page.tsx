@@ -3,7 +3,7 @@ import { icons } from "@/ui";
 import { PageView } from "@/modules/web/components/page-view";
 import { getPublishedHome } from "@/modules/web/pages";
 import { getPublicSite } from "@/modules/web/public-site";
-import { PillLink, SectionBand } from "@/ui";
+import { PillLink, PublicBanner, SectionBand } from "@/ui";
 
 // Inicio de la web pública. Hasta que el gestor de contenidos arme la portada editable, muestra
 // el nombre del negocio, cómo llegar y los horarios, todo desde la configuración.
@@ -11,12 +11,22 @@ export default async function Home() {
   // Se arma en cada pedido con la configuración del negocio, nunca al construir.
   await connection();
   // Si el local armó y publicó su página de inicio en el gestor de contenidos, esa es la portada.
-  const home = await getPublishedHome().catch(() => null);
-  if (home) return <PageView content={home} />;
   const site = await getPublicSite();
+  const banner = site.homeBanner ? (
+    <PublicBanner banner={site.homeBanner} label="Promoción del inicio" />
+  ) : null;
+  const home = await getPublishedHome().catch(() => null);
+  if (home)
+    return (
+      <>
+        {banner}
+        <PageView content={home} />
+      </>
+    );
   const { footer } = site;
   return (
     <>
+      {banner}
       <section className="mx-auto flex w-full max-w-5xl flex-col items-start gap-5 px-4 pb-12 pt-10 sm:pt-16">
         <h1 className="text-4xl font-extrabold tracking-tight text-brand sm:text-6xl">
           {site.brandName}

@@ -90,3 +90,42 @@ export function localTime(instant: Date, timeZone: string): string {
   const { hour, minute } = toZonedParts(instant, timeZone);
   return `${pad(hour)}:${pad(minute)}`;
 }
+
+const LOCAL_INPUT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
+
+/** Fecha y hora local en el formato de `<input type="datetime-local">` ("AAAA-MM-DDTHH:mm"). */
+export function toLocalInput(instant: Date, timeZone: string): string {
+  const { year, month, day, hour, minute } = toZonedParts(instant, timeZone);
+  return `${pad(year, 4)}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}`;
+}
+
+/**
+ * Pasa una fecha y hora local ("AAAA-MM-DDTHH:mm", como las ve la persona en la zona del negocio) al
+ * instante UTC que se guarda. Si la hora no existe o es ambigua por el cambio de hora, se usa la
+ * más cercana que la zona acepta. Falla con una hora inválida.
+ */
+export function fromLocalInput(local: string, timeZone: string): Date {
+  const match = LOCAL_INPUT.exec(local);
+  if (!match) throw new DateError(`Fecha y hora inválidas: "${local}"`);
+  const [year, month, day, hour, minute] = match.slice(1).map(Number);
+  const wanted = Date.UTC(year, month - 1, day, hour, minute);
+  const check = new Date(wanted);
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day ||
+    hour > 23 ||
+    minute > 59
+  ) {
+    throw new DateError(`Fecha y hora inválidas: "${local}"`);
+  }
+  // La diferencia entre lo que muestra la zona y lo que se pidió es el corrimiento (offset); se ajusta dos veces
+  // por si el corrimiento cambia entre la estimación y el resultado (cambio de hora).
+  let guess = wanted;
+  for (let i = 0; i < 2; i++) {
+    const shown = toZonedParts(new Date(guess), timeZone);
+    const shownAsUtc = Date.UTC(shown.year, shown.month - 1, shown.day, shown.hour, shown.minute);
+    guess += wanted - shownAsUtc;
+  }
+  return new Date(guess);
+}

@@ -15,6 +15,8 @@ const base: PublicFrameData = {
   ],
   bookingUrl: null,
   whatsappUrl: null,
+  banner: null,
+  homeBanner: null,
   footer: {
     brandName: "Salto Alto",
     note: "",
@@ -83,6 +85,17 @@ describe("marco de la web pública", () => {
     );
     await userEvent.keyboard("{Escape}");
     expect(screen.getByRole("button", { name: "Abrir el menú" })).toBeInTheDocument();
+  });
+
+  it("el banner de todas las páginas se ve arriba, y sin banner no hay nada", () => {
+    const { unmount } = show();
+    expect(screen.queryByLabelText("Promoción")).toBeNull();
+    unmount();
+    show({
+      banner: { text: "Promo de verano", buttonText: "", buttonHref: "", desktop: null, mobile: null },
+    });
+    expect(screen.getByLabelText("Promoción")).toBeInTheDocument();
+    expect(screen.getByText("Promo de verano")).toBeInTheDocument();
   });
 
   it("sin horarios cargados, el pie lo dice", () => {

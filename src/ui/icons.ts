@@ -23,6 +23,7 @@ export {
   Loader2,
   Mail,
   MapPin,
+  Megaphone,
   Menu,
   MessageCircle,
   Phone,

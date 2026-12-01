@@ -28,6 +28,7 @@ export { AdminFrame, splitNavItems, type NavItem } from "./frames/admin-frame";
 export { PublicFrame, type PublicFrameData } from "./frames/public-frame";
 export { PillLink } from "./public/pill-link";
 export { FaqBrowser } from "./public/faq-browser";
+export { PublicBanner, type BannerView } from "./public/public-banner";
 export { PageBlocks, type MediaMap, type PageContext } from "./public/page-blocks";
 export { RichText } from "./rich-text";
 export { MediaGrid, MediaThumbnail } from "./media-grid";

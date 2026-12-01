@@ -18,6 +18,25 @@ export interface HelpTopic {
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
+    id: "banners-promocionales",
+    category: "Web",
+    title: "Banners promocionales",
+    keywords: [
+      "banner",
+      "banners",
+      "promocion",
+      "promociones",
+      "aviso",
+      "fechas",
+      "programar",
+      "prioridad",
+      "vencido",
+      "web",
+    ],
+    file: "banners-promocionales.md",
+    screens: ["/admin/web/banners"],
+  },
+  {
     id: "volver-a-una-version-anterior",
     category: "Web",
     title: "Volver a una versión anterior",

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_TIME_ZONE, DateError, businessDate, localTime, toZonedParts } from "./dates";
+import {
+  DEFAULT_TIME_ZONE,
+  DateError,
+  businessDate,
+  fromLocalInput,
+  localTime,
+  toLocalInput,
+  toZonedParts,
+} from "./dates";
 
 const BUENOS_AIRES = DEFAULT_TIME_ZONE;
 
@@ -39,5 +47,39 @@ describe("dates", () => {
   it("rechaza zonas horarias y fechas inválidas", () => {
     expect(() => businessDate(new Date(), "No/Existe")).toThrow(DateError);
     expect(() => businessDate(new Date("fecha rota"), BUENOS_AIRES)).toThrow(DateError);
+  });
+});
+
+describe("fecha y hora local del negocio", () => {
+  it("pasa la hora local de Buenos Aires (UTC-3, sin horario de verano) a UTC y vuelve", () => {
+    const utc = fromLocalInput("2026-12-24T09:30", "America/Argentina/Buenos_Aires");
+    expect(utc.toISOString()).toBe("2026-12-24T12:30:00.000Z");
+    expect(toLocalInput(utc, "America/Argentina/Buenos_Aires")).toBe("2026-12-24T09:30");
+  });
+
+  it("respeta el cambio de hora de otras zonas", () => {
+    // Madrid: verano UTC+2, invierno UTC+1.
+    expect(fromLocalInput("2026-07-01T12:00", "Europe/Madrid").toISOString()).toBe(
+      "2026-07-01T10:00:00.000Z",
+    );
+    expect(fromLocalInput("2026-01-01T12:00", "Europe/Madrid").toISOString()).toBe(
+      "2026-01-01T11:00:00.000Z",
+    );
+    expect(toLocalInput(fromLocalInput("2026-03-29T04:00", "Europe/Madrid"), "Europe/Madrid")).toBe(
+      "2026-03-29T04:00",
+    );
+  });
+
+  it("rechaza lo que no es una fecha y hora válida", () => {
+    for (const bad of [
+      "",
+      "2026-12-24",
+      "2026-12-24 09:30",
+      "2026-13-01T10:00",
+      "2026-02-30T10:00",
+      "2026-12-24T25:00",
+      "2026-12-24T10:61",
+    ])
+      expect(() => fromLocalInput(bad, "America/Argentina/Buenos_Aires"), bad).toThrow();
   });
 });
