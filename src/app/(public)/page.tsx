@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { icons } from "@/ui";
 import { getPublicSite } from "@/modules/web/public-site";
 import { PillLink, SectionBand } from "@/ui";
@@ -5,6 +6,8 @@ import { PillLink, SectionBand } from "@/ui";
 // Inicio de la web pública. Hasta que el gestor de contenidos arme la portada editable, muestra
 // el nombre del negocio, cómo llegar y los horarios, todo desde la configuración.
 export default async function Home() {
+  // Se arma en cada pedido con la configuración del negocio, nunca al construir.
+  await connection();
   const site = await getPublicSite();
   const { footer } = site;
   return (

@@ -59,6 +59,15 @@ export const PERMISSIONS = {
     allowsPin: false,
     defaultRoles: ["admin"],
   }),
+  "faq.manage": permission({
+    group: "Web",
+    name: "Preguntas frecuentes de la web",
+    description: "Agregar, editar, ordenar y ocultar las preguntas frecuentes de la web.",
+    module: "cms",
+    hasValue: false,
+    allowsPin: false,
+    defaultRoles: ["admin"],
+  }),
 } as const satisfies Record<string, PermissionDefinition>;
 
 export type PermissionKey = keyof typeof PERMISSIONS;

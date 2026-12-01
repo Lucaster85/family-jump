@@ -12,3 +12,4 @@ export * from "./locations";
 export * from "./staff";
 export * from "./staff-auth";
 export * from "./health";
+export * from "./web";

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { buildMenu } from "@/core/auth/menu";
+import { enabledModules } from "@/core/modules";
 import { getActionRuntime } from "@/modules/_shared/runtime";
 import { getCurrentStaff } from "@/modules/staff-auth/server";
 import { Card, CardText, CardTitle, EmptyState, PageHeader } from "@/ui";
@@ -20,6 +21,7 @@ export default async function AdminHomePage() {
     isSuperadmin: current.session.isSuperadmin,
     permissions,
     method: current.session.method,
+    modules: await enabledModules(),
   }).filter((entry) => entry.href !== "/admin/ayuda");
   return (
     <>

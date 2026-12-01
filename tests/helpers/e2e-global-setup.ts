@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import { ensureSuperadmin } from "../../src/core/auth";
 import { locations } from "../../src/core/db/schema";
 import { newId } from "../../src/core/ids";
+import { setSetting } from "../../src/core/settings";
 import { applyPermissionDefaults } from "../../src/core/staff";
 import setup from "./global-setup";
 import { parseTestDatabaseUrl } from "./test-database";
@@ -31,6 +32,8 @@ export default async function e2eSetup() {
       SUPERADMIN_EMAIL: E2E_SUPERADMIN.email,
       SUPERADMIN_PASSWORD: E2E_SUPERADMIN.password,
     });
+    // El módulo de la web prendido: sin él no existen las preguntas frecuentes ni su pantalla.
+    await setSetting("platform.modules", ["cms"], "e2e", db);
     await (db as ReturnType<typeof drizzle>)
       .insert(locations)
       .values({ id: newId(), name: E2E_LOCATION_NAME });

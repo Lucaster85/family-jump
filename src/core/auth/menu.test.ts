@@ -53,6 +53,15 @@ describe("menú del sistema interno", () => {
     ).not.toContain("Plataforma");
   });
 
+  it("las entradas de un módulo solo aparecen con el módulo prendido", () => {
+    const all = new Set(Object.keys(PERMISSIONS));
+    const base = { isSuperadmin: false, permissions: all, method: "password" as const };
+    expect(labels(buildMenu({ ...base, modules: ["cms"] }))).toContain("Preguntas frecuentes");
+    expect(labels(buildMenu({ ...base, modules: [] }))).not.toContain("Preguntas frecuentes");
+    // Sin pasar los módulos no se filtra (compatibilidad con quien no los conoce).
+    expect(labels(buildMenu(base))).toContain("Preguntas frecuentes");
+  });
+
   it("cada ítem con permiso apunta a un permiso que existe y las direcciones no se repiten", () => {
     const hrefs = ADMIN_MENU.map((entry) => entry.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);

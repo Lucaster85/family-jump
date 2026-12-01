@@ -101,7 +101,7 @@ describe("datos iniciales", () => {
     });
   });
 
-  it("los permisos por defecto se asignan una sola vez: el admin recibe los cuatro y el encargado, solo dispositivos (D7)", async () => {
+  it("los permisos por defecto se asignan una sola vez: el admin recibe todos y el encargado, solo dispositivos (D7)", async () => {
     const byRole = async (key: string) =>
       (
         await db
@@ -114,6 +114,7 @@ describe("datos iniciales", () => {
     expect(await byRole("admin")).toEqual([
       "audit.view",
       "devices.manage",
+      "faq.manage",
       "settings.manage",
       "staff.manage",
     ]);
@@ -216,7 +217,7 @@ describe("permiso efectivo", () => {
 
   it("una persona inactiva no tiene ningún permiso, y se calcula en cada pedido (sin caché)", async () => {
     const id = await makeStaff("admin");
-    expect((await getEffectivePermissions(db, id)).size).toBe(4);
+    expect((await getEffectivePermissions(db, id)).size).toBe(Object.keys(PERMISSIONS).length);
     await db.update(staffMembers).set({ isActive: false }).where(eq(staffMembers.id, id));
     expect((await getEffectivePermissions(db, id)).size).toBe(0);
     await db.update(staffMembers).set({ isActive: true }).where(eq(staffMembers.id, id));

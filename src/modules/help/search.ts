@@ -1,9 +1,7 @@
 import type { HelpTopic } from "@/content/help";
+import { normalizeText } from "@/core/text";
 
-/** Quita acentos y mayúsculas: "Día" y "dia" son lo mismo. */
-export function normalizeText(value: string): string {
-  return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
-}
+export { normalizeText };
 
 /**
  * Buscador de la ayuda: por título y palabras clave, ignorando mayúsculas y acentos. Cada palabra que

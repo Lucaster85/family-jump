@@ -3,16 +3,20 @@ import { cache } from "react";
 import { getDb } from "@/core/db/client";
 import { businessHours, locations } from "@/core/db/schema";
 import { summarizeWeek } from "@/core/hours";
+import { enabledModules } from "@/core/modules";
 import { getSetting } from "@/core/settings";
 import { directionsLink, safeLink, socialLink, whatsappLink } from "@/core/web";
 import { publicMediaUrl } from "@/modules/_shared/brand";
 import type { PublicFrameData } from "@/ui";
 
-/** Entradas del menú de cabecera. Fijas por ahora; el gestor de contenidos las vuelve editables. */
-const MENU = [
-  { label: "Inicio", href: "/" },
-  { label: "Contacto", href: "/#contacto" },
-];
+/** Menú de cabecera. Fijo por ahora; el gestor de contenidos lo vuelve editable. */
+function menuFor(cms: boolean) {
+  return [
+    { label: "Inicio", href: "/" },
+    ...(cms ? [{ label: "Preguntas frecuentes", href: "/preguntas-frecuentes" }] : []),
+    { label: "Contacto", href: "/#contacto" },
+  ];
+}
 
 /**
  * Todo lo que necesita el marco de la web pública, armado desde la configuración del negocio y
@@ -23,7 +27,7 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
   const fallback: PublicFrameData = {
     brandName: "Family Jump",
     logoUrl: null,
-    menu: MENU,
+    menu: menuFor(false),
     bookingUrl: null,
     whatsappUrl: null,
     footer: {
@@ -40,13 +44,15 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
   };
 
   try {
-    const [identity, brand, contact, social, web] = await Promise.all([
+    const [identity, brand, contact, social, web, modules] = await Promise.all([
       getSetting("business.identity"),
       getSetting("business.brand"),
       getSetting("business.contact"),
       getSetting("business.social"),
       getSetting("business.web"),
+      enabledModules(),
     ]);
+    const cms = modules.includes("cms");
 
     // Se muestra la primera sede activa (por nombre). Con varias sedes, el diseño se define con el cliente.
     const db = getDb();
@@ -79,7 +85,7 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
     return {
       brandName: identity.name,
       logoUrl: publicMediaUrl(brand.logoKey),
-      menu: MENU,
+      menu: menuFor(cms),
       bookingUrl,
       whatsappUrl: web.whatsappFloating ? whatsapp : null,
       footer: {
@@ -93,6 +99,7 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
         social: socials,
         buttons: [
           ...(bookingUrl ? [{ label: "Reservar", href: bookingUrl }] : []),
+          ...(cms ? [{ label: "Preguntas frecuentes", href: "/preguntas-frecuentes" }] : []),
           ...(whatsapp ? [{ label: "Escribinos por WhatsApp", href: whatsapp }] : []),
         ],
       },

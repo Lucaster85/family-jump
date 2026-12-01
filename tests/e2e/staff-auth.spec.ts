@@ -190,6 +190,72 @@ test("se enrola un puesto y una persona opera con su PIN; en el puesto no existe
   await station.close();
 });
 
+test("el local agrega, oculta y ordena preguntas frecuentes y se ven en la web", async ({
+  browser,
+}, testInfo) => {
+  const question = `¿Puedo llevar torta ${unique()}?`;
+  await admin.goto("/admin/web/preguntas-frecuentes");
+  await ready(admin);
+
+  // La del sistema ya está, marcada como tal.
+  await expect(admin.getByText("¿Cómo entro con Google?").first()).toBeVisible();
+  await expect(admin.getByText("Del sistema").first()).toBeVisible();
+
+  // Agrega una sección y una pregunta propia.
+  await admin.getByRole("button", { name: "Agregar sección" }).click();
+  const sectionName = `Cumpleaños ${unique()}`;
+  await fillFields(admin, { "Nombre de la sección": sectionName });
+  await admin.getByRole("button", { name: "Guardar" }).click();
+  await expect(admin.getByRole("heading", { name: sectionName })).toBeVisible();
+
+  // La sección nueva queda al final, así que su botón es el último.
+  await admin.getByRole("button", { name: "Agregar pregunta" }).last().click();
+  await admin.getByLabel("Pregunta", { exact: true }).fill(question);
+  await admin.getByLabel("Respuesta", { exact: true }).fill("Sí, **podés** llevarla.");
+  await admin.getByRole("button", { name: "Vista previa" }).click();
+  await expect(admin.getByLabel("Vista previa del texto").getByText("podés")).toBeVisible();
+  await admin.getByRole("button", { name: "Guardar" }).click();
+  await expect(admin.getByText(question)).toBeVisible();
+
+  // Un link peligroso no se acepta.
+  await admin.getByRole("button", { name: "Agregar pregunta" }).last().click();
+  await admin.getByLabel("Pregunta", { exact: true }).fill("Mala");
+  await admin.getByLabel("Respuesta", { exact: true }).fill("[clic](javascript:alert(1))");
+  await admin.getByRole("button", { name: "Guardar" }).click();
+  await expect(admin.getByText(/link que no es válido/)).toBeVisible();
+  await admin.keyboard.press("Escape");
+
+  // Sin sesión, en otro navegador: se ve la pregunta del local y la del sistema.
+  const visitor = await browser.newContext(testInfo.project.use);
+  const page = await visitor.newPage();
+  await page.goto("/preguntas-frecuentes");
+  await ready(page);
+  await expect(page.getByRole("heading", { level: 1, name: "Preguntas frecuentes" })).toBeVisible();
+  await expect(page.getByText(question)).toBeVisible();
+  await expect(page.getByText("¿Cómo entro con Google?")).toBeVisible();
+  await page.getByRole("searchbox").fill("TORTA");
+  await expect(page.getByText(question)).toBeVisible();
+  await expect(page.getByText("¿Cómo entro con Google?")).toHaveCount(0);
+
+  // Oculta la del sistema: desaparece de la web.
+  await admin.goto("/admin/web/preguntas-frecuentes");
+  await ready(admin);
+  const entry = admin.locator("li").filter({ hasText: "¿Cómo entro con Google?" });
+  await entry.getByRole("switch").click();
+  await expect(entry.getByText("Oculta")).toBeVisible();
+  await page.goto("/preguntas-frecuentes");
+  await ready(page);
+  await expect(page.getByText("¿Cómo entro con Google?")).toHaveCount(0);
+
+  // Se deja todo como estaba, para que el mismo recorrido valga en celular y en escritorio.
+  await admin.goto("/admin/web/preguntas-frecuentes");
+  await ready(admin);
+  const again = admin.locator("li").filter({ hasText: "¿Cómo entro con Google?" });
+  await again.getByRole("switch").click();
+  await expect(again.getByText("Oculta")).toHaveCount(0);
+  await visitor.close();
+});
+
 // Recorrido de todas las pantallas del sistema interno: ninguna tiene que desbordar de costado ni estar
 // rota, en celular (360 px) y en escritorio. Es el "recorrido en celular" del cierre de la etapa.
 const SCREENS = [
@@ -204,11 +270,13 @@ const SCREENS = [
   "/admin/configuracion/feriados-y-dias-especiales",
   "/admin/configuracion/negocio",
   "/admin/configuracion/seguridad",
+  "/admin/web/preguntas-frecuentes",
   "/admin/plataforma",
   "/admin/perfil",
   "/admin/ayuda",
   "/admin/ayuda/entrar-al-sistema",
   "/admin/permisos/staff.manage",
+  "/preguntas-frecuentes",
 ];
 
 test("todas las pantallas del sistema se ven bien, sin desborde horizontal", async () => {
