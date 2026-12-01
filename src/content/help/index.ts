@@ -18,6 +18,24 @@ export interface HelpTopic {
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
+    id: "volver-a-una-version-anterior",
+    category: "Web",
+    title: "Volver a una versión anterior",
+    keywords: [
+      "historial",
+      "versiones",
+      "restaurar",
+      "volver",
+      "deshacer",
+      "anterior",
+      "nota",
+      "publicar",
+      "pagina",
+    ],
+    file: "volver-a-una-version-anterior.md",
+    screens: [],
+  },
+  {
     id: "consultas-de-la-web",
     category: "Web",
     title: "Consultas de la web",

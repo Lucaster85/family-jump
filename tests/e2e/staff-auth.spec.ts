@@ -449,6 +449,92 @@ test("se arma una página con tarjetas, preguntas y reserva: la reserva sin dire
   await visitor.close();
 });
 
+test("el historial guarda cada publicación y se puede volver a una versión anterior", async ({
+  browser,
+}, testInfo) => {
+  const slug = `historial-${unique()}`;
+  await admin.goto("/admin/web/paginas");
+  await ready(admin);
+  await admin.getByRole("button", { name: "Nueva página" }).click();
+  await admin.getByRole("dialog").getByLabel("Título").fill(`Historial ${slug}`);
+  await admin.getByRole("dialog").getByLabel("Dirección").fill(slug);
+  await admin.getByRole("dialog").getByRole("button", { name: "Crear" }).click();
+  await expect(admin).toHaveURL(/\/admin\/web\/paginas\/[0-9A-Z]{26}/);
+  await ready(admin);
+  await expect(admin.getByText("Todavía no publicaste esta página.")).toBeVisible();
+
+  async function writeText(body: string, first: boolean) {
+    if (first) {
+      await admin.getByRole("button", { name: "Agregar bloque" }).click();
+      await admin.getByRole("button", { name: /^Texto/ }).click();
+    } else {
+      await admin.getByRole("button", { name: "Editar el bloque 1" }).click();
+    }
+    await admin.getByRole("dialog").getByLabel("Texto", { exact: true }).fill(body);
+    await admin.getByRole("dialog").getByRole("button", { name: "Listo" }).click();
+  }
+  async function publish(note?: string) {
+    await admin.getByRole("button", { name: "Publicar", exact: true }).click();
+    const dialog = admin.getByRole("dialog");
+    if (note) await dialog.getByLabel("Nota para el historial (opcional)").fill(note);
+    await dialog.getByRole("button", { name: "Publicar" }).click();
+    await expect(admin.getByText("Publicada").first()).toBeVisible();
+  }
+
+  await writeText("Versión uno del texto", true);
+  await publish("Primera versión");
+  await writeText("Versión dos del texto", false);
+  await publish();
+
+  // El historial tiene las dos publicaciones, con su nota y cuál está en la web.
+  const history = admin
+    .getByRole("heading", { name: "Historial de versiones" })
+    .locator("xpath=../..");
+  await expect(history.getByText("En la web", { exact: true })).toHaveCount(1);
+  await expect(history.getByText("Primera versión")).toBeVisible();
+  await expect(history.getByRole("button", { name: /^Volver a la versión del/ })).toHaveCount(2);
+
+  // "Ver esta versión" abre su vista previa, con el texto de esa versión.
+  const oldest = history.getByRole("listitem").filter({ hasText: "Primera versión" });
+  await oldest.getByRole("link", { name: "Ver esta versión" }).click();
+  await expect(admin.getByText("Vista previa de una versión anterior")).toBeVisible();
+  await expect(admin.getByText("Versión uno del texto")).toBeVisible();
+  await admin.getByRole("link", { name: "Volver al editor" }).click();
+  await ready(admin);
+
+  // Volver a la primera: el borrador pasa a ser esa versión y la web NO cambia hasta publicar.
+  await history
+    .getByRole("listitem")
+    .filter({ hasText: "Primera versión" })
+    .getByRole("button", { name: /^Volver a la versión del/ })
+    .click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Volver a esta versión" }).click();
+  await expect(admin.getByText("Con cambios sin publicar").first()).toBeVisible();
+  await admin.getByRole("button", { name: "Editar el bloque 1" }).click();
+  await expect(admin.getByRole("dialog").getByLabel("Texto", { exact: true })).toHaveValue(
+    "Versión uno del texto",
+  );
+  await admin.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
+
+  const visitor = await browser.newContext(testInfo.project.use);
+  const page = await visitor.newPage();
+  await page.goto(`/${slug}`);
+  await ready(page);
+  await expect(page.getByText("Versión dos del texto")).toBeVisible();
+
+  // Se publica la restaurada: la web vuelve al texto de la primera y el historial suma una versión.
+  await publish();
+  await page.reload();
+  await ready(page);
+  await expect(page.getByText("Versión uno del texto")).toBeVisible();
+  await expect(history.getByRole("button", { name: /^Volver a la versión del/ })).toHaveCount(3);
+
+  // Limpieza: se saca de la web.
+  await admin.getByRole("button", { name: "Sacar de la web" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Sacar" }).click();
+  await visitor.close();
+});
+
 // Recorrido de todas las pantallas del sistema interno: ninguna tiene que desbordar de costado ni estar
 // rota, en celular (360 px) y en escritorio. Es el "recorrido en celular" del cierre de la etapa.
 const SCREENS = [

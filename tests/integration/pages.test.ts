@@ -12,6 +12,7 @@ import { createBlock, type Block } from "../../src/core/web";
 import {
   getEditorState,
   listPages,
+  listVersions,
   loadPreview,
   loadPublishedHome,
   loadPublishedPage,
@@ -26,6 +27,7 @@ import {
   createPageAction,
   deletePageAction,
   publishPageAction,
+  restoreVersionAction,
   saveDraftAction,
   unpublishPageAction,
   updatePageAction,
@@ -521,5 +523,184 @@ describe("bloques de contenido en una página", () => {
         blocks: [block("faq", { heading: "", sectionRef: "<script>" })],
       }),
     ).toMatchObject({ ok: false });
+  });
+});
+
+describe("historial de versiones", () => {
+  const photo = async () =>
+    new File(
+      [
+        await sharp({ create: { width: 800, height: 400, channels: 3, background: "#639" } })
+          .jpeg()
+          .toBuffer(),
+      ],
+      "f.jpg",
+      {
+        type: "image/jpeg",
+      },
+    );
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+  /** Publica tres versiones y deja la página con un borrador distinto. */
+  async function threeVersions() {
+    const id = await newPage("Historia", "historia");
+    await publishPageAction({ id, blocks: [text("Versión uno")], note: "Primera" });
+    await wait();
+    await publishPageAction({ id, blocks: [text("Versión dos")] });
+    await wait();
+    await publishPageAction({ id, blocks: [text("Versión tres")], note: "Precios de verano" });
+    const versions = await listVersions(db, id);
+    return { id, versions };
+  }
+
+  it("lista solo las versiones publicadas, la más nueva primero, con autor, nota y cuál está en la web", async () => {
+    await as("admin");
+    const { id, versions } = await threeVersions();
+    await saveDraftAction({ id, blocks: [text("Borrador sin publicar")] });
+    const list = await listVersions(db, id);
+    expect(list).toHaveLength(3); // el borrador no está en el historial
+    expect(list.map((v) => v.note)).toEqual(["Precios de verano", null, "Primera"]);
+    expect(list.map((v) => v.current)).toEqual([true, false, false]);
+    expect(list[0].author).toBe("admin Prueba");
+    expect(list[0].blockCount).toBe(1);
+    expect(versions).toHaveLength(3);
+    expect(await listVersions(db, newId())).toEqual([]);
+  });
+
+  it("volver a una versión la copia al borrador, sin tocar lo publicado ni la versión elegida", async () => {
+    await as("admin");
+    const { id, versions } = await threeVersions();
+    const first = versions[2];
+    const result = await restoreVersionAction({ id, versionId: first.id });
+    expect(result).toMatchObject({ ok: true });
+    if (!result.ok) return;
+    expect(result.data.blocks.map((b) => b.data.body)).toEqual(["Versión uno"]);
+
+    // La web sigue mostrando la tercera; el borrador es la primera.
+    expect((await loadPublishedPage(db, "historia"))!.blocks[0].data.body).toBe("Versión tres");
+    const state = await getEditorState(db, id);
+    expect(state!.state).toBe("changed");
+    expect(state!.blocks[0].data.body).toBe("Versión uno");
+    // El historial no cambia: nada se edita ni se borra.
+    const after = await listVersions(db, id);
+    expect(after.map((v) => v.id)).toEqual(versions.map((v) => v.id));
+    const [row] = await db.select().from(pageVersions).where(eq(pageVersions.id, first.id));
+    expect((row.blocks[0].data as { body: string }).body).toBe("Versión uno");
+  });
+
+  it("restaurar reemplaza el borrador que había, y al publicar queda una versión nueva con la nota de la restauración", async () => {
+    await as("admin");
+    const { id, versions } = await threeVersions();
+    await saveDraftAction({ id, blocks: [text("Borrador a descartar")] });
+    await restoreVersionAction({ id, versionId: versions[2].id });
+    expect((await getEditorState(db, id))!.blocks[0].data.body).toBe("Versión uno");
+
+    // Publicar sin nota conserva la de la restauración.
+    await wait();
+    expect(await publishPageAction({ id, blocks: [text("Versión uno")] })).toMatchObject({
+      ok: true,
+    });
+    const list = await listVersions(db, id);
+    expect(list).toHaveLength(4);
+    expect(list[0].note).toMatch(/^Restaurada de la versión del /);
+    expect(list[0].current).toBe(true);
+    expect((await loadPublishedPage(db, "historia"))!.blocks[0].data.body).toBe("Versión uno");
+  });
+
+  it("guardar el borrador conserva la nota; una nota nueva al publicar la reemplaza", async () => {
+    await as("admin");
+    const { id, versions } = await threeVersions();
+    await restoreVersionAction({ id, versionId: versions[2].id });
+    await saveDraftAction({ id, blocks: [text("Versión uno editada")] });
+    await wait();
+    await publishPageAction({ id, blocks: [text("Versión uno editada")], note: "Con mi nota" });
+    expect((await listVersions(db, id))[0].note).toBe("Con mi nota");
+  });
+
+  it("no se puede restaurar una versión de otra página, un borrador ni algo que no existe", async () => {
+    await as("admin");
+    const { id } = await threeVersions();
+    const other = await newPage("Otra", "otra");
+    await publishPageAction({ id: other, blocks: [text("De otra")] });
+    const [foreign] = await listVersions(db, other);
+    expect(await restoreVersionAction({ id, versionId: foreign.id })).toMatchObject({
+      ok: false,
+      code: "version_not_found",
+    });
+
+    await saveDraftAction({ id, blocks: [text("Borrador")] });
+    const draftId = (await getEditorState(db, id))!.page.draftVersionId!;
+    expect(await restoreVersionAction({ id, versionId: draftId })).toMatchObject({
+      ok: false,
+      code: "version_not_found",
+    });
+    expect(await restoreVersionAction({ id, versionId: newId() })).toMatchObject({ ok: false });
+    expect(await restoreVersionAction({ id: newId(), versionId: foreign.id })).toMatchObject({
+      ok: false,
+      code: "not_found",
+    });
+    // El borrador sigue como estaba.
+    expect((await getEditorState(db, id))!.blocks[0].data.body).toBe("Borrador");
+  });
+
+  it("al restaurar se sacan las fotos que ya no existen y los bloques de un tipo que ya no se abre", async () => {
+    await as("admin");
+    const uploaded = await uploadMediaAction({ file: await photo() });
+    if (!uploaded.ok) throw new Error(uploaded.message);
+    const mediaId = uploaded.data.id;
+    const id = await newPage("Fotos", "fotos");
+    const withImage = {
+      ...createBlock("image"),
+      data: { mediaId, caption: "Foto", linkTarget: "" },
+    };
+    await publishPageAction({ id, blocks: [withImage, text("Texto")] });
+    await publishPageAction({ id, blocks: [text("Solo texto")] });
+    // La foto se borra (ya no está en uso) y una versión vieja queda con un bloque de un tipo desconocido.
+    expect(await deleteMediaAction({ id: mediaId })).toMatchObject({ ok: true });
+    const versions = await listVersions(db, id);
+    const [row] = await db.select().from(pageVersions).where(eq(pageVersions.id, versions[1].id));
+    await db
+      .update(pageVersions)
+      .set({
+        blocks: [
+          ...row.blocks,
+          { id: newId(), type: "inventado", schemaVersion: 1, visible: true, data: {} },
+        ],
+      })
+      .where(eq(pageVersions.id, row.id));
+
+    const result = await restoreVersionAction({ id, versionId: versions[1].id });
+    expect(result).toMatchObject({ ok: true });
+    if (!result.ok) return;
+    expect(result.data.removedMedia).toBe(1);
+    expect(result.data.skippedBlocks).toBe(1);
+    expect(result.data.blocks.map((b) => b.type)).toEqual(["image", "text"]);
+    expect(result.data.blocks[0].data.mediaId).toBeNull();
+    // Con la foto sacada, el borrador restaurado se puede guardar.
+    expect(await saveDraftAction({ id, blocks: result.data.blocks })).toMatchObject({ ok: true });
+  });
+
+  it("la vista previa de una versión muestra esa versión, y solo si es de la página", async () => {
+    await as("admin");
+    const { id, versions } = await threeVersions();
+    const first = await loadPreview(db, id, versions[2].id);
+    expect(first!.blocks[0].data.body).toBe("Versión uno");
+    expect((await loadPreview(db, id))!.blocks[0].data.body).toBe("Versión tres");
+    const other = await newPage("Otra", "otra");
+    expect(await loadPreview(db, other, versions[2].id)).toBeNull();
+  });
+
+  it("sin el permiso o sin sesión no se puede restaurar", async () => {
+    await as("admin");
+    const { id, versions } = await threeVersions();
+    await as("manager");
+    expect(await restoreVersionAction({ id, versionId: versions[2].id })).toMatchObject({
+      ok: false,
+    });
+    session = null;
+    expect(await restoreVersionAction({ id, versionId: versions[2].id })).toMatchObject({
+      ok: false,
+    });
+    expect((await getEditorState(db, id))!.state).toBe("published");
   });
 });

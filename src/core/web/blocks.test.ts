@@ -4,6 +4,7 @@ import {
   MAX_BLOCKS_PER_PAGE,
   blocksMediaIds,
   createBlock,
+  dropMissingMedia,
   duplicateBlock,
   migrateBlock,
   parseBlocks,
@@ -355,5 +356,55 @@ describe("bloques de contenido: tarjetas, atracciones, galería, eventos, pregun
         block("faq", { heading: "", sectionRef: "system:account" }),
       ]).sort(),
     ).toEqual([a, b, c].sort());
+  });
+});
+
+describe("dropMissingMedia", () => {
+  const keep = newId();
+  const gone = newId();
+  const withData = (type: keyof typeof BLOCK_TYPES, data: Record<string, unknown>): Block => ({
+    ...createBlock(type),
+    data,
+  });
+
+  it("deja en null los medios sueltos que ya no existen y conserva los que sí", () => {
+    const { blocks, removed } = dropMissingMedia(
+      [
+        withData("image", { mediaId: gone, caption: "a", linkTarget: "" }),
+        withData("image", { mediaId: keep, caption: "b", linkTarget: "" }),
+      ],
+      new Set([keep]),
+    );
+    expect(blocks[0].data.mediaId).toBeNull();
+    expect(blocks[1].data.mediaId).toBe(keep);
+    expect(removed).toBe(1);
+  });
+
+  it("quita de las galerías y de los elementos de las listas lo que ya no existe", () => {
+    const { blocks, removed } = dropMissingMedia(
+      [
+        withData("gallery", { heading: "", mediaIds: [keep, gone, gone] }),
+        withData("cards", {
+          heading: "",
+          items: [
+            { mediaId: gone, title: "x", text: "", linkTarget: "" },
+            { mediaId: keep, title: "y", text: "", linkTarget: "" },
+          ],
+        }),
+      ],
+      new Set([keep]),
+    );
+    expect(blocks[0].data.mediaIds).toEqual([keep]);
+    const items = blocks[1].data.items as { mediaId: string | null }[];
+    expect(items.map((item) => item.mediaId)).toEqual([null, keep]);
+    expect(removed).toBe(3);
+  });
+
+  it("no modifica los bloques originales ni toca lo que no son medios", () => {
+    const original = withData("text", { heading: "Hola", body: "Texto" });
+    const { blocks, removed } = dropMissingMedia([original], new Set());
+    expect(removed).toBe(0);
+    expect(blocks[0].data).toEqual({ heading: "Hola", body: "Texto" });
+    expect(blocks[0]).not.toBe(original);
   });
 });

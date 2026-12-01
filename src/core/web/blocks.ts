@@ -475,3 +475,42 @@ export function blocksMediaIds(blocks: readonly Pick<Block, "type" | "data">[]):
       for (const id of BLOCK_TYPES[block.type].mediaIds(block.data)) ids.add(id);
   return [...ids];
 }
+
+/**
+ * Saca de los bloques las referencias a medios que ya no existen en la biblioteca: un `mediaId` suelto
+ * pasa a `null` y de una lista de `mediaIds` se quita. Sirve al restaurar una versión vieja. Devuelve los
+ * bloques limpios y cuántas referencias se sacaron.
+ */
+export function dropMissingMedia<T extends { data: Record<string, unknown> }>(
+  blocks: readonly T[],
+  existing: ReadonlySet<string>,
+): { blocks: T[]; removed: number } {
+  let removed = 0;
+  const clean = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(clean);
+    if (value && typeof value === "object") {
+      const entry: Record<string, unknown> = {};
+      for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
+        if (key === "mediaId" && typeof inner === "string" && !existing.has(inner)) {
+          removed++;
+          entry[key] = null;
+        } else if (key === "mediaIds" && Array.isArray(inner)) {
+          const kept = inner.filter((id) => typeof id !== "string" || existing.has(id));
+          removed += inner.length - kept.length;
+          entry[key] = kept;
+        } else {
+          entry[key] = clean(inner);
+        }
+      }
+      return entry;
+    }
+    return value;
+  };
+  return {
+    blocks: blocks.map((block) => ({
+      ...block,
+      data: clean(block.data) as Record<string, unknown>,
+    })),
+    removed,
+  };
+}

@@ -16,6 +16,8 @@ export interface ConfirmDialogProps {
   pending?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Contenido extra entre el mensaje y los botones (por ejemplo, un campo de nota). */
+  children?: React.ReactNode;
 }
 
 /** Confirmación de una acción. La usa todo lo que borra, anula o no se puede deshacer. */
@@ -29,6 +31,7 @@ export function ConfirmDialog({
   pending,
   onConfirm,
   onCancel,
+  children,
 }: ConfirmDialogProps) {
   return (
     <Dialog
@@ -52,6 +55,8 @@ export function ConfirmDialog({
           </Button>
         </>
       }
-    />
+    >
+      {children}
+    </Dialog>
   );
 }

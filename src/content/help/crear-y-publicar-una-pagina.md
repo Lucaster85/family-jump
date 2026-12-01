@@ -37,6 +37,7 @@ En la lista de bloques podés **subir**, **bajar**, **editar**, **duplicar** o *
 - **Guardar borrador:** guarda lo que armaste. Se puede guardar a medio hacer, y **no cambia la web**.
 - **Vista previa:** te muestra la página como se va a ver, con el mismo diseño de la web. Solo la ves vos, con tu sesión. Para ver cómo queda en el celular, abrila desde el celular.
 - **Publicar:** la página pasa a verse en la web. Para publicar, cada bloque tiene que estar completo (por ejemplo, la imagen elegida o el texto escrito); si falta algo, el sistema te dice en qué bloque.
+- **Historial de versiones:** cada publicación queda guardada y se puede volver a ella. Ver el tema «Volver a una versión anterior».
 - **Sacar de la web:** la página deja de verse, pero no se pierde: podés volver a publicarla.
 
 Una página **publicada con cambios sin guardar o sin publicar** se marca así en la lista: lo que ve la gente sigue siendo la última versión publicada.

@@ -15,7 +15,13 @@ import {
   type Block,
   type BlockProblem,
 } from "@/core/web";
-import { getPage, publishBlocks, saveDraft, unpublishPage } from "@/core/web/page-store";
+import {
+  getPage,
+  publishBlocks,
+  restoreVersion,
+  saveDraft,
+  unpublishPage,
+} from "@/core/web/page-store";
 import { defineAction } from "@/modules/_shared/action";
 import { ActionError } from "@/modules/_shared/errors";
 
@@ -163,5 +169,26 @@ export const deletePageAction = defineAction({
     if (!(await getPage(db, id))) throw notFound();
     await db.delete(pageVersions).where(eq(pageVersions.pageId, id));
     await db.delete(pages).where(eq(pages.id, id));
+  },
+});
+
+/**
+ * Vuelve a una versión publicada: la copia al borrador (reemplaza el borrador actual) para poder
+ * revisarla y publicarla de nuevo. No toca la versión elegida ni lo que se ve en la web.
+ */
+export const restoreVersionAction = defineAction({
+  name: "pages.restoreVersion",
+  access,
+  input: z.object({ id, versionId: id }),
+  transactional: true,
+  handler: async ({ id, versionId }, { db }) => {
+    if (!(await getPage(db, id))) throw notFound();
+    const result = await restoreVersion(db, id, versionId);
+    if (!result)
+      throw new ActionError(
+        "version_not_found",
+        "Esa versión no existe o no es una versión publicada de esta página.",
+      );
+    return result;
   },
 });
