@@ -141,6 +141,7 @@ const context = (over: Partial<PageContext> = {}): PageContext => ({
     whatsappUrl: "https://wa.me/5491155550000",
     hours: [{ days: "Lun a Vie", hours: "10:00 a 20:00" }],
     social: [{ label: "Instagram", href: "https://www.instagram.com/saltoalto" }],
+    links: [],
     buttons: [],
   },
   faq: [],

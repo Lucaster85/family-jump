@@ -27,6 +27,7 @@ const base: PublicFrameData = {
     whatsappUrl: null,
     hours: [{ days: "Lun a Vie", hours: "10:00 a 20:00" }],
     social: [],
+    links: [],
     buttons: [],
   },
 };
@@ -96,6 +97,26 @@ describe("marco de la web pública", () => {
     });
     expect(screen.getByLabelText("Promoción")).toBeInTheDocument();
     expect(screen.getByText("Promo de verano")).toBeInTheDocument();
+  });
+
+  it("el menú del pie muestra los enlaces que cargó el local", () => {
+    show({
+      footer: {
+        ...base.footer,
+        links: [
+          { label: "Cumpleaños", href: "/cumples" },
+          { label: "Cómo llegar", href: "/como-llegar" },
+        ],
+      },
+    });
+    const nav = screen.getByRole("navigation", { name: "Enlaces del pie" });
+    expect(nav).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Cumpleaños" })).toHaveAttribute("href", "/cumples");
+  });
+
+  it("sin enlaces en el pie no hay menú del pie", () => {
+    show();
+    expect(screen.queryByRole("navigation", { name: "Enlaces del pie" })).toBeNull();
   });
 
   it("sin horarios cargados, el pie lo dice", () => {

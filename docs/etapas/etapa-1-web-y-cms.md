@@ -162,6 +162,16 @@ El orden prioriza lo que necesita la reserva web y deja el CMS completo al final
 - **Pruebas:** integración de permisos y de que el rol no puede dar permisos; unitaria del menú; e2e con un usuario Editor.
 - **Ayuda:** actualizar "Roles: qué puede hacer cada uno" con el nuevo rol; tema "Editar el menú".
 
+> **Anotaciones al ejecutar W8 (2026-11-30):**
+>
+> - El rol **«Editor de contenidos»** (`content_editor`, nivel 30) **ya existía** desde la migración de la etapa 0, como rol común (no de sistema). No se creó otro: recibe `web.manage`, `media.manage` y `faq.manage` por defecto (se sumó a `defaultRoles` de los tres permisos para las instalaciones nuevas) y la migración `0018` se los da en las instalaciones que ya existen, porque los permisos por defecto se asignan una sola vez. No ve personal, roles, dispositivos, auditoría ni configuración.
+> - Como **Consultas** usa `web.manage`, el editor también las ve (tienen datos de contacto de visitantes). Se avisa en la ayuda de roles.
+> - Tabla `navigation_items` (migración `0019`): cada entrada lleva a **una página** (`page_id`) **o a una dirección** (`url`). Hasta 8 por ubicación (**cabecera** y **pie**).
+> - **Sin entradas, la web usa su menú automático** (Inicio, Preguntas frecuentes si el módulo está prendido, Contacto). Con entradas, manda lo del local; «Empezar con el menú automático» las carga para editarlas y «Volver al menú automático» las borra.
+> - Una entrada a una página **sin publicar** no se muestra (y se marca en la pantalla); al publicar, aparece sola. Borrar una página borra sus entradas. Con el módulo de la web apagado, la web ignora el menú propio.
+> - El menú del pie se dibuja como una lista de enlaces dentro del cuarto bloque del pie.
+> - Pendiente para W9: la caché de contenido tiene que vaciarse al cambiar el menú.
+
 ### W9. SEO, sitemap y caché (1.7)
 
 - **Por página:** `seo_title`, `seo_description` e imagen para compartir (`generateMetadata`); si faltan, sale del título y de la configuración del negocio.

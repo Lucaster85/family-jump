@@ -66,7 +66,7 @@ export const PERMISSIONS = {
     module: "cms",
     hasValue: false,
     allowsPin: false,
-    defaultRoles: ["admin"],
+    defaultRoles: ["admin", "content_editor"],
   }),
   "media.manage": permission({
     group: "Web",
@@ -75,7 +75,7 @@ export const PERMISSIONS = {
     module: "cms",
     hasValue: false,
     allowsPin: false,
-    defaultRoles: ["admin"],
+    defaultRoles: ["admin", "content_editor"],
   }),
   "faq.manage": permission({
     group: "Web",
@@ -84,7 +84,7 @@ export const PERMISSIONS = {
     module: "cms",
     hasValue: false,
     allowsPin: false,
-    defaultRoles: ["admin"],
+    defaultRoles: ["admin", "content_editor"],
   }),
 } as const satisfies Record<string, PermissionDefinition>;
 

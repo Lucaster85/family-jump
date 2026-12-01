@@ -151,3 +151,24 @@ export const banners = mysqlTable(
   },
   (table) => [index("banners_placement_idx").on(table.placement, table.active)],
 );
+
+/**
+ * Menú editable de la web (1.8): las entradas de la cabecera y del pie. Cada entrada lleva a una
+ * página del gestor de contenidos (`page_id`) o a una dirección (`url`): una de las dos, nunca las dos.
+ * Si no hay entradas en una ubicación, la web usa su menú automático.
+ */
+export const navigationItems = mysqlTable(
+  "navigation_items",
+  {
+    id: primaryKeyColumn(),
+    /** `header` o `footer`. */
+    location: varchar("location", { length: 10 }).notNull(),
+    label: varchar("label", { length: 40 }).notNull(),
+    pageId: idColumn("page_id"),
+    url: varchar("url", { length: 300 }),
+    sortOrder: int("sort_order").notNull().default(0),
+    visible: boolean("visible").notNull().default(true),
+    ...auditColumns(),
+  },
+  (table) => [index("navigation_items_location_idx").on(table.location, table.sortOrder)],
+);

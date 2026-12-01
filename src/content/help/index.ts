@@ -18,6 +18,24 @@ export interface HelpTopic {
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
+    id: "editar-el-menu",
+    category: "Web",
+    title: "Editar el menú de la web",
+    keywords: [
+      "menu",
+      "cabecera",
+      "pie",
+      "enlaces",
+      "navegacion",
+      "entradas",
+      "ordenar",
+      "web",
+      "automatico",
+    ],
+    file: "editar-el-menu.md",
+    screens: ["/admin/web/menu"],
+  },
+  {
     id: "banners-promocionales",
     category: "Web",
     title: "Banners promocionales",
