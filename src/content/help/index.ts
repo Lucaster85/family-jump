@@ -18,6 +18,24 @@ export interface HelpTopic {
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
+    id: "consultas-de-la-web",
+    category: "Web",
+    title: "Consultas de la web",
+    keywords: [
+      "consultas",
+      "formulario",
+      "contacto",
+      "mensajes",
+      "bandeja",
+      "turnstile",
+      "robots",
+      "captcha",
+      "leida",
+    ],
+    file: "consultas-de-la-web.md",
+    screens: ["/admin/web/consultas"],
+  },
+  {
     id: "crear-y-publicar-una-pagina",
     category: "Web",
     title: "Crear y publicar una página",

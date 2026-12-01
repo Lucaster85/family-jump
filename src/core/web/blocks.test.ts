@@ -177,3 +177,183 @@ describe("blocksMediaIds", () => {
     expect(blocksMediaIds([text()])).toEqual([]);
   });
 });
+
+describe("bloques de contenido: tarjetas, atracciones, galería, eventos, preguntas, contacto, reserva y consulta", () => {
+  const card = (over: Record<string, unknown> = {}) => ({
+    mediaId: null,
+    title: "Cumples",
+    text: "",
+    linkTarget: "",
+    ...over,
+  });
+  const block = (type: keyof typeof BLOCK_TYPES, data: Record<string, unknown>): Block => ({
+    ...createBlock(type),
+    data,
+  });
+
+  it("todos los tipos se crean y se pueden guardar vacíos como borrador", () => {
+    const types = Object.keys(BLOCK_TYPES) as (keyof typeof BLOCK_TYPES)[];
+    expect(types).toEqual(
+      expect.arrayContaining([
+        "cards",
+        "attractions",
+        "gallery",
+        "events",
+        "faq",
+        "contact",
+        "booking",
+        "inquiry",
+      ]),
+    );
+    expect(
+      parseBlocks(
+        types.map((type) => createBlock(type)),
+        "draft",
+      ).ok,
+    ).toBe(true);
+  });
+
+  it("tarjetas: hasta 8, cada una con título, y links seguros", () => {
+    expect(
+      parseBlocks(
+        [block("cards", { heading: "", items: Array.from({ length: 9 }, () => card()) })],
+        "draft",
+      ).ok,
+    ).toBe(false);
+    expect(
+      parseBlocks(
+        [block("cards", { heading: "", items: [card({ title: "x".repeat(61) })] })],
+        "draft",
+      ).ok,
+    ).toBe(false);
+    expect(
+      parseBlocks(
+        [block("cards", { heading: "", items: [card({ text: "x".repeat(121) })] })],
+        "draft",
+      ).ok,
+    ).toBe(false);
+    expect(
+      parseBlocks(
+        [block("cards", { heading: "", items: [card({ linkTarget: "javascript:alert(1)" })] })],
+        "draft",
+      ).ok,
+    ).toBe(false);
+    expect(parseBlocks([block("cards", { heading: "", items: [] })], "publish").ok).toBe(false);
+    expect(
+      parseBlocks([block("cards", { heading: "", items: [card({ title: "" })] })], "publish").ok,
+    ).toBe(false);
+    expect(
+      parseBlocks(
+        [block("cards", { heading: "", items: [card({ linkTarget: "/cumples" })] })],
+        "publish",
+      ).ok,
+    ).toBe(true);
+  });
+
+  it("atracciones: hasta 24, cada una con nombre", () => {
+    const item = (name: string) => ({ mediaId: null, name, description: "" });
+    expect(
+      parseBlocks(
+        [block("attractions", { heading: "", items: Array.from({ length: 25 }, () => item("x")) })],
+        "draft",
+      ).ok,
+    ).toBe(false);
+    expect(
+      parseBlocks(
+        [
+          block("attractions", {
+            heading: "",
+            items: [{ ...item("x"), description: "x".repeat(141) }],
+          }),
+        ],
+        "draft",
+      ).ok,
+    ).toBe(false);
+    expect(
+      parseBlocks([block("attractions", { heading: "", items: [item("")] })], "publish").ok,
+    ).toBe(false);
+    expect(
+      parseBlocks([block("attractions", { heading: "", items: [item("Trampolín")] })], "publish")
+        .ok,
+    ).toBe(true);
+  });
+
+  it("galería: hasta 12 fotos y al menos una para publicar", () => {
+    const ids = Array.from({ length: 13 }, () => newId());
+    expect(parseBlocks([block("gallery", { heading: "", mediaIds: ids })], "draft").ok).toBe(false);
+    expect(parseBlocks([block("gallery", { heading: "", mediaIds: [] })], "publish").ok).toBe(
+      false,
+    );
+    expect(
+      parseBlocks([block("gallery", { heading: "", mediaIds: ids.slice(0, 12) })], "publish").ok,
+    ).toBe(true);
+    expect(
+      parseBlocks([block("gallery", { heading: "", mediaIds: ["no-es-un-id"] })], "draft").ok,
+    ).toBe(false);
+  });
+
+  it("cumpleaños y eventos: título obligatorio, botón completo, texto acotado y sin links peligrosos", () => {
+    const events = (over: Record<string, unknown> = {}) =>
+      block("events", {
+        title: "Cumples",
+        body: "",
+        mediaId: null,
+        buttonText: "",
+        buttonTarget: "",
+        ...over,
+      });
+    expect(parseBlocks([events({ title: "" })], "publish").ok).toBe(false);
+    expect(parseBlocks([events({ buttonText: "Ir" })], "publish").ok).toBe(false);
+    expect(parseBlocks([events({ body: "x".repeat(2001) })], "draft").ok).toBe(false);
+    expect(parseBlocks([events({ body: "[x](javascript:alert(1))" })], "draft").ok).toBe(false);
+    expect(
+      parseBlocks([events({ buttonText: "Ir", buttonTarget: "/reservar" })], "publish").ok,
+    ).toBe(true);
+  });
+
+  it("preguntas: la sección es del sistema (system:<clave>) o un identificador, nunca otra cosa", () => {
+    const faq = (sectionRef: string) => block("faq", { heading: "", sectionRef });
+    expect(parseBlocks([faq("")], "publish").ok).toBe(false);
+    expect(parseBlocks([faq("system:account")], "publish").ok).toBe(true);
+    expect(parseBlocks([faq(newId())], "publish").ok).toBe(true);
+    expect(parseBlocks([faq("<script>")], "draft").ok).toBe(false);
+    expect(parseBlocks([faq("system:" + "a".repeat(41))], "draft").ok).toBe(false);
+  });
+
+  it("reserva: necesita el texto del botón; contacto y consulta se publican tal cual", () => {
+    expect(
+      parseBlocks([block("booking", { heading: "", text: "", buttonText: "" })], "publish").ok,
+    ).toBe(false);
+    expect(
+      parseBlocks(
+        [block("booking", { heading: "", text: "x".repeat(161), buttonText: "Reservar" })],
+        "draft",
+      ).ok,
+    ).toBe(false);
+    expect(
+      parseBlocks([block("booking", { heading: "", text: "", buttonText: "Reservar" })], "publish")
+        .ok,
+    ).toBe(true);
+    expect(parseBlocks([createBlock("contact"), createBlock("inquiry")], "publish").ok).toBe(true);
+    expect(
+      parseBlocks([block("inquiry", { heading: "", intro: "x".repeat(201) })], "draft").ok,
+    ).toBe(false);
+  });
+
+  it("los medios de listas y galerías se encuentran, sin repetir", () => {
+    const a = newId();
+    const b = newId();
+    const c = newId();
+    expect(
+      blocksMediaIds([
+        block("cards", {
+          heading: "",
+          items: [card({ mediaId: a }), card({ mediaId: a }), card({ mediaId: null })],
+        }),
+        block("gallery", { heading: "", mediaIds: [b, c] }),
+        block("events", { title: "x", body: "", mediaId: c, buttonText: "", buttonTarget: "" }),
+        block("faq", { heading: "", sectionRef: "system:account" }),
+      ]).sort(),
+    ).toEqual([a, b, c].sort());
+  });
+});

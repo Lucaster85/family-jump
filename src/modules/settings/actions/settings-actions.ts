@@ -150,12 +150,15 @@ export const savePlatformAction = defineAction({
   input: z.object({
     modules: z.array(z.string()).max(MODULE_KEYS.length),
     theme: z.string().trim().min(1).max(60),
+    turnstileSiteKey: z.string().trim().max(100).optional(),
   }),
   transactional: true,
-  handler: async ({ modules, theme }, { db, staff }) => {
+  handler: async ({ modules, theme, turnstileSiteKey }, { db, staff }) => {
     if (staff?.staffMemberId)
       throw new ActionError("superadmin_only", "Esta configuración es solo para el superadmin.");
     await change(db, staff!, "platform.modules", modules as SettingValue<"platform.modules">);
     await change(db, staff!, "platform.theme", theme);
+    if (turnstileSiteKey !== undefined)
+      await change(db, staff!, "platform.captcha", { turnstileSiteKey });
   },
 });

@@ -17,6 +17,16 @@ Tocá **Agregar bloque** y elegí:
 - **Portada:** una foto o un video grande con un título, un subtítulo y, si querés, un botón con su link. Una foto va de fondo; un video se muestra debajo del título.
 - **Texto:** un título y un texto con **negrita**, listas y links.
 - **Imagen:** una foto de la biblioteca, con pie de foto y un link opcional.
+- **Tarjetas:** una grilla de hasta 8 tarjetas con foto, título, una línea de texto y un link. Sirve para accesos o promociones.
+- **Atracciones:** una grilla de hasta 24 atracciones, cada una con foto, nombre y una línea de descripción.
+- **Galería:** hasta 12 fotos de la biblioteca en una grilla.
+- **Cumpleaños y eventos:** un título, un texto, una foto y un botón, para presentar cumpleaños, eventos o grupos.
+- **Preguntas frecuentes:** muestra las preguntas de **una sección** de la ayuda de la web. Las preguntas se cargan **una sola vez**, en **Web → Preguntas frecuentes**, y acá solo elegís la sección.
+- **Contacto y mapa:** la dirección con «Cómo llegar», el teléfono, el WhatsApp, el email, las redes y los horarios. **No se cargan acá**: salen de **Datos y marca** y de **Horarios**, así nunca quedan distintos.
+- **Botón de reserva:** una invitación a reservar. Lleva a la dirección de reserva de **Datos y marca → Web pública**; **si esa dirección no está cargada, el bloque no se muestra** (nunca queda un botón que no lleva a ningún lado).
+- **Formulario de consulta:** un formulario para que escriban (nombre, email o teléfono, y su consulta). Las consultas llegan a **Web → Consultas**. **Solo se muestra si está configurada la protección contra robots**; si no, en su lugar se ofrecen el teléfono y el WhatsApp del negocio. Ver el tema «Consultas de la web».
+
+Los **precios y las promociones** todavía no tienen bloque: llegan cuando esté el catálogo.
 
 Cada bloque tiene **límites de caracteres** para que la página se vea bien en el celular. Las fotos y los videos se eligen de la **biblioteca** (**Web → Medios**): si todavía no subiste el que necesitás, subilo primero.
 
@@ -35,4 +45,4 @@ Una página **publicada con cambios sin guardar o sin publicar** se marca así e
 
 En **Datos de la página** podés activar **Es la página de inicio**: pasa a ser lo que se ve en la dirección principal de la web, en lugar de la portada provisoria. Solo una página puede ser la de inicio.
 
-<!-- ref: src/core/web/blocks.ts, src/core/web/pages.ts, src/core/web/page-store.ts, src/modules/web/actions/page-actions.ts, src/modules/web/components/page-editor.tsx, src/modules/web/components/pages-manager.tsx, src/modules/web/components/block-forms.tsx, src/ui/public/page-blocks.tsx, src/app/admin/web/paginas/page.tsx, src/app/admin/web/paginas/[id]/page.tsx, src/app/(public)/[slug]/page.tsx, src/app/(public)/vista-previa/[id]/page.tsx -->
+<!-- ref: src/modules/web/components/block-forms.tsx, src/core/web/blocks.ts, src/core/web/pages.ts, src/core/web/page-store.ts, src/modules/web/actions/page-actions.ts, src/modules/web/components/page-editor.tsx, src/modules/web/components/pages-manager.tsx, src/modules/web/components/block-forms.tsx, src/ui/public/page-blocks.tsx, src/app/admin/web/paginas/page.tsx, src/app/admin/web/paginas/[id]/page.tsx, src/app/(public)/[slug]/page.tsx, src/app/(public)/vista-previa/[id]/page.tsx -->

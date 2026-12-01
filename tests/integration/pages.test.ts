@@ -31,6 +31,7 @@ import {
   updatePageAction,
 } from "../../src/modules/web/actions/page-actions";
 import { getPublishedHome, getPublishedPage } from "../../src/modules/web/pages";
+import { loadAdminFaq } from "../../src/modules/web/faq";
 import { createTestDb, truncateAll } from "../helpers/db";
 
 const testDb = createTestDb();
@@ -379,5 +380,146 @@ describe("los bloques y los medios", () => {
     const content = await getPublishedPage("cumpleanos", db);
     expect(content!.blocks).toHaveLength(2);
     expect(content!.media[uploaded.data.id]).toBeUndefined();
+  });
+});
+
+describe("bloques de contenido en una página", () => {
+  const photo = async () =>
+    new File(
+      [
+        await sharp({ create: { width: 800, height: 400, channels: 3, background: "#963" } })
+          .jpeg()
+          .toBuffer(),
+      ],
+      "f.jpg",
+      {
+        type: "image/jpeg",
+      },
+    );
+  const block = (
+    type: Parameters<typeof createBlock>[0],
+    data: Record<string, unknown>,
+  ): Block => ({
+    ...createBlock(type),
+    data,
+  });
+
+  it("se publica una página con todos los tipos de bloque nuevos y se dibuja completa", async () => {
+    await as("admin");
+    const uploaded = await uploadMediaAction({ file: await photo() });
+    if (!uploaded.ok) throw new Error(uploaded.message);
+    const mediaId = uploaded.data.id;
+    const id = await newPage("Todo", "todo");
+    const blocks = [
+      block("cards", {
+        heading: "Accesos",
+        items: [{ mediaId, title: "Cumples", text: "", linkTarget: "/cumples" }],
+      }),
+      block("attractions", {
+        heading: "",
+        items: [{ mediaId, name: "Trampolín", description: "" }],
+      }),
+      block("gallery", { heading: "", mediaIds: [mediaId] }),
+      block("events", {
+        title: "Eventos",
+        body: "Texto",
+        mediaId,
+        buttonText: "",
+        buttonTarget: "",
+      }),
+      block("faq", { heading: "", sectionRef: "system:account" }),
+      block("contact", { heading: "Contacto", showHours: true, showSocial: true }),
+      block("booking", { heading: "", text: "", buttonText: "Reservar" }),
+      block("inquiry", { heading: "Escribinos", intro: "" }),
+    ];
+    expect(await publishPageAction({ id, blocks })).toMatchObject({ ok: true });
+    const content = await getPublishedPage("todo", db);
+    expect(content!.blocks.map((b) => b.type)).toEqual(blocks.map((b) => b.type));
+    expect(content!.media[mediaId]).toBeDefined();
+  });
+
+  it("el contexto trae las preguntas solo si hay un bloque que las usa, y la reserva de la configuración", async () => {
+    await as("admin");
+    await setSetting(
+      "business.web",
+      { bookingUrl: "/reservar", whatsappFloating: false, footerNote: "" },
+      "test",
+      db,
+    );
+    await setSetting(
+      "business.contact",
+      { phone: "11 5555-0000", whatsapp: "11 5555-0000", email: "", address: "Calle 1" },
+      "test",
+      db,
+    );
+    clearSettingsCache();
+    await loadAdminFaq(db);
+    const withFaq = await newPage("Con preguntas", "con-preguntas");
+    await publishPageAction({
+      id: withFaq,
+      blocks: [block("faq", { heading: "", sectionRef: "system:account" })],
+    });
+    const withoutFaq = await newPage("Sin preguntas", "sin-preguntas");
+    await publishPageAction({ id: withoutFaq, blocks: [text("hola")] });
+
+    const a = await getPublishedPage("con-preguntas", db);
+    expect(a!.context.faq.length).toBeGreaterThan(0);
+    expect(a!.context.bookingUrl).toBe("/reservar");
+    // El enlace de WhatsApp del contacto está aunque el botón flotante esté apagado.
+    expect(a!.context.whatsappUrl).toBe("https://wa.me/1155550000");
+    expect(a!.context.contact.address).toBe("Calle 1");
+    const b = await getPublishedPage("sin-preguntas", db);
+    expect(b!.context.faq).toEqual([]);
+  });
+
+  it("en una galería, una tarjeta o un evento solo se aceptan fotos: un video se rechaza", async () => {
+    await as("admin");
+    const video = await addVideoAction({ url: "https://youtu.be/dQw4w9WgXcQ" });
+    if (!video.ok) throw new Error(video.message);
+    const id = await newPage();
+    for (const candidate of [
+      block("gallery", { heading: "", mediaIds: [video.data.id] }),
+      block("cards", {
+        heading: "",
+        items: [{ mediaId: video.data.id, title: "x", text: "", linkTarget: "" }],
+      }),
+      block("events", {
+        title: "x",
+        body: "",
+        mediaId: video.data.id,
+        buttonText: "",
+        buttonTarget: "",
+      }),
+    ]) {
+      expect(await saveDraftAction({ id, blocks: [candidate] }), candidate.type).toMatchObject({
+        ok: false,
+        code: "invalid_blocks",
+      });
+    }
+  });
+
+  it("una foto usada en una galería (lista de fotos) cuenta como en uso y no se borra", async () => {
+    await as("admin");
+    const uploaded = await uploadMediaAction({ file: await photo() });
+    if (!uploaded.ok) throw new Error(uploaded.message);
+    const id = await newPage("Galería", "galeria");
+    await saveDraftAction({
+      id,
+      blocks: [block("gallery", { heading: "", mediaIds: [uploaded.data.id] })],
+    });
+    const result = await deleteMediaAction({ id: uploaded.data.id });
+    expect(result).toMatchObject({ ok: false, code: "in_use" });
+    if (!result.ok) expect(result.message).toContain("Galería");
+  });
+
+  it("un bloque con una sección de preguntas inválida no se guarda", async () => {
+    await as("admin");
+    const id = await newPage();
+    expect(
+      await saveDraftAction({
+        id,
+        blocks: [block("faq", { heading: "", sectionRef: "<script>" })],
+      }),
+    ).toMatchObject({ ok: false });
   });
 });

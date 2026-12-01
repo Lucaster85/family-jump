@@ -10,16 +10,22 @@ export function PlatformForm({
   modules,
   enabled,
   theme,
+  turnstileSiteKey,
+  captchaSecretConfigured,
 }: {
   modules: { key: string; name: string; description: string }[];
   enabled: string[];
   theme: string;
+  turnstileSiteKey: string;
+  /** ¿Está `TURNSTILE_SECRET_KEY` en el servidor? */
+  captchaSecretConfigured: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
   const uid = React.useId();
   const [on, setOn] = React.useState(new Set(enabled));
   const [themeName, setThemeName] = React.useState(theme);
+  const [siteKey, setSiteKey] = React.useState(turnstileSiteKey);
   const [error, setError] = React.useState<string | undefined>();
   const [pending, setPending] = React.useState(false);
 
@@ -27,7 +33,11 @@ export function PlatformForm({
     if (pending) return;
     setPending(true);
     setError(undefined);
-    const result = await savePlatformAction({ modules: [...on], theme: themeName });
+    const result = await savePlatformAction({
+      modules: [...on],
+      theme: themeName,
+      turnstileSiteKey: siteKey,
+    });
     setPending(false);
     if (!result.ok) return setError(result.message);
     toast.show("Plataforma guardada", "success");
@@ -66,6 +76,24 @@ export function PlatformForm({
           label="Nombre del tema"
           value={themeName}
           onChange={(e) => setThemeName(e.target.value)}
+        />
+      </Card>
+      <Card className="flex flex-col gap-3">
+        <CardTitle>Protección contra robots</CardTitle>
+        <CardText>
+          Los formularios públicos de la web (como el de consulta) usan Cloudflare Turnstile. Sin
+          las dos claves, esos formularios no se muestran.
+        </CardText>
+        <TextField
+          id={`${uid}-turnstile`}
+          label="Clave pública de Turnstile"
+          value={siteKey}
+          onChange={(e) => setSiteKey(e.target.value)}
+          hint={
+            captchaSecretConfigured
+              ? "La clave secreta (TURNSTILE_SECRET_KEY) ya está en el servidor."
+              : "Falta la clave secreta: va en la variable TURNSTILE_SECRET_KEY del servidor, no acá."
+          }
         />
       </Card>
       {error ? (

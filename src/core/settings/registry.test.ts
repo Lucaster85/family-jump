@@ -24,6 +24,7 @@ describe("registro de configuración", () => {
         "business.security",
         "business.social",
         "business.web",
+        "platform.captcha",
         "platform.modules",
         "platform.theme",
       ].sort(),

@@ -37,6 +37,7 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
       directionsUrl: null,
       phone: "",
       email: "",
+      whatsappUrl: null,
       hours: [],
       social: [],
       buttons: [],
@@ -95,6 +96,7 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
         directionsUrl: directionsLink(address),
         phone: contact.phone || location?.phone || "",
         email: contact.email,
+        whatsappUrl: whatsapp,
         hours: summarizeWeek(ranges),
         social: socials,
         buttons: [

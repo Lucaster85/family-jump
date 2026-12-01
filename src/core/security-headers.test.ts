@@ -16,9 +16,11 @@ describe("cabeceras de seguridad", () => {
     expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
   });
 
-  it("solo deja incrustar los reproductores de YouTube (sin cookies) y de Vimeo", () => {
+  it("solo deja incrustar los reproductores de YouTube (sin cookies) y de Vimeo, y el desafío de Turnstile", () => {
     const csp = buildContentSecurityPolicy(base);
-    expect(csp).toContain("frame-src https://www.youtube-nocookie.com https://player.vimeo.com");
+    expect(csp).toContain(
+      "frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com",
+    );
     expect(csp).not.toMatch(/frame-src[^;]*\*/);
     expect(csp).not.toMatch(/frame-src[^;]*http:/);
   });

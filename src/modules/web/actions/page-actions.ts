@@ -56,7 +56,8 @@ async function checkMedia(db: DbExecutor, blocks: readonly Block[]): Promise<voi
           position: index + 1,
           message: "La foto o el video elegido ya no existe en la biblioteca",
         });
-      else if (block.type === "image" && kind !== "image")
+      // Solo la portada acepta un video; el resto de los bloques usa fotos.
+      else if (block.type !== "hero" && kind !== "image")
         problems.push({
           position: index + 1,
           message: "Este bloque necesita una foto, no un video",

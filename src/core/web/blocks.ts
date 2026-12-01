@@ -52,6 +52,74 @@ const imageDraft = z.object({
   linkTarget: link,
 });
 
+const short = (label: string, max: number) =>
+  z.string().trim().max(max, `${label} tiene como máximo ${max} caracteres`);
+
+const cardItem = z.object({
+  mediaId: mediaRef.nullable(),
+  title: short("El título de la tarjeta", 60),
+  text: short("El texto de la tarjeta", 120),
+  linkTarget: link,
+});
+const cardsDraft = z.object({
+  heading: short("El título", 80),
+  items: z.array(cardItem).max(8, "Una grilla de tarjetas tiene hasta 8 tarjetas"),
+});
+
+const attractionItem = z.object({
+  mediaId: mediaRef.nullable(),
+  name: short("El nombre", 60),
+  description: short("La descripción", 140),
+});
+const attractionsDraft = z.object({
+  heading: short("El título", 80),
+  items: z.array(attractionItem).max(24, "Hasta 24 atracciones"),
+});
+
+const galleryDraft = z.object({
+  heading: short("El título", 80),
+  mediaIds: z.array(mediaRef).max(12, "Una galería tiene hasta 12 fotos"),
+});
+
+const eventsDraft = z.object({
+  title: short("El título", 80),
+  body: z
+    .string()
+    .trim()
+    .max(2000, "El texto tiene como máximo 2000 caracteres")
+    .refine((value) => unsafeLinks(value).length === 0, "Hay un link que no es válido"),
+  mediaId: mediaRef.nullable(),
+  buttonText: short("El texto del botón", 30),
+  buttonTarget: link,
+});
+
+/** `system:<clave>` (sección del sistema) o el identificador de una sección del local. Vacío: sin elegir. */
+const faqRef = z
+  .string()
+  .trim()
+  .refine(
+    (value) => value === "" || /^(system:[a-z0-9._-]{1,40}|[0-9A-Z]{26})$/.test(value),
+    "La sección elegida no es válida",
+  );
+const faqDraft = z.object({ heading: short("El título", 80), sectionRef: faqRef });
+
+const contactDraft = z.object({
+  heading: short("El título", 80),
+  showHours: z.boolean(),
+  showSocial: z.boolean(),
+});
+
+const bookingDraft = z.object({
+  heading: short("El título", 80),
+  text: short("El texto", 160),
+  buttonText: short("El texto del botón", 30),
+});
+
+const inquiryDraft = z.object({
+  heading: short("El título", 80),
+  intro: short("La introducción", 200),
+});
+
 export interface BlockTypeDefinition {
   label: string;
   description: string;
@@ -69,6 +137,13 @@ export interface BlockTypeDefinition {
 }
 
 const str = (value: unknown) => (typeof value === "string" ? value : "");
+const arr = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+/** Los `mediaId` de una lista de elementos (tarjetas, atracciones…). */
+const itemMedia = (items: unknown, field: string): string[] =>
+  arr(items).flatMap((item) => {
+    const id = (item as Record<string, unknown> | null)?.[field];
+    return typeof id === "string" ? [id] : [];
+  });
 
 export const BLOCK_TYPES = {
   hero: {
@@ -117,6 +192,126 @@ export const BLOCK_TYPES = {
     migrations: {},
     summarize: (data) => str(data.caption) || "Imagen",
     mediaIds: (data) => (typeof data.mediaId === "string" ? [data.mediaId] : []),
+  },
+  cards: {
+    label: "Tarjetas",
+    description: "Una grilla de tarjetas con foto, título y link: accesos o promociones.",
+    version: 1,
+    draft: cardsDraft,
+    publish: cardsDraft
+      .refine((value) => value.items.length > 0, {
+        message: "Agregá al menos una tarjeta",
+        path: ["items"],
+      })
+      .refine((value) => value.items.every((item) => item.title.length > 0), {
+        message: "Cada tarjeta necesita un título",
+        path: ["items"],
+      }),
+    defaults: () => ({ heading: "", items: [] }),
+    migrations: {},
+    summarize: (data) => str(data.heading) || `${arr(data.items).length} tarjetas`,
+    mediaIds: (data) => itemMedia(data.items, "mediaId"),
+  },
+  attractions: {
+    label: "Atracciones",
+    description: "Una grilla de atracciones, cada una con foto, nombre y una línea de descripción.",
+    version: 1,
+    draft: attractionsDraft,
+    publish: attractionsDraft
+      .refine((value) => value.items.length > 0, {
+        message: "Agregá al menos una atracción",
+        path: ["items"],
+      })
+      .refine((value) => value.items.every((item) => item.name.length > 0), {
+        message: "Cada atracción necesita un nombre",
+        path: ["items"],
+      }),
+    defaults: () => ({ heading: "", items: [] }),
+    migrations: {},
+    summarize: (data) => str(data.heading) || `${arr(data.items).length} atracciones`,
+    mediaIds: (data) => itemMedia(data.items, "mediaId"),
+  },
+  gallery: {
+    label: "Galería",
+    description: "Varias fotos de la biblioteca en una grilla.",
+    version: 1,
+    draft: galleryDraft,
+    publish: galleryDraft.refine((value) => value.mediaIds.length > 0, {
+      message: "Elegí al menos una foto",
+      path: ["mediaIds"],
+    }),
+    defaults: () => ({ heading: "", mediaIds: [] }),
+    migrations: {},
+    summarize: (data) => str(data.heading) || `${arr(data.mediaIds).length} fotos`,
+    mediaIds: (data) => arr(data.mediaIds).filter((id): id is string => typeof id === "string"),
+  },
+  events: {
+    label: "Cumpleaños y eventos",
+    description: "Un título, un texto, una foto y un botón: para cumpleaños, eventos o grupos.",
+    version: 1,
+    draft: eventsDraft,
+    publish: eventsDraft
+      .refine((value) => value.title.length > 0, { message: "Falta el título", path: ["title"] })
+      .refine((value) => value.buttonText.length > 0 === value.buttonTarget.length > 0, {
+        message: "El botón necesita el texto y el link juntos (o ninguno de los dos)",
+        path: ["buttonText"],
+      }),
+    defaults: () => ({ title: "", body: "", mediaId: null, buttonText: "", buttonTarget: "" }),
+    migrations: {},
+    summarize: (data) => str(data.title) || "Sin título",
+    mediaIds: (data) => (typeof data.mediaId === "string" ? [data.mediaId] : []),
+  },
+  faq: {
+    label: "Preguntas frecuentes",
+    description: "Las preguntas de una sección de la ayuda de la web, sin cargarlas dos veces.",
+    version: 1,
+    draft: faqDraft,
+    publish: faqDraft.refine((value) => value.sectionRef.length > 0, {
+      message: "Elegí la sección de preguntas",
+      path: ["sectionRef"],
+    }),
+    defaults: () => ({ heading: "", sectionRef: "" }),
+    migrations: {},
+    summarize: (data) => str(data.heading) || "Preguntas frecuentes",
+    mediaIds: () => [],
+  },
+  contact: {
+    label: "Contacto y mapa",
+    description: "Dirección con «cómo llegar», teléfono, WhatsApp, email y horarios del negocio.",
+    version: 1,
+    draft: contactDraft,
+    publish: contactDraft,
+    defaults: () => ({ heading: "Dónde estamos", showHours: true, showSocial: true }),
+    migrations: {},
+    summarize: (data) => str(data.heading) || "Contacto",
+    mediaIds: () => [],
+  },
+  booking: {
+    label: "Botón de reserva",
+    description:
+      "Una invitación a reservar. Se muestra solo si hay una dirección de reserva configurada.",
+    version: 1,
+    draft: bookingDraft,
+    publish: bookingDraft.refine((value) => value.buttonText.length > 0, {
+      message: "Falta el texto del botón",
+      path: ["buttonText"],
+    }),
+    defaults: () => ({ heading: "", text: "", buttonText: "Reservar" }),
+    migrations: {},
+    summarize: (data) => str(data.heading) || str(data.buttonText) || "Botón de reserva",
+    mediaIds: () => [],
+  },
+  inquiry: {
+    label: "Formulario de consulta",
+    description:
+      "Un formulario para que escriban. Las consultas llegan a la bandeja del sistema. Se muestra solo si está configurada la protección contra robots.",
+    version: 1,
+    draft: inquiryDraft,
+    publish: inquiryDraft,
+    defaults: () => ({ heading: "Escribinos", intro: "" }),
+    migrations: {},
+    summarize: (data) => str(data.heading) || "Formulario de consulta",
+    mediaIds: () => [],
   },
 } as const satisfies Record<string, BlockTypeDefinition>;
 

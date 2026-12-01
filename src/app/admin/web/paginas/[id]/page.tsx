@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { isBlockType, migrateBlock, type Block } from "@/core/web/blocks";
 import { getEditorState } from "@/core/web/page-store";
 import { PageEditor } from "@/modules/web/components/page-editor";
+import { loadAdminFaq } from "@/modules/web/faq";
 import { listMedia } from "@/modules/web/media";
 import { requirePermission } from "@/modules/_shared/guard";
 import { getActionRuntime } from "@/modules/_shared/runtime";
@@ -41,6 +42,10 @@ export default async function EditPagePage({ params }: { params: Promise<{ id: s
         }}
         initialBlocks={blocks}
         media={await listMedia(db)}
+        faqSections={(await loadAdminFaq(db)).map((section) => ({
+          ref: section.systemKey ? `system:${section.systemKey}` : section.id,
+          name: section.name,
+        }))}
       />
     </>
   );

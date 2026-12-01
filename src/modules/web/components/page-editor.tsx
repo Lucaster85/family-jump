@@ -34,7 +34,7 @@ import {
   unpublishPageAction,
   updatePageAction,
 } from "../actions/page-actions";
-import { BlockForm } from "./block-forms";
+import { BlockForm, type FaqSectionOption } from "./block-forms";
 
 type Result = { ok: boolean; message?: string; fieldErrors?: Record<string, string[]> };
 const errorText = (result: Result) =>
@@ -50,13 +50,14 @@ interface Props {
   page: { id: string; title: string; slug: string; isHome: boolean; state: PageState };
   initialBlocks: Block[];
   media: MediaItemView[];
+  faqSections: FaqSectionOption[];
 }
 
 /**
  * Editor de una página: sus datos y su lista de bloques (agregar, mover, ocultar, duplicar y borrar), con
  * guardar borrador, vista previa y publicar. Lo que se edita no cambia la web hasta publicar.
  */
-export function PageEditor({ page, initialBlocks, media }: Props) {
+export function PageEditor({ page, initialBlocks, media, faqSections }: Props) {
   const router = useRouter();
   const toast = useToast();
   const uid = React.useId();
@@ -365,6 +366,7 @@ export function PageEditor({ page, initialBlocks, media }: Props) {
               idPrefix={`${uid}-block`}
               data={editing.data}
               media={media}
+              faqSections={faqSections}
               onChange={(data) => setEditing({ ...editing, data })}
             />
             {editingValidation && !editingValidation.success ? (

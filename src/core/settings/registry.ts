@@ -47,6 +47,17 @@ export const SETTINGS = {
     label: "Tema",
     description: "Nombre del tema visual de la web pública.",
   }),
+  "platform.captcha": define({
+    scope: "platform",
+    name: "captcha",
+    schema: z.object({
+      /** Clave pública de Cloudflare Turnstile. La secreta es una variable de entorno del servidor. */
+      turnstileSiteKey: shortText(100),
+    }),
+    defaultValue: { turnstileSiteKey: "" },
+    label: "Protección contra robots",
+    description: "Clave pública de Cloudflare Turnstile para los formularios de la web.",
+  }),
   "business.identity": define({
     scope: "business",
     name: "identity",

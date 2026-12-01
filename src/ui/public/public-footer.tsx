@@ -9,6 +9,8 @@ export interface PublicFooterData {
   directionsUrl: string | null;
   phone: string;
   email: string;
+  /** Enlace de WhatsApp con el número del negocio, haya o no botón flotante. */
+  whatsappUrl: string | null;
   hours: { days: string; hours: string }[];
   social: { label: string; href: string }[];
   /** Botones en píldora (reservar, preguntas frecuentes…). */

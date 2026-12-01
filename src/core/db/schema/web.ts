@@ -107,3 +107,21 @@ export const pageVersions = mysqlTable(
   },
   (table) => [index("page_versions_page_idx").on(table.pageId, table.id)],
 );
+
+/**
+ * Consultas que llegan por el formulario de la web (bandeja del sistema). Tienen datos personales de quien
+ * escribe: se leen con el permiso de la web y se pueden borrar. No se guarda la dirección IP.
+ */
+export const contactInquiries = mysqlTable(
+  "contact_inquiries",
+  {
+    id: primaryKeyColumn(),
+    name: varchar("name", { length: 120 }).notNull(),
+    email: varchar("email", { length: 150 }),
+    phone: varchar("phone", { length: 40 }),
+    message: text("message").notNull(),
+    readAt: dateTimeColumn("read_at"),
+    ...auditColumns(),
+  },
+  (table) => [index("contact_inquiries_created_idx").on(table.createdAt)],
+);

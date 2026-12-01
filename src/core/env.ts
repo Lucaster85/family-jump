@@ -34,6 +34,7 @@ const envSchema = z
     R2_PUBLIC_BASE_URL: optionalText,
     R2_PRIVATE_BUCKET: optionalText,
     SENTRY_DSN: optionalText,
+    TURNSTILE_SECRET_KEY: optionalText,
     TEST_ACCESS_USER: optionalText,
     TEST_ACCESS_PASSWORD: optionalText,
     TEST_EMAIL_REDIRECT: optionalText,
