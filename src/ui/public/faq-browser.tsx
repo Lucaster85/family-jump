@@ -11,14 +11,25 @@ import { SearchBar } from "../search-bar";
  * que se abren y se cierran. Pensado para el celular. Lo usan la página de ayuda pública y, más
  * adelante, el bloque de preguntas del gestor de contenidos.
  */
-export function FaqBrowser({ sections }: { sections: FaqSection[] }) {
+export function FaqBrowser({
+  sections,
+  searchable = true,
+  showSectionNames = true,
+}: {
+  sections: FaqSection[];
+  /** Sin buscador (por ejemplo, cuando es una sola sección dentro de otra página). */
+  searchable?: boolean;
+  showSectionNames?: boolean;
+}) {
   const [query, setQuery] = React.useState("");
   const results = searchFaq(sections, query, markdownToText);
   const searching = query.trim().length > 0;
 
   return (
     <div className="flex flex-col gap-6">
-      <SearchBar value={query} onChange={setQuery} placeholder="Buscar en las preguntas" />
+      {searchable ? (
+        <SearchBar value={query} onChange={setQuery} placeholder="Buscar en las preguntas" />
+      ) : null}
       {results.length === 0 ? (
         <EmptyState
           title="No encontramos nada"
@@ -27,7 +38,10 @@ export function FaqBrowser({ sections }: { sections: FaqSection[] }) {
       ) : (
         results.map((section) => (
           <section key={section.id} aria-labelledby={`faq-${section.id}`} className="flex flex-col gap-2">
-            <h2 id={`faq-${section.id}`} className="text-2xl font-extrabold text-brand">
+            <h2
+              id={`faq-${section.id}`}
+              className={showSectionNames ? "text-2xl font-extrabold text-brand" : "sr-only"}
+            >
               {section.name}
             </h2>
             <ul className="flex flex-col gap-2">

@@ -5,10 +5,14 @@ import { isModuleEnabled } from "@/core/modules";
 import { blocksMediaIds } from "@/core/web/blocks";
 import { loadPublishedHome, loadPublishedPage, type PublishedPage } from "@/core/web/page-store";
 import { toMediaView } from "./media";
-import type { MediaMap } from "@/ui";
+import type { MediaMap, PageContext } from "@/ui";
+import { loadPublicFaq } from "./faq";
+import { getPublicSite } from "./public-site";
 
 export interface PageContent extends PublishedPage {
   media: MediaMap;
+  /** Lo que necesitan los bloques de contacto, reserva, preguntas y consulta. */
+  context: PageContext;
 }
 
 /** Los medios que usan los bloques, listos para dibujar. */
@@ -22,11 +26,28 @@ export async function resolveMedia(
   return Object.fromEntries(rows.map((row) => [row.id, toMediaView(row)]));
 }
 
-async function withMedia(
+/**
+ * Arma lo que hace falta para dibujar una página: sus medios y el contexto del negocio. Las preguntas
+ * frecuentes solo se leen si la página tiene un bloque que las usa.
+ */
+export async function withMedia(
   db: DbExecutor,
   content: PublishedPage | null,
 ): Promise<PageContent | null> {
-  return content ? { ...content, media: await resolveMedia(db, content.blocks) } : null;
+  if (!content) return null;
+  const site = await getPublicSite();
+  const usesFaq = content.blocks.some((block) => block.type === "faq");
+  return {
+    ...content,
+    media: await resolveMedia(db, content.blocks),
+    context: {
+      bookingUrl: site.bookingUrl,
+      whatsappUrl: site.footer.whatsappUrl,
+      contact: site.footer,
+      faq: usesFaq ? await loadPublicFaq(db) : [],
+      inquiryForm: null,
+    },
+  };
 }
 
 /** La página publicada de una dirección. Con el módulo de la web apagado, no hay páginas. */
@@ -43,5 +64,3 @@ export async function getPublishedHome(db: DbExecutor = getDb()): Promise<PageCo
   if (!(await isModuleEnabled("cms"))) return null;
   return withMedia(db, await loadPublishedHome(db));
 }
-
-export { withMedia };

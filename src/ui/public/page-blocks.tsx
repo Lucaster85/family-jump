@@ -1,11 +1,28 @@
 import * as React from "react";
 import { embedUrl, type MediaItemView } from "@/core/web/media-view";
+import type { FaqSection } from "@/core/web/faq-view";
 import type { Block } from "@/core/web/blocks";
 import { safeLink } from "@/core/web/links-rich";
 import { RichText } from "../rich-text";
+import { FaqBrowser } from "./faq-browser";
 import { PillLink } from "./pill-link";
+import type { PublicFooterData } from "./public-footer";
+import { SectionBand } from "./section-band";
 
 export type MediaMap = Record<string, MediaItemView>;
+
+/** Lo que algunos bloques necesitan de afuera de la página: datos del negocio, preguntas y el formulario. */
+export interface PageContext {
+  /** Dirección del botón de reserva (configuración del negocio). Sin ella, el bloque de reserva no se muestra. */
+  bookingUrl: string | null;
+  whatsappUrl: string | null;
+  /** Datos de contacto, horarios y redes del negocio (los mismos del pie). */
+  contact: PublicFooterData;
+  /** Secciones de preguntas frecuentes visibles al público. */
+  faq: FaqSection[];
+  /** El formulario de consulta ya armado, o `null` si no está habilitado. */
+  inquiryForm: React.ReactNode | null;
+}
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
@@ -131,11 +148,277 @@ function ImageBlock({ data, media }: { data: Block["data"]; media: MediaMap }) {
   );
 }
 
+
+function Heading({ children }: { children: string }) {
+  return children ? (
+    <h2 className="text-2xl font-extrabold text-brand sm:text-3xl">{children}</h2>
+  ) : null;
+}
+
+const list = (value: unknown): Record<string, unknown>[] =>
+  Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
+
+const mediaOf = (media: MediaMap, id: unknown) =>
+  typeof id === "string" && media[id]?.kind === "image" ? media[id] : undefined;
+
+function CardsBlock({ data, media }: { data: Block["data"]; media: MediaMap }) {
+  const items = list(data.items).filter((item) => text(item.title));
+  if (items.length === 0) return null;
+  return (
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-8">
+      <Heading>{text(data.heading)}</Heading>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {items.map((item, index) => {
+          const picture = mediaOf(media, item.mediaId);
+          const target = safeLink(text(item.linkTarget));
+          const body = (
+            <>
+              {picture ? (
+                <Picture
+                  media={picture}
+                  sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                  className="aspect-[4/3] w-full object-cover"
+                />
+              ) : null}
+              <div className="flex flex-col gap-1 p-4">
+                <h3 className="text-xl font-extrabold text-brand">{text(item.title)}</h3>
+                {text(item.text) ? (
+                  <p className="text-base text-muted-foreground">{text(item.text)}</p>
+                ) : null}
+              </div>
+            </>
+          );
+          const classes =
+            "flex h-full flex-col overflow-hidden rounded-ui border border-border bg-background shadow-sm";
+          return (
+            <li key={index}>
+              {target ? (
+                <a href={target} className={`${classes} hover:shadow-md`}>
+                  {body}
+                </a>
+              ) : (
+                <div className={classes}>{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function AttractionsBlock({ data, media }: { data: Block["data"]; media: MediaMap }) {
+  const items = list(data.items).filter((item) => text(item.name));
+  if (items.length === 0) return null;
+  return (
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-8">
+      <Heading>{text(data.heading)}</Heading>
+      <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {items.map((item, index) => {
+          const picture = mediaOf(media, item.mediaId);
+          return (
+            <li key={index} className="flex flex-col gap-2">
+              {picture ? (
+                <Picture
+                  media={picture}
+                  sizes="(min-width: 768px) 25vw, 50vw"
+                  className="aspect-square w-full rounded-ui object-cover"
+                />
+              ) : (
+                <div aria-hidden className="aspect-square w-full rounded-ui bg-muted" />
+              )}
+              <h3 className="text-lg font-extrabold leading-tight">{text(item.name)}</h3>
+              {text(item.description) ? (
+                <p className="text-sm text-muted-foreground">{text(item.description)}</p>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function GalleryBlock({ data, media }: { data: Block["data"]; media: MediaMap }) {
+  const pictures = (Array.isArray(data.mediaIds) ? data.mediaIds : [])
+    .map((id) => mediaOf(media, id))
+    .filter((item): item is MediaItemView => item !== undefined);
+  if (pictures.length === 0) return null;
+  return (
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-8">
+      <Heading>{text(data.heading)}</Heading>
+      <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        {pictures.map((picture) => (
+          <li key={picture.id}>
+            <Picture
+              media={picture}
+              sizes="(min-width: 768px) 33vw, 50vw"
+              className="aspect-[4/3] w-full rounded-ui object-cover"
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function EventsBlock({ data, media }: { data: Block["data"]; media: MediaMap }) {
+  const picture = mediaOf(media, data.mediaId);
+  const target = safeLink(text(data.buttonTarget));
+  return (
+    <section className="mx-auto grid w-full max-w-5xl items-center gap-6 px-4 py-8 md:grid-cols-2">
+      {picture ? (
+        <Picture
+          media={picture}
+          sizes="(min-width: 768px) 50vw, 100vw"
+          className="aspect-[4/3] w-full rounded-ui object-cover"
+        />
+      ) : null}
+      <div className={`flex flex-col items-start gap-3 ${picture ? "" : "md:col-span-2"}`}>
+        <h2 className="text-3xl font-extrabold text-brand">{text(data.title)}</h2>
+        {text(data.body) ? <RichText>{text(data.body)}</RichText> : null}
+        {text(data.buttonText) && target ? (
+          <PillLink href={target}>{text(data.buttonText)}</PillLink>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function FaqBlock({ data, context }: { data: Block["data"]; context?: PageContext }) {
+  const ref = text(data.sectionRef);
+  const section = context?.faq.find(
+    (entry) => entry.id === ref || (entry.systemKey !== null && `system:${entry.systemKey}` === ref),
+  );
+  if (!section) return null;
+  return (
+    <section className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-8">
+      <Heading>{text(data.heading)}</Heading>
+      <FaqBrowser sections={[section]} searchable={false} showSectionNames={false} />
+    </section>
+  );
+}
+
+function ContactBlock({ data, context }: { data: Block["data"]; context?: PageContext }) {
+  if (!context) return null;
+  const { contact, whatsappUrl } = context;
+  const hasAnything =
+    contact.address || contact.phone || contact.email || whatsappUrl || contact.hours.length > 0;
+  if (!hasAnything) return null;
+  const linkClass = "inline-flex min-h-11 items-center font-semibold text-brand underline";
+  return (
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-8">
+      <Heading>{text(data.heading)}</Heading>
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className="flex flex-col items-start gap-1 text-lg">
+          {contact.address ? <p>{contact.address}</p> : null}
+          {contact.directionsUrl ? (
+            <a href={contact.directionsUrl} rel="noopener noreferrer" className={linkClass}>
+              Cómo llegar
+            </a>
+          ) : null}
+          {contact.phone ? (
+            <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} className={linkClass}>
+              {contact.phone}
+            </a>
+          ) : null}
+          {whatsappUrl ? (
+            <a href={whatsappUrl} rel="noopener noreferrer" className={linkClass}>
+              Escribinos por WhatsApp
+            </a>
+          ) : null}
+          {contact.email ? (
+            <a href={`mailto:${contact.email}`} className={`${linkClass} break-all`}>
+              {contact.email}
+            </a>
+          ) : null}
+          {data.showSocial && contact.social.length > 0 ? (
+            <ul className="flex flex-wrap gap-x-4">
+              {contact.social.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href} rel="noopener noreferrer" className={linkClass}>
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+        {data.showHours && contact.hours.length > 0 ? (
+          <div className="flex flex-col gap-1">
+            <h3 className="text-xl font-extrabold">Horarios</h3>
+            <ul className="flex flex-col gap-1 text-lg">
+              {contact.hours.map((line) => (
+                <li key={line.days}>
+                  <span className="font-semibold">{line.days}:</span> {line.hours}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function BookingBlock({ data, context }: { data: Block["data"]; context?: PageContext }) {
+  // Sin dirección de reserva configurada, no hay botón: nunca un botón muerto.
+  if (!context?.bookingUrl) return null;
+  return (
+    <SectionBand>
+      <div className="flex flex-col items-start gap-3">
+        {text(data.heading) ? (
+          <h2 className="text-3xl font-extrabold">{text(data.heading)}</h2>
+        ) : null}
+        {text(data.text) ? <p className="max-w-2xl text-lg">{text(data.text)}</p> : null}
+        <PillLink href={context.bookingUrl} tone="light" className="min-h-14 px-8 text-lg">
+          {text(data.buttonText) || "Reservar"}
+        </PillLink>
+      </div>
+    </SectionBand>
+  );
+}
+
+function InquiryBlock({ data, context }: { data: Block["data"]; context?: PageContext }) {
+  if (!context) return null;
+  const fallback = [
+    context.contact.phone ? { label: context.contact.phone, href: `tel:${context.contact.phone.replace(/[^\d+]/g, "")}` } : null,
+    context.whatsappUrl ? { label: "Escribinos por WhatsApp", href: context.whatsappUrl } : null,
+  ].filter((entry): entry is { label: string; href: string } => entry !== null);
+  // Sin el formulario habilitado se ofrecen el teléfono y WhatsApp; sin ninguno de los dos, no hay nada que mostrar.
+  if (!context.inquiryForm && fallback.length === 0) return null;
+  return (
+    <section className="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 py-8">
+      <Heading>{text(data.heading)}</Heading>
+      {text(data.intro) ? <p className="text-lg text-muted-foreground">{text(data.intro)}</p> : null}
+      {context.inquiryForm ?? (
+        <ul className="flex flex-col items-start gap-1">
+          {fallback.map((entry) => (
+            <li key={entry.href}>
+              <a href={entry.href} className="inline-flex min-h-11 items-center text-lg font-semibold text-brand underline">
+                {entry.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /**
  * Dibuja los bloques de una página de la web. Recibe bloques ya validados y migrados, y los medios que usan
  * (resueltos en el servidor). Un bloque con un medio que ya no existe se omite sin romper la página.
  */
-export function PageBlocks({ blocks, media }: { blocks: readonly Block[]; media: MediaMap }) {
+export function PageBlocks({
+  blocks,
+  media,
+  context,
+}: {
+  blocks: readonly Block[];
+  media: MediaMap;
+  context?: PageContext;
+}) {
   return (
     <>
       {blocks.map((block) => {
@@ -146,6 +429,22 @@ export function PageBlocks({ blocks, media }: { blocks: readonly Block[]; media:
             return <TextBlock key={block.id} data={block.data} />;
           case "image":
             return <ImageBlock key={block.id} data={block.data} media={media} />;
+          case "cards":
+            return <CardsBlock key={block.id} data={block.data} media={media} />;
+          case "attractions":
+            return <AttractionsBlock key={block.id} data={block.data} media={media} />;
+          case "gallery":
+            return <GalleryBlock key={block.id} data={block.data} media={media} />;
+          case "events":
+            return <EventsBlock key={block.id} data={block.data} media={media} />;
+          case "faq":
+            return <FaqBlock key={block.id} data={block.data} context={context} />;
+          case "contact":
+            return <ContactBlock key={block.id} data={block.data} context={context} />;
+          case "booking":
+            return <BookingBlock key={block.id} data={block.data} context={context} />;
+          case "inquiry":
+            return <InquiryBlock key={block.id} data={block.data} context={context} />;
           default:
             return null;
         }

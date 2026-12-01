@@ -22,6 +22,7 @@ const base: PublicFrameData = {
     directionsUrl: "https://www.google.com/maps/search/?api=1&query=Calle%201",
     phone: "11 5555-0000",
     email: "hola@ejemplo.com",
+    whatsappUrl: null,
     hours: [{ days: "Lun a Vie", hours: "10:00 a 20:00" }],
     social: [],
     buttons: [],

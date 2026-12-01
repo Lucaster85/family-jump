@@ -10,7 +10,7 @@ export function PageView({ content }: { content: PageContent }) {
   return (
     <>
       {hasHero ? null : <h1 className="sr-only">{content.page.title}</h1>}
-      <PageBlocks blocks={content.blocks} media={content.media} />
+      <PageBlocks blocks={content.blocks} media={content.media} context={content.context} />
     </>
   );
 }

@@ -392,6 +392,63 @@ test("se arma una página con bloques, se previsualiza, se publica y se ve en la
   await visitor.close();
 });
 
+test("se arma una página con tarjetas, preguntas y reserva: la reserva sin dirección no se ve", async ({
+  browser,
+}, testInfo) => {
+  const slug = `bloques-${unique()}`;
+  await admin.goto("/admin/web/paginas");
+  await ready(admin);
+  await admin.getByRole("button", { name: "Nueva página" }).click();
+  await admin.getByRole("dialog").getByLabel("Título").fill(`Bloques ${slug}`);
+  await admin.getByRole("dialog").getByLabel("Dirección").fill(slug);
+  await admin.getByRole("dialog").getByRole("button", { name: "Crear" }).click();
+  await expect(admin).toHaveURL(/\/admin\/web\/paginas\/[0-9A-Z]{26}/);
+  await ready(admin);
+
+  // Tarjetas: se agrega una tarjeta con título y link.
+  await admin.getByRole("button", { name: "Agregar bloque" }).click();
+  await admin.getByRole("button", { name: /^Tarjetas/ }).click();
+  const editor = admin.getByRole("dialog");
+  await editor.getByRole("button", { name: "Agregar tarjeta" }).click();
+  await editor.getByLabel("Título de la tarjeta").fill("Cumpleaños");
+  await editor.getByLabel("Link de la tarjeta").fill("/cumpleanos");
+  await editor.getByRole("button", { name: "Listo" }).click();
+
+  // Preguntas frecuentes: se elige una sección.
+  await admin.getByRole("button", { name: "Agregar bloque" }).click();
+  await admin.getByRole("button", { name: /^Preguntas frecuentes/ }).click();
+  await admin
+    .getByRole("dialog")
+    .getByLabel("Sección de preguntas")
+    .selectOption({ label: "Cuenta" });
+  await admin.getByRole("dialog").getByRole("button", { name: "Listo" }).click();
+
+  // Botón de reserva: sin dirección de reserva configurada, no se muestra en la web.
+  await admin.getByRole("button", { name: "Agregar bloque" }).click();
+  await admin.getByRole("button", { name: /^Botón de reserva/ }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Listo" }).click();
+
+  await admin.getByRole("button", { name: "Publicar", exact: true }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Publicar" }).click();
+  await expect(admin.getByText("Publicada").first()).toBeVisible();
+
+  const visitor = await browser.newContext(testInfo.project.use);
+  const page = await visitor.newPage();
+  await page.goto(`/${slug}`);
+  await ready(page);
+  await expect(page.getByRole("link", { name: /Cumpleaños/ })).toHaveAttribute(
+    "href",
+    "/cumpleanos",
+  );
+  await expect(page.getByText("¿Cómo entro con Google?")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Reservar", exact: true })).toHaveCount(0);
+
+  // Limpieza: se saca de la web.
+  await admin.getByRole("button", { name: "Sacar de la web" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Sacar" }).click();
+  await visitor.close();
+});
+
 // Recorrido de todas las pantallas del sistema interno: ninguna tiene que desbordar de costado ni estar
 // rota, en celular (360 px) y en escritorio. Es el "recorrido en celular" del cierre de la etapa.
 const SCREENS = [
