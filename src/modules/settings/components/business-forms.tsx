@@ -2,13 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import * as React from "react";
-import { Button, Card, CardText, CardTitle, TextField, useToast } from "@/ui";
+import { Button, Card, CardText, CardTitle, SwitchField, TextField, useToast } from "@/ui";
 import { readableOn } from "@/ui/theme";
 import {
   saveBrandColorsAction,
   saveContactAction,
   saveIdentityAction,
   saveSocialAction,
+  saveWebAction,
   uploadLogoAction,
 } from "../actions/settings-actions";
 
@@ -17,13 +18,21 @@ interface Props {
   brand: { primary: string; secondary: string; logoUrl: string | null };
   contact: { phone: string; whatsapp: string; email: string; address: string };
   social: { instagram: string; facebook: string; tiktok: string };
+  web: { bookingUrl: string; whatsappFloating: boolean; footerNote: string };
   logoUploadAvailable: boolean;
 }
 
 type Result = { ok: boolean; message?: string };
 
 /** Datos y marca del negocio: nombre, logo, colores (con vista previa antes de guardar), contacto y redes. */
-export function BusinessForms({ identity, brand, contact, social, logoUploadAvailable }: Props) {
+export function BusinessForms({
+  identity,
+  brand,
+  contact,
+  social,
+  web,
+  logoUploadAvailable,
+}: Props) {
   const router = useRouter();
   const toast = useToast();
   const uid = React.useId();
@@ -32,6 +41,7 @@ export function BusinessForms({ identity, brand, contact, social, logoUploadAvai
   const [secondary, setSecondary] = React.useState(brand.secondary);
   const [contactForm, setContact] = React.useState(contact);
   const [socialForm, setSocial] = React.useState(social);
+  const [webForm, setWeb] = React.useState(web);
   const [errors, setErrors] = React.useState<Record<string, string | undefined>>({});
   const [pending, setPending] = React.useState(false);
 
@@ -225,6 +235,35 @@ export function BusinessForms({ identity, brand, contact, social, logoUploadAvai
           onClick={() => save("social", () => saveSocialAction(socialForm))}
         >
           Guardar redes
+        </Button>
+      </Card>
+
+      <Card className="flex flex-col gap-3">
+        <CardTitle>Web pública</CardTitle>
+        <TextField
+          id={`${uid}-booking`}
+          label="Dirección del botón Reservar"
+          value={webForm.bookingUrl}
+          onChange={(e) => setWeb({ ...webForm, bookingUrl: e.target.value })}
+          hint="Como /reservar o https://… Si lo dejás vacío, el botón no se muestra."
+          error={errors.web}
+        />
+        <TextField
+          id={`${uid}-footer`}
+          label="Nota del pie"
+          value={webForm.footerNote}
+          onChange={(e) => setWeb({ ...webForm, footerNote: e.target.value })}
+          hint="Una frase corta que aparece al final de la web (opcional)."
+        />
+        <SwitchField
+          id={`${uid}-wa-floating`}
+          label="Botón flotante de WhatsApp"
+          hint="Aparece en todas las páginas si cargaste un número de WhatsApp."
+          checked={webForm.whatsappFloating}
+          onCheckedChange={(checked) => setWeb({ ...webForm, whatsappFloating: checked })}
+        />
+        <Button disabled={pending} onClick={() => save("web", () => saveWebAction(webForm))}>
+          Guardar web
         </Button>
       </Card>
     </div>

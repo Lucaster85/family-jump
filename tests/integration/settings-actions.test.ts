@@ -16,6 +16,7 @@ import {
   savePlatformAction,
   saveSecurityAction,
   saveSocialAction,
+  saveWebAction,
   uploadLogoAction,
 } from "../../src/modules/settings/actions/settings-actions";
 import { createTestDb, truncateAll } from "../helpers/db";
@@ -130,6 +131,36 @@ describe("configuración del negocio", () => {
     expect(await getSetting("business.contact")).toMatchObject({ email: "hola@ejemplo.com" });
     expect(await getSetting("business.social")).toMatchObject({ instagram: "@saltoalto" });
     expect(await db.select().from(auditLog)).toHaveLength(3);
+  });
+
+  it("guarda los ajustes de la web pública y rechaza destinos peligrosos", async () => {
+    await asAdmin();
+    expect(await getSetting("business.web")).toEqual({
+      bookingUrl: "",
+      whatsappFloating: true,
+      footerNote: "",
+    });
+    expect(
+      await saveWebAction({ bookingUrl: "/reservar", whatsappFloating: false, footerNote: "Hola" }),
+    ).toMatchObject({ ok: true });
+    expect(await getSetting("business.web")).toEqual({
+      bookingUrl: "/reservar",
+      whatsappFloating: false,
+      footerNote: "Hola",
+    });
+    for (const bad of ["javascript:alert(1)", "//otro.sitio", "http://sin-https.com", "reservar"]) {
+      expect(
+        await saveWebAction({ bookingUrl: bad, whatsappFloating: true, footerNote: "" }),
+      ).toMatchObject({ ok: false, code: "invalid_setting" });
+    }
+    expect((await getSetting("business.web")).bookingUrl).toBe("/reservar");
+  });
+
+  it("la web pública necesita el permiso de configuración", async () => {
+    session = null;
+    expect(
+      await saveWebAction({ bookingUrl: "", whatsappFloating: true, footerNote: "" }),
+    ).toMatchObject({ ok: false });
   });
 
   it("rechaza valores que no cumplen el esquema y no deja nada guardado ni auditado", async () => {

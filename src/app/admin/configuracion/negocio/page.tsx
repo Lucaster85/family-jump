@@ -10,11 +10,12 @@ export const metadata = { title: "Datos y marca" };
 export default async function BusinessSettingsPage() {
   await requirePermission("settings.manage");
   const env = getEnv();
-  const [identity, brand, contact, social] = await Promise.all([
+  const [identity, brand, contact, social, web] = await Promise.all([
     getSetting("business.identity"),
     getSetting("business.brand"),
     getSetting("business.contact"),
     getSetting("business.social"),
+    getSetting("business.web"),
   ]);
   const base = env.R2_PUBLIC_BASE_URL?.replace(/\/$/, "");
   return (
@@ -33,6 +34,7 @@ export default async function BusinessSettingsPage() {
         }}
         contact={contact}
         social={social}
+        web={web}
         logoUploadAvailable={storageConfigured(env)}
       />
     </>

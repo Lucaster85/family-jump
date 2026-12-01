@@ -8,10 +8,33 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(overflow, "la página tiene scroll horizontal").toBe(false);
 }
 
-test("la página de inicio provisoria se ve bien", async ({ page }) => {
+test("la página de inicio de la web pública se ve bien", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Family Jump" })).toBeVisible();
-  await expect(page.getByText("Sistema en construcción.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // El pie siempre está, con sus datos y el menú lleva a su ancla.
+  await expect(
+    page.getByRole("contentinfo").getByRole("heading", { name: "Horarios" }),
+  ).toBeVisible();
+  // Sin dirección de reserva configurada no hay botón muerto.
+  await expect(page.getByRole("link", { name: "Reservar" })).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+});
+
+test("el menú de la web se usa en celular y en escritorio", async ({ page, isMobile }) => {
+  await page.goto("/");
+  await page.waitForLoadState("load");
+  await page.waitForTimeout(500);
+  if (isMobile) {
+    await page.getByRole("button", { name: "Abrir el menú" }).click();
+    await expect(page.getByRole("navigation", { name: "Menú del celular" })).toBeVisible();
+    await page.getByRole("link", { name: "Contacto" }).click();
+  } else {
+    await page
+      .getByRole("navigation", { name: "Principal" })
+      .getByRole("link", { name: "Contacto" })
+      .click();
+  }
+  await expect(page).toHaveURL(/#contacto$/);
   await expectNoHorizontalScroll(page);
 });
 

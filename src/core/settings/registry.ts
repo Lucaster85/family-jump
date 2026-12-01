@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MODULE_KEYS, type ModuleKey } from "../modules/modules";
+import { isSafeLink } from "../web/links";
 
 export type SettingScope = "platform" | "business";
 
@@ -90,6 +91,22 @@ export const SETTINGS = {
     defaultValue: { instagram: "", facebook: "", tiktok: "" },
     label: "Redes sociales",
     description: "Cuentas del negocio en redes sociales.",
+  }),
+  "business.web": define({
+    scope: "business",
+    name: "web",
+    schema: z.object({
+      /** A dónde lleva el botón "Reservar". Vacío: el botón no se muestra. */
+      bookingUrl: shortText(300).refine(
+        isSafeLink,
+        "Tiene que ser una dirección del sitio (como /reservar) o una que empiece con https://",
+      ),
+      whatsappFloating: z.boolean(),
+      footerNote: shortText(200),
+    }),
+    defaultValue: { bookingUrl: "", whatsappFloating: true, footerNote: "" },
+    label: "Web pública",
+    description: "Botón de reserva, botón flotante de WhatsApp y nota del pie de la web.",
   }),
   "business.security": define({
     scope: "business",

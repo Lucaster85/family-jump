@@ -10,6 +10,7 @@ import {
 } from "./rules";
 
 export * from "./rules";
+export * from "./summary";
 
 /**
  * Horario de una sede en una fecha ("AAAA-MM-DD"): si abre, sus tramos y si es feriado.

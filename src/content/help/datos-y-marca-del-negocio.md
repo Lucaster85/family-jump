@@ -1,13 +1,13 @@
 # Datos y marca del negocio
 
-Acá se cargan los datos que aparecen en la web, en los emails y en el sistema: el **nombre comercial**, el **logo**, los **colores**, el **contacto** y las **redes**. Los cambios se ven **enseguida**, sin que haga falta hacer nada más.
+Acá se cargan los datos que aparecen en la web, en los emails y en el sistema: el **nombre comercial**, el **logo**, los **colores**, el **contacto**, las **redes** y los ajustes de la **web pública**. Los cambios se ven **enseguida**, sin que haga falta hacer nada más.
 
 Necesitás el permiso **Configuración del negocio**.
 
 ## Cambiar los datos
 
 1. Entrá a **Más → Datos y marca**.
-2. Cada sección se guarda por separado: **Nombre comercial**, **Logo**, **Colores**, **Contacto** y **Redes sociales**.
+2. Cada sección se guarda por separado: **Nombre comercial**, **Logo**, **Colores**, **Contacto**, **Redes sociales** y **Web pública**.
 3. Cambiá lo que necesites y tocá el botón **Guardar** de esa sección.
 
 ## El logo
@@ -17,6 +17,16 @@ Tocá **Subir logo** y elegí una imagen **JPG, PNG o WebP** de hasta 10 MB. El 
 ## Los colores
 
 Escribí cada color como **#** y seis letras o números (por ejemplo **#1e40af**). Debajo ves una **vista previa** de los botones con los colores elegidos, **antes de guardar**. El texto de los botones se pone solo en blanco o negro, el que mejor se lea. Al guardar, **toda la aplicación** cambia de color en el pedido siguiente.
+
+## La web pública
+
+La web (`/`) se arma con estos datos: el nombre y el logo van en la cabecera, y el pie muestra la **dirección** (con el enlace **Cómo llegar**), el **teléfono**, el **email**, las **redes** y los **horarios** que cargaste en **Horarios de apertura**.
+
+En la sección **Web pública** de esta pantalla ajustás tres cosas:
+
+- **Dirección del botón Reservar:** escribí una dirección del sitio (como **/reservar**) o una que empiece con **https://**. Si la dejás **vacía, el botón no se muestra** en ningún lado (cabecera, inicio y pie).
+- **Nota del pie:** una frase corta que aparece en el inicio y en el pie (opcional).
+- **Botón flotante de WhatsApp:** aparece en todas las páginas si cargaste un número de WhatsApp en **Contacto**. Podés apagarlo.
 
 ## Seguridad
 
@@ -28,4 +38,4 @@ Los **módulos prendidos** y el **tema** de la instalación los cambia únicamen
 
 Todos los cambios quedan en la **auditoría**, con el antes y el después.
 
-<!-- ref: src/modules/settings/actions/settings-actions.ts, src/modules/settings/components/business-forms.tsx, src/modules/settings/components/security-form.tsx, src/modules/settings/components/platform-form.tsx, src/app/admin/configuracion/negocio/page.tsx, src/app/admin/configuracion/seguridad/page.tsx, src/app/admin/plataforma/page.tsx -->
+<!-- ref: src/modules/settings/actions/settings-actions.ts, src/modules/settings/components/business-forms.tsx, src/modules/settings/components/security-form.tsx, src/modules/settings/components/platform-form.tsx, src/modules/web/public-site.ts, src/ui/frames/public-frame.tsx, src/app/admin/configuracion/negocio/page.tsx, src/app/admin/configuracion/seguridad/page.tsx, src/app/admin/plataforma/page.tsx -->

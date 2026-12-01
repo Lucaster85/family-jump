@@ -23,6 +23,7 @@ describe("registro de configuración", () => {
         "business.identity",
         "business.security",
         "business.social",
+        "business.web",
         "platform.modules",
         "platform.theme",
       ].sort(),
