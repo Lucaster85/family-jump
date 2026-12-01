@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { buildMenu } from "@/core/auth/menu";
+import { enabledModules } from "@/core/modules";
 import { LoadingState } from "@/ui";
 import { AdminShell } from "@/modules/staff-auth/components/admin-shell";
 import { getActionRuntime } from "@/modules/_shared/runtime";
@@ -23,6 +24,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
       isSuperadmin: current.session.isSuperadmin,
       permissions,
       method: current.session.method,
+      modules: await enabledModules(),
     }).map((entry) => ({ href: entry.href, label: entry.label, iconName: entry.icon }));
   }
   return (

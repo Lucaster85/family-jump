@@ -91,7 +91,10 @@ describe("authorize", () => {
   it("el superadmin tiene todos los permisos sin ficha de personal", async () => {
     const root = session({ isSuperadmin: true, staffMemberId: null, locationIds: [] });
     for (const key of Object.keys(PERMISSIONS)) {
-      const actor = await authorize(context({ session: root, permissions: [] }), key as never);
+      const actor = await authorize(
+        context({ session: root, permissions: [], modulesOn: ["cms"] }),
+        key as never,
+      );
       expect(actor.actorId).toBe(root.userId);
       expect(actor.staffMemberId).toBeNull();
     }
@@ -138,13 +141,16 @@ describe("authorize", () => {
 });
 
 describe("catálogo de permisos", () => {
-  it("tiene los cuatro de D7 con los roles por defecto de D7", () => {
+  it("tiene los cuatro de D7 con sus roles por defecto, más los de la web", () => {
     expect(Object.keys(PERMISSIONS).sort()).toEqual([
       "audit.view",
       "devices.manage",
+      "faq.manage",
       "settings.manage",
       "staff.manage",
     ]);
+    expect(PERMISSIONS["faq.manage"].defaultRoles).toEqual(["admin"]);
+    expect(PERMISSIONS["faq.manage"].module).toBe("cms");
     for (const key of ["staff.manage", "settings.manage", "audit.view"] as const) {
       expect(PERMISSIONS[key].defaultRoles).toEqual(["admin"]);
     }

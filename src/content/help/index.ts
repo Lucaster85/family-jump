@@ -18,6 +18,24 @@ export interface HelpTopic {
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
+    id: "preguntas-frecuentes-de-la-web",
+    category: "Web",
+    title: "Preguntas frecuentes de la web",
+    keywords: [
+      "preguntas",
+      "frecuentes",
+      "faq",
+      "ayuda publica",
+      "web",
+      "ocultar",
+      "ordenar",
+      "respuesta",
+      "buscador",
+    ],
+    file: "preguntas-frecuentes-de-la-web.md",
+    screens: ["/admin/web/preguntas-frecuentes"],
+  },
+  {
     id: "auditoria",
     category: "Administración",
     title: "Ver qué se hizo en el sistema (auditoría)",

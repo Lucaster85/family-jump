@@ -1,3 +1,4 @@
+import type { ModuleKey } from "../modules/modules";
 import { PERMISSIONS, type PermissionKey } from "./permissions";
 
 /**
@@ -18,6 +19,8 @@ export interface MenuEntry {
   passwordOnly?: boolean;
   /** Solo para el superadmin. */
   superadminOnly?: boolean;
+  /** Módulo que tiene que estar prendido para que la entrada aparezca. */
+  module?: ModuleKey;
   position: number;
 }
 
@@ -103,6 +106,15 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
     position: 64,
   },
   {
+    href: "/admin/web/preguntas-frecuentes",
+    icon: "CircleHelp",
+    label: "Preguntas frecuentes",
+    group: "Web",
+    permission: "faq.manage",
+    module: "cms",
+    position: 55,
+  },
+  {
     href: "/admin/plataforma",
     icon: "Settings",
     label: "Plataforma",
@@ -130,12 +142,16 @@ export function buildMenu(options: {
   isSuperadmin: boolean;
   permissions: ReadonlySet<string> | ReadonlyMap<string, unknown>;
   method: "password" | "pin";
+  /** Módulos prendidos. Si no se pasa, no se filtra por módulo. */
+  modules?: ReadonlySet<string> | readonly string[];
 }): MenuEntry[] {
+  const enabled = options.modules ? new Set(options.modules) : null;
   const has = (permission: string) =>
     options.permissions instanceof Map
       ? options.permissions.has(permission)
       : (options.permissions as ReadonlySet<string>).has(permission);
   return ADMIN_MENU.filter((entry) => {
+    if (entry.module && enabled && !enabled.has(entry.module)) return false;
     if (entry.passwordOnly && options.method === "pin") return false;
     if (entry.superadminOnly) return options.isSuperadmin && options.method === "password";
     if (!entry.permission) return true;
