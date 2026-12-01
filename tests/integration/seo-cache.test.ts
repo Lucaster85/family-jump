@@ -197,6 +197,27 @@ describe("caché de contenido: lo que se edita se ve al instante", () => {
   });
 });
 
+describe("direcciones inventadas", () => {
+  it("una dirección que no puede ser de una página no se busca ni se guarda en la caché", async () => {
+    await asAdmin();
+    await publishedPage();
+    setContentCacheTtl(30_000);
+    for (const slug of [
+      "../x",
+      "Cumpleanos",
+      ".well-known",
+      "a/b",
+      "x".repeat(200),
+      "",
+      "%2e%2e",
+      "admin",
+    ])
+      expect(await getPublishedPage(slug, db), slug).toBeNull();
+    // Y la página de verdad sigue andando.
+    expect(await getPublishedPage("cumpleanos", db)).not.toBeNull();
+  });
+});
+
 describe("SEO por página", () => {
   it("guarda el título, la descripción y la imagen para compartir; sin mandarlos, no los toca; vacíos, los borra", async () => {
     await asAdmin();

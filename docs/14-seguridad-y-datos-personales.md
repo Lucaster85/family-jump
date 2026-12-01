@@ -119,6 +119,13 @@ El DNI no es un dato secreto: si alcanzara con escribirlo, cualquiera podría ve
 - **Vista previa de borradores:** exige sesión.
 - **Formulario de consulta:** captcha y límite de envíos.
 
+### 7.b. Estado de la etapa 1 (2026-12-01)
+
+Todo lo de esta sección está implementado y probado; el detalle de la revisión está en `etapas/etapa-1-revision-de-seguridad.md`. Dos precisiones:
+
+- **Formulario de consulta:** guarda el mensaje en la base (`contact_inquiries`), **sin la dirección IP**, y se lee solo con el permiso de la web. Son datos personales de quien escribió: la persona del local los **borra de la bandeja** (se borran de verdad, no se archivan) y conviene definir un plazo de conservación.
+- **Píxel de Meta y Analytics:** **no se construyeron** en la etapa 1; siguen pendientes junto con el aviso de cookies.
+
 ## 8. Infraestructura
 
 - **Backups:** copia automática diaria de la base fuera de Railway (cifrada, en almacenamiento privado), con **prueba de restauración** periódica. Copia previa a cada despliegue a producción con migraciones.

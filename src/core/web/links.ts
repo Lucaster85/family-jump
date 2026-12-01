@@ -12,7 +12,9 @@ export function safeLink(raw: string | null | undefined): string | null {
   if (/^(mailto|tel):[^\s]+$/i.test(value)) return value;
   try {
     const url = new URL(value);
-    if (url.protocol === "https:" && url.hostname) return url.toString();
+    // Sin usuario ni contraseña en la dirección: sirve para disfrazar a dónde lleva el link.
+    if (url.protocol === "https:" && url.hostname && !url.username && !url.password)
+      return url.toString();
   } catch {
     return null;
   }

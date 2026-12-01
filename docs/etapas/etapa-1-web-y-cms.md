@@ -1,6 +1,6 @@
 # Etapa 1: diseño, web pública y gestor de contenidos. Plan de ejecución
 
-> **BORRADOR para revisión del usuario** (escrito el 2026-11-30). **No se ejecuta hasta que el usuario lo apruebe**, porque la regla del proyecto es que sin plan de ejecución revisado Sonnet no decide nada por su cuenta (`10`, sección 1.c). Baja a detalle las 9 tareas de la etapa 1 de `10-plan-por-etapas.md` y sigue el formato de `etapa-0-base.md`.
+> **Plan aprobado por el usuario y ejecutado** (escrito y aprobado el 2026-11-30; ejecutado entre el 2026-11-30 y el 2026-12-01). La regla del proyecto es que sin plan de ejecución revisado Sonnet no decide nada por su cuenta (`10`, sección 1.c). Baja a detalle las 9 tareas de la etapa 1 de `10-plan-por-etapas.md` y sigue el formato de `etapa-0-base.md`.
 >
 > Lo que viene de decisiones del usuario está en `08`, `11`, `14` (sección 7), `17` (sección 3) y se referencia acá. **Todo lo que este plan define por primera vez está en la sección 2 como propuesta de Claude, sin confirmar.** Hay **cuatro puntos que cambian el alcance o contradicen un documento** (2.3): conviene mirarlos primero.
 
@@ -194,6 +194,14 @@ El orden prioriza lo que necesita la reserva web y deja el CMS completo al final
 ### W10. Cierre
 
 Revisión de seguridad **del código nuevo** (`14`, sección 7, y las reglas de `08`, sección 4): saneado de texto, enlaces, subidas, videos por identificador, vista previa con sesión, formulario de consulta con captcha y límite de envíos, y que **ninguna acción del CMS** escapa de `defineAction`. Suite completa, e2e a 360 px y escritorio, recorrido de todas las pantallas nuevas, y registro de horas **reales** de cada paso (la etapa 0 quedó sin ese dato).
+
+> **Registro del cierre (2026-12-01).**
+>
+> - **Revisión de seguridad hecha:** `etapa-1-revision-de-seguridad.md` (5 hallazgos corregidos, ocho riesgos aceptados o pendientes, entre ellos las claves que había en el historial de git).
+> - **Suite completa: la corre el usuario**, a pedido suyo, al terminar la etapa. Durante la ejecución solo se corrieron las pruebas de lo tocado en cada paso, más lint, tipos, formato y `db:check`; los e2e de cada paso se corrieron en celular y escritorio.
+> - **Qué se entregó:** 10 pasos (W1 a W10), 7 migraciones (0013 a 0019), 11 tipos de bloque (portada, texto, imagen, tarjetas, atracciones, galería, cumpleaños y eventos, preguntas frecuentes, contacto y mapa, botón de reserva, formulario de consulta), páginas con borrador, vista previa, publicación e historial, biblioteca de medios, banners programados, menú editable, rol de editor de contenidos, SEO, sitemap y caché. 23 temas de ayuda en total.
+> - **Tiempos (calibración):** los commits de cada paso están en el historial. De W1 (19:30) a W9 (21:52) pasaron **2 h 22 min de tiempo de pared** para nueve pasos, **incluyendo pausas del usuario y sus revisiones**, así que no se puede abrir por paso ni por tamaño. Con el mismo criterio de la etapa 0, **no se tocan las horas por tamaño de `10`** hasta que el usuario sume las suyas (revisión, decisiones y pruebas a mano). Lo que sí se vio: la ejecución con Sonnet fue **mucho más rápida que lo estimado**; lo que más llevó fue estabilizar las pruebas de punta a punta (esperas que no esperaban lo que creían) y los hallazgos de seguridad.
+> - **Lo que quedó afuera a propósito (sección 5) y lo que depende del usuario:** el diseño final con el material del cliente (hoy la identidad es neutra y sale de la configuración), el bloque de packs y precios (etapa 3), el botón de reserva real (etapa 4), el widget de Turnstile con claves reales, la subida real a R2 y el recorte probados a mano, la rotación de las claves y la limpieza del respaldo de git.
 
 ## 5. Qué queda afuera de la etapa 1
 
