@@ -601,6 +601,139 @@ test("un banner se programa, aparece en la web, y apagado o programado a futuro 
   await visitor.close();
 });
 
+test("un editor de contenidos entra y solo ve lo de la web: no existe personal, roles ni configuración", async ({
+  browser,
+}, testInfo) => {
+  const email = `editor-${unique()}@ejemplo.com`;
+  await admin.goto("/admin/personal");
+  await ready(admin);
+  await admin.getByRole("button", { name: "Agregar persona" }).click();
+  await fillFields(admin, {
+    Nombre: "Marta",
+    Apellido: "Marketing",
+    "Email (su nombre de usuario)": email,
+  });
+  await pickLookup(admin, /^Rol/, "Editor de contenidos");
+  await admin.getByRole("button", { name: "Agregar", exact: true }).click();
+  const temporary = ((await admin.getByTestId("temporary-password").textContent()) ?? "").trim();
+  await admin.getByRole("button", { name: "Ya la anoté" }).click();
+
+  const context = await browser.newContext(testInfo.project.use);
+  const page = await context.newPage();
+  await page.goto("/admin/ingresar");
+  await ready(page);
+  await fillFields(page, { Email: email, Contraseña: temporary });
+  await page.getByRole("button", { name: "Ingresar" }).click();
+  await fillFields(page, { "Contraseña nueva": "mi-clave-del-editor-de-contenidos-1" });
+  await page.getByRole("button", { name: "Cambiar contraseña" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+
+  // Su inicio ofrece las pantallas de la web y nada más.
+  const main = page.getByRole("main");
+  for (const name of [
+    "Páginas",
+    "Menú de la web",
+    "Banners",
+    "Medios",
+    "Consultas",
+    "Preguntas frecuentes",
+  ])
+    await expect(main.getByRole("link", { name }), name).toBeVisible();
+  for (const name of [
+    "Personal",
+    "Roles",
+    "Dispositivos",
+    "Auditoría",
+    "Horarios",
+    "Datos y marca",
+    "Plataforma",
+  ])
+    await expect(main.getByRole("link", { name, exact: true }), name).toHaveCount(0);
+
+  // Puede entrar a la web, y lo demás no existe para él.
+  await page.goto("/admin/web/menu");
+  await expect(page.getByRole("heading", { name: "Menú de la web" })).toBeVisible();
+  for (const screen of [
+    "/admin/personal",
+    "/admin/roles",
+    "/admin/configuracion/negocio",
+    "/admin/auditoria",
+  ]) {
+    await page.goto(screen);
+    await expectNotFound(page);
+  }
+  await context.close();
+});
+
+test("el menú de la web se edita: entradas propias en la cabecera y el pie, y se vuelve al automático", async ({
+  browser,
+}, testInfo) => {
+  const mark = unique();
+  const headerLabel = `Promos ${mark}`;
+  const footerLabel = `Cómo llegar ${mark}`;
+  await admin.goto("/admin/web/menu");
+  await ready(admin);
+
+  async function addEntry(card: string, label: string, url: string) {
+    const section = admin.getByRole("heading", { name: card, exact: true }).locator("xpath=..");
+    await section.getByRole("button", { name: "Agregar entrada" }).click();
+    const sheet = admin.getByRole("dialog");
+    await sheet.getByLabel("Texto", { exact: true }).fill(label);
+    await sheet.getByLabel("Lleva a").selectOption({ label: "Una dirección" });
+    await sheet.getByLabel("Dirección", { exact: true }).fill(url);
+    await sheet.getByRole("button", { name: "Guardar" }).click();
+    await expect(section.getByText(label)).toBeVisible();
+    return section;
+  }
+
+  // Una dirección peligrosa no se acepta.
+  const headerCard = admin
+    .getByRole("heading", { name: "Cabecera", exact: true })
+    .locator("xpath=..");
+  await headerCard.getByRole("button", { name: "Agregar entrada" }).click();
+  const sheet = admin.getByRole("dialog");
+  await sheet.getByLabel("Texto", { exact: true }).fill("Malo");
+  await sheet.getByLabel("Lleva a").selectOption({ label: "Una dirección" });
+  await sheet.getByLabel("Dirección", { exact: true }).fill("javascript:alert(1)");
+  await sheet.getByRole("button", { name: "Guardar" }).click();
+  await expect(sheet.getByText(/tiene que empezar con https:\/\//)).toBeVisible();
+  await admin.keyboard.press("Escape");
+
+  const header = await addEntry("Cabecera", headerLabel, "/promos");
+  const footer = await addEntry("Pie", footerLabel, "/como-llegar");
+
+  // El visitante ve las entradas propias en lugar del menú automático.
+  const visitor = await browser.newContext(testInfo.project.use);
+  const page = await visitor.newPage();
+  await page.goto("/");
+  await ready(page);
+  if (testInfo.project.name === "mobile")
+    await page.getByRole("button", { name: "Abrir el menú" }).click();
+  await expect(page.getByRole("link", { name: headerLabel }).first()).toHaveAttribute(
+    "href",
+    "/promos",
+  );
+  await expect(page.getByRole("link", { name: footerLabel })).toHaveAttribute(
+    "href",
+    "/como-llegar",
+  );
+  await expect(page.getByRole("link", { name: "Contacto", exact: true })).toHaveCount(0);
+
+  // Ocultar una entrada la saca; volver al menú automático las borra todas.
+  await header.getByRole("listitem").filter({ hasText: headerLabel }).getByRole("switch").click();
+  await expect(header.getByText("Oculta")).toBeVisible();
+  await header.getByRole("button", { name: "Volver al menú automático" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Volver al automático" }).click();
+  await expect(header.getByText(headerLabel)).toHaveCount(0);
+  await footer.getByRole("button", { name: "Volver al menú automático" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Volver al automático" }).click();
+  await expect(footer.getByText(footerLabel)).toHaveCount(0);
+  await page.reload();
+  await ready(page);
+  await expect(page.getByRole("link", { name: headerLabel })).toHaveCount(0);
+  await visitor.close();
+});
+
 // Recorrido de todas las pantallas del sistema interno: ninguna tiene que desbordar de costado ni estar
 // rota, en celular (360 px) y en escritorio. Es el "recorrido en celular" del cierre de la etapa.
 const SCREENS = [
@@ -615,6 +748,7 @@ const SCREENS = [
   "/admin/configuracion/feriados-y-dias-especiales",
   "/admin/configuracion/negocio",
   "/admin/configuracion/seguridad",
+  "/admin/web/menu",
   "/admin/web/paginas",
   "/admin/web/banners",
   "/admin/web/consultas",

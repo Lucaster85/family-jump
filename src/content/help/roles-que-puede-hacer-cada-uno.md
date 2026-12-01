@@ -22,6 +22,12 @@ El cambio vale **desde el pedido siguiente** para todas las personas con ese rol
 - Los roles **de sistema** (Admin y Encargado) **no se borran ni cambian de nivel**; sí se les puede cambiar el nombre.
 - **No se puede archivar un rol que tiene personas activas.**
 
+## El rol «Editor de contenidos»
+
+Es para alguien de marketing o comunicación que maneja la web **sin tocar nada más**. Viene con los permisos **Páginas de la web**, **Biblioteca de medios** y **Preguntas frecuentes de la web**, y por eso ve **solo el grupo Web** del menú (páginas, menú, banners, consultas, medios y preguntas frecuentes), su perfil y la ayuda. **No ve** personal, roles, dispositivos, auditoría ni configuración.
+
+Como **Páginas de la web** también da acceso a **Consultas** (lo que escribe la gente en el formulario, con sus datos de contacto), conviene dárselo a alguien de confianza. Es un rol común, no de sistema: se le pueden sacar o agregar permisos como a cualquier otro.
+
 ## Ver quién puede hacer algo
 
 Para saber **quién puede hacer una acción**, entrá a la pantalla de ese permiso: separa quién lo tiene **por su rol** y quién por un **permiso extra**.

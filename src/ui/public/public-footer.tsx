@@ -13,6 +13,8 @@ export interface PublicFooterData {
   whatsappUrl: string | null;
   hours: { days: string; hours: string }[];
   social: { label: string; href: string }[];
+  /** Enlaces del menú del pie (los carga el local). */
+  links: { label: string; href: string }[];
   /** Botones en píldora (reservar, preguntas frecuentes…). */
   buttons: { label: string; href: string }[];
 }
@@ -100,8 +102,24 @@ export function PublicFooter({ data }: { data: PublicFooterData }) {
           )}
         </section>
 
-        {data.buttons.length > 0 ? (
+        {data.buttons.length > 0 || data.links.length > 0 ? (
           <section aria-label="Accesos" className="flex flex-col items-start gap-3">
+            {data.links.length > 0 ? (
+              <nav aria-label="Enlaces del pie">
+                <ul className="flex flex-col">
+                  {data.links.map((link) => (
+                    <li key={`${link.label}-${link.href}`}>
+                      <a
+                        href={link.href}
+                        className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+                      >
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ) : null}
             {data.buttons.map((button) => (
               <PillLink key={button.href} href={button.href} tone="light">
                 {button.label}

@@ -7,6 +7,7 @@ import { enabledModules } from "@/core/modules";
 import { getSetting } from "@/core/settings";
 import { directionsLink, safeLink, socialLink, whatsappLink } from "@/core/web";
 import { publicMediaUrl } from "@/modules/_shared/brand";
+import { loadNavigation } from "@/core/web/navigation-store";
 import { getActiveBanners } from "./banners";
 import type { PublicFrameData } from "@/ui";
 
@@ -43,6 +44,7 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
       whatsappUrl: null,
       hours: [],
       social: [],
+      links: [],
       buttons: [],
     },
   };
@@ -58,6 +60,9 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
     ]);
     const cms = modules.includes("cms");
     const banners = await getActiveBanners(getDb());
+    // El menú que armó el local (si lo armó); si no, el automático. Con el módulo de la web apagado no hay menú propio.
+    const headerMenu = cms ? await loadNavigation(getDb(), "header") : null;
+    const footerLinks = cms ? ((await loadNavigation(getDb(), "footer")) ?? []) : [];
 
     // Se muestra la primera sede activa (por nombre). Con varias sedes, el diseño se define con el cliente.
     const db = getDb();
@@ -90,7 +95,7 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
     return {
       brandName: identity.name,
       logoUrl: publicMediaUrl(brand.logoKey),
-      menu: menuFor(cms),
+      menu: headerMenu ?? menuFor(cms),
       banner: banners.siteTop,
       homeBanner: banners.homeTop,
       bookingUrl,
@@ -105,6 +110,7 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
         whatsappUrl: whatsapp,
         hours: summarizeWeek(ranges),
         social: socials,
+        links: footerLinks,
         buttons: [
           ...(bookingUrl ? [{ label: "Reservar", href: bookingUrl }] : []),
           ...(cms ? [{ label: "Preguntas frecuentes", href: "/preguntas-frecuentes" }] : []),

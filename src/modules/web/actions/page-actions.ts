@@ -3,7 +3,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { DbExecutor } from "@/core/db/client";
-import { mediaAssets, pages, pageVersions } from "@/core/db/schema";
+import { mediaAssets, navigationItems, pages, pageVersions } from "@/core/db/schema";
 import { newId } from "@/core/ids";
 import {
   BLOCK_TYPES,
@@ -167,6 +167,8 @@ export const deletePageAction = defineAction({
   transactional: true,
   handler: async ({ id }, { db }) => {
     if (!(await getPage(db, id))) throw notFound();
+    // Las entradas del menú que llevaban a esta página se van con ella.
+    await db.delete(navigationItems).where(eq(navigationItems.pageId, id));
     await db.delete(pageVersions).where(eq(pageVersions.pageId, id));
     await db.delete(pages).where(eq(pages.id, id));
   },
