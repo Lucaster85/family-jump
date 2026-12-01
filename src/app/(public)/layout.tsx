@@ -1,14 +1,10 @@
 import { Suspense } from "react";
-import { getBusinessName } from "@/modules/_shared/brand";
-import { CustomerFrame, LoadingState } from "@/ui";
+import { getPublicSite } from "@/modules/web/public-site";
+import { LoadingState, PublicFrame } from "@/ui";
 
-// Páginas del cliente. El nombre del negocio sale de la configuración.
+// Web pública y páginas del cliente. Todo lo que se muestra sale de la configuración del negocio.
 async function Frame({ children }: { children: React.ReactNode }) {
-  return (
-    <CustomerFrame brandName={await getBusinessName()}>
-      <Suspense fallback={<LoadingState />}>{children}</Suspense>
-    </CustomerFrame>
-  );
+  return <PublicFrame data={await getPublicSite()}>{children}</PublicFrame>;
 }
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {

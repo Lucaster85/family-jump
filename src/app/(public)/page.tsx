@@ -1,9 +1,68 @@
-// Página de inicio provisoria de la etapa 0. Se reemplaza cuando exista la web pública.
-export default function Home() {
+import { icons } from "@/ui";
+import { getPublicSite } from "@/modules/web/public-site";
+import { PillLink, SectionBand } from "@/ui";
+
+// Inicio de la web pública. Hasta que el gestor de contenidos arme la portada editable, muestra
+// el nombre del negocio, cómo llegar y los horarios, todo desde la configuración.
+export default async function Home() {
+  const site = await getPublicSite();
+  const { footer } = site;
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center">
-      <h1 className="text-3xl font-semibold tracking-tight">Family Jump</h1>
-      <p className="max-w-xs text-base text-muted-foreground">Sistema en construcción.</p>
-    </div>
+    <>
+      <section className="mx-auto flex w-full max-w-5xl flex-col items-start gap-5 px-4 pb-12 pt-10 sm:pt-16">
+        <h1 className="text-4xl font-extrabold tracking-tight text-brand sm:text-6xl">
+          {site.brandName}
+        </h1>
+        {footer.note ? (
+          <p className="max-w-xl text-lg text-muted-foreground">{footer.note}</p>
+        ) : null}
+        <div className="flex flex-wrap gap-3">
+          {site.bookingUrl ? (
+            <PillLink href={site.bookingUrl} className="min-h-14 px-8 text-lg">
+              Reservar
+            </PillLink>
+          ) : null}
+          {site.whatsappUrl ? (
+            <PillLink href={site.whatsappUrl} tone="secondary" className="min-h-14 px-8 text-lg">
+              Escribinos por WhatsApp
+            </PillLink>
+          ) : null}
+        </div>
+      </section>
+
+      <SectionBand>
+        <div className="grid gap-6 sm:grid-cols-2">
+          <section aria-labelledby="home-where" className="flex flex-col gap-2">
+            <h2 id="home-where" className="flex items-center gap-2 text-2xl font-extrabold">
+              <icons.MapPin className="size-6" aria-hidden />
+              Dónde estamos
+            </h2>
+            <p className="text-lg">{footer.address || "Escribinos para coordinar tu visita."}</p>
+            {footer.directionsUrl ? (
+              <PillLink href={footer.directionsUrl} tone="light" className="self-start">
+                Cómo llegar
+              </PillLink>
+            ) : null}
+          </section>
+          <section aria-labelledby="home-hours" className="flex flex-col gap-2">
+            <h2 id="home-hours" className="flex items-center gap-2 text-2xl font-extrabold">
+              <icons.Clock className="size-6" aria-hidden />
+              Horarios
+            </h2>
+            {footer.hours.length > 0 ? (
+              <ul className="flex flex-col gap-1 text-lg">
+                {footer.hours.map((line) => (
+                  <li key={line.days}>
+                    <span className="font-bold">{line.days}:</span> {line.hours}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-lg">Consultanos los horarios.</p>
+            )}
+          </section>
+        </div>
+      </SectionBand>
+    </>
   );
 }

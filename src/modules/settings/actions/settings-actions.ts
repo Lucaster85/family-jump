@@ -110,6 +110,18 @@ export const saveSocialAction = defineAction({
   handler: async (value, { db, staff }) => change(db, staff!, "business.social", value),
 });
 
+export const saveWebAction = defineAction({
+  name: "settings.saveWeb",
+  access,
+  input: z.object({
+    bookingUrl: text(300),
+    whatsappFloating: z.boolean(),
+    footerNote: text(200),
+  }),
+  transactional: true,
+  handler: async (value, { db, staff }) => change(db, staff!, "business.web", value),
+});
+
 /** Los valores de seguridad de D5: PIN, bloqueos, sesiones y contraseñas. */
 export const saveSecurityAction = defineAction({
   name: "settings.saveSecurity",
