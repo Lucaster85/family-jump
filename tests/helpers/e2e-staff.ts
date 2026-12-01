@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { totpCode, totpStep } from "../../src/core/staff-auth/totp";
 import { E2E_SUPERADMIN } from "./e2e-global-setup";
 import { freshTotpFor } from "./e2e-totp";
@@ -11,6 +11,15 @@ export const unique = () => `${Date.now()}${counter++}`;
 export async function ready(page: Page) {
   await page.waitForLoadState("load");
   await page.waitForTimeout(600);
+}
+
+/**
+ * Toca un elemento llevándolo antes al medio de la pantalla. En celular, el menú de abajo es fijo y
+ * Playwright puede dejar el botón justo detrás de él; una persona simplemente seguiría bajando.
+ */
+export async function tap(locator: Locator) {
+  await locator.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await locator.click();
 }
 
 export const field = (page: Page, label: string) =>

@@ -10,7 +10,8 @@ try {
 // Las claves de las pruebas se comparten con los procesos de prueba (para leer el segundo factor de la base).
 process.env.STAFF_SESSION_SECRET = "otra-clave-e2e-del-personal-de-al-menos-32-caracteres";
 
-const PORT = 3100;
+// El puerto se puede cambiar (E2E_PORT) si otro proceso ya usa el 3100: así las pruebas no reutilizan por error un servidor de desarrollo.
+const PORT = Number(process.env.E2E_PORT ?? 3100);
 const testDatabaseUrl = process.env.TEST_DATABASE_URL ?? "";
 
 export default defineConfig({
@@ -49,6 +50,18 @@ export default defineConfig({
       MIGRATION_DATABASE_URL: testDatabaseUrl,
       TEST_DATABASE_URL: testDatabaseUrl,
       EMAIL_PROVIDER: "none",
+      // Las pruebas no usan servicios reales aunque el .env local los tenga configurados.
+      GOOGLE_CLIENT_ID: "",
+      GOOGLE_CLIENT_SECRET: "",
+      RESEND_API_KEY: "",
+      EMAIL_FROM: "",
+      R2_ENDPOINT: "",
+      R2_ACCESS_KEY_ID: "",
+      R2_SECRET_ACCESS_KEY: "",
+      R2_PUBLIC_BUCKET: "",
+      R2_PUBLIC_BASE_URL: "",
+      R2_PRIVATE_BUCKET: "",
+      SENTRY_DSN: "",
       BETTER_AUTH_SECRET: "una-clave-de-pruebas-e2e-de-al-menos-32-caracteres",
       STAFF_SESSION_SECRET: "otra-clave-e2e-del-personal-de-al-menos-32-caracteres",
       SUPERADMIN_EMAIL: "superadmin-e2e@ejemplo.com",

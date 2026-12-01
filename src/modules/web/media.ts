@@ -21,6 +21,10 @@ export function toMediaView(row: MediaRow, baseUrl = getEnv().R2_PUBLIC_BASE_URL
     tags: row.tags ?? [],
     thumbnailUrl: thumb ? urlOf(thumb.key) : null,
     fullUrl: largest ? urlOf(largest.key) : null,
+    sources: variants.flatMap((variant) => {
+      const url = urlOf(variant.key);
+      return url ? [{ width: variant.width, url }] : [];
+    }),
     width: row.width,
     height: row.height,
     provider: row.externalProvider as VideoProvider | null,

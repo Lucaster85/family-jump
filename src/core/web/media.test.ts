@@ -97,6 +97,7 @@ describe("filterMedia y allTags", () => {
     tags: [],
     thumbnailUrl: null,
     fullUrl: null,
+    sources: [],
     width: null,
     height: null,
     provider: null,

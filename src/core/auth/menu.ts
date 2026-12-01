@@ -106,6 +106,15 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
     position: 64,
   },
   {
+    href: "/admin/web/paginas",
+    icon: "FileText",
+    label: "Páginas",
+    group: "Web",
+    permission: "web.manage",
+    module: "cms",
+    position: 52,
+  },
+  {
     href: "/admin/web/medios",
     icon: "Images",
     label: "Medios",

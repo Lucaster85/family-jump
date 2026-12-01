@@ -47,10 +47,11 @@ test("la política de contenido no bloquea nada en las pantallas principales", a
 
 test("el alta de cuentas tiene límite de pedidos por dirección IP (5 por hora)", async ({
   request,
+  baseURL,
 }) => {
   const headers = {
     "x-forwarded-for": `172.16.${Date.now() % 250}.${Math.floor(Math.random() * 250)}`,
-    origin: "http://localhost:3100",
+    origin: new URL(baseURL!).origin,
   };
   const signUp = (n: number) =>
     request.post("/api/auth/sign-up/email", {

@@ -5,6 +5,7 @@ import {
   loginAsSuperadmin,
   logout,
   ready,
+  tap,
   unique,
 } from "../helpers/e2e-staff";
 
@@ -148,7 +149,7 @@ test("se enrola un puesto y una persona opera con su PIN; en el puesto no existe
   await expect(admin).toHaveURL(/\/admin\/personal\/[0-9A-Z]{26}/);
   await ready(admin);
   await fillFields(admin, { "PIN nuevo (de 4 a 6 números)": "5927" });
-  await admin.getByRole("button", { name: "Fijar o reiniciar PIN" }).click();
+  await tap(admin.getByRole("button", { name: "Fijar o reiniciar PIN" }));
   await expect(admin.getByText("PIN guardado")).toBeVisible();
 
   // Se enrola ESTE navegador como puesto.
@@ -303,6 +304,94 @@ test("la biblioteca de medios agrega un video, lo busca por etiqueta, lo edita y
   await expect(admin.getByRole("button", { name: `Nuevo ${tag}` })).toHaveCount(0);
 });
 
+test("se arma una página con bloques, se previsualiza, se publica y se ve en la web sin sesión", async ({
+  browser,
+}, testInfo) => {
+  const slug = `pagina-${unique()}`;
+  const title = `Página ${slug}`;
+  await admin.goto("/admin/web/paginas");
+  await ready(admin);
+
+  // Una dirección reservada no se acepta.
+  await admin.getByRole("button", { name: "Nueva página" }).click();
+  const sheet = admin.getByRole("dialog");
+  await sheet.getByLabel("Título").fill(title);
+  await sheet.getByLabel("Dirección").fill("reservar");
+  await sheet.getByRole("button", { name: "Crear" }).click();
+  await expect(sheet.getByText(/reservada por el sistema/)).toBeVisible();
+
+  await sheet.getByLabel("Dirección").fill(slug);
+  await sheet.getByRole("button", { name: "Crear" }).click();
+  await expect(admin).toHaveURL(/\/admin\/web\/paginas\/[0-9A-Z]{26}/);
+  await ready(admin);
+  await expect(admin.getByText("Sin publicar").first()).toBeVisible();
+  await expect(admin.getByText("La página está vacía")).toBeVisible();
+
+  // Agrega un bloque de texto.
+  await admin.getByRole("button", { name: "Agregar bloque" }).click();
+  await admin.getByRole("button", { name: /^Texto/ }).click();
+  const editor = admin.getByRole("dialog");
+  await editor.getByLabel("Título", { exact: true }).fill("Nuestra historia");
+  await editor.getByLabel("Texto", { exact: true }).fill("Somos **familia** y saltamos juntos.");
+  await editor.getByRole("button", { name: "Listo" }).click();
+  await expect(admin.getByText("Cambios sin guardar")).toBeVisible();
+
+  // Agrega una portada incompleta: se puede guardar el borrador, pero no publicar.
+  await admin.getByRole("button", { name: "Agregar bloque" }).click();
+  await admin.getByRole("button", { name: /^Portada/ }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Listo" }).click();
+  await admin.getByRole("button", { name: "Guardar borrador" }).click();
+  await expect(admin.getByText("Cambios sin guardar")).toHaveCount(0);
+  await admin.getByRole("button", { name: "Publicar", exact: true }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Publicar" }).click();
+  await expect(admin.getByText(/Bloque 2: Portada: Falta el título/)).toBeVisible();
+
+  // Se borra la portada incompleta y se publica.
+  await admin.getByRole("button", { name: "Borrar el bloque 2" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Borrar" }).click();
+  await admin.getByRole("button", { name: "Publicar", exact: true }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Publicar" }).click();
+  await expect(admin.getByText("Publicada").first()).toBeVisible();
+
+  // Un visitante la ve, con su texto enriquecido.
+  const visitor = await browser.newContext(testInfo.project.use);
+  const page = await visitor.newPage();
+  await page.goto(`/${slug}`);
+  await ready(page);
+  await expect(page.getByRole("heading", { level: 2, name: "Nuestra historia" })).toBeVisible();
+  await expect(page.locator("strong", { hasText: "familia" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeAttached();
+
+  // Editar y guardar el borrador NO cambia lo publicado.
+  await admin.getByRole("button", { name: "Editar el bloque 1" }).click();
+  await admin.getByRole("dialog").getByLabel("Título", { exact: true }).fill("Título nuevo");
+  await admin.getByRole("dialog").getByRole("button", { name: "Listo" }).click();
+  await admin.getByRole("button", { name: "Guardar borrador" }).click();
+  await expect(admin.getByText("Con cambios sin publicar").first()).toBeVisible();
+  await page.reload();
+  await ready(page);
+  await expect(page.getByRole("heading", { level: 2, name: "Nuestra historia" })).toBeVisible();
+
+  // La vista previa muestra el borrador (con sesión), y sin sesión no existe.
+  await admin.getByRole("button", { name: "Vista previa" }).click();
+  await expect(admin).toHaveURL(/\/vista-previa\/[0-9A-Z]{26}/);
+  await expect(admin.getByRole("heading", { level: 2, name: "Título nuevo" })).toBeVisible();
+  await expect(admin.getByText(/Vista previa del borrador/)).toBeVisible();
+  const previewUrl = admin.url();
+  await page.goto(previewUrl);
+  await expect(page.getByText("This page could not be found.")).toBeVisible();
+
+  // Sacarla de la web: el visitante ya no la ve.
+  await admin.getByRole("link", { name: "Volver al editor" }).click();
+  await ready(admin);
+  await admin.getByRole("button", { name: "Sacar de la web" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Sacar" }).click();
+  await expect(admin.getByText("Sin publicar").first()).toBeVisible();
+  await page.goto(`/${slug}`);
+  await expect(page.getByText("This page could not be found.")).toBeVisible();
+  await visitor.close();
+});
+
 // Recorrido de todas las pantallas del sistema interno: ninguna tiene que desbordar de costado ni estar
 // rota, en celular (360 px) y en escritorio. Es el "recorrido en celular" del cierre de la etapa.
 const SCREENS = [
@@ -317,6 +406,7 @@ const SCREENS = [
   "/admin/configuracion/feriados-y-dias-especiales",
   "/admin/configuracion/negocio",
   "/admin/configuracion/seguridad",
+  "/admin/web/paginas",
   "/admin/web/medios",
   "/admin/web/preguntas-frecuentes",
   "/admin/plataforma",

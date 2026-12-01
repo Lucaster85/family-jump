@@ -1,5 +1,7 @@
 import { connection } from "next/server";
 import { icons } from "@/ui";
+import { PageView } from "@/modules/web/components/page-view";
+import { getPublishedHome } from "@/modules/web/pages";
 import { getPublicSite } from "@/modules/web/public-site";
 import { PillLink, SectionBand } from "@/ui";
 
@@ -8,6 +10,9 @@ import { PillLink, SectionBand } from "@/ui";
 export default async function Home() {
   // Se arma en cada pedido con la configuración del negocio, nunca al construir.
   await connection();
+  // Si el local armó y publicó su página de inicio en el gestor de contenidos, esa es la portada.
+  const home = await getPublishedHome().catch(() => null);
+  if (home) return <PageView content={home} />;
   const site = await getPublicSite();
   const { footer } = site;
   return (

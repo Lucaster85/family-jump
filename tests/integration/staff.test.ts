@@ -118,6 +118,7 @@ describe("datos iniciales", () => {
       "media.manage",
       "settings.manage",
       "staff.manage",
+      "web.manage",
     ]);
     expect(await byRole("manager")).toEqual(["devices.manage"]);
     expect(await byRole("reception")).toEqual([]);

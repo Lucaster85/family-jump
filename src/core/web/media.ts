@@ -107,6 +107,8 @@ export interface MediaItemView {
   thumbnailUrl: string | null;
   /** Imágenes: dirección de la versión más grande. */
   fullUrl: string | null;
+  /** Imágenes: todas las variantes (ancho y dirección), de menor a mayor, para `srcset`. */
+  sources: { width: number; url: string }[];
   width: number | null;
   height: number | null;
   provider: VideoProvider | null;

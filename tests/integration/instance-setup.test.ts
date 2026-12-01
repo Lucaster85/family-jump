@@ -124,6 +124,7 @@ describe("alta de una instancia sobre una base vacía", () => {
         "media.manage",
         "settings.manage",
         "staff.manage",
+        "web.manage",
       ]);
 
       expect(await sizeOf(conn, "roles")).toBe(7); // los cargó la migración

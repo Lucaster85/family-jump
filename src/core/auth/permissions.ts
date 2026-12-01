@@ -59,6 +59,15 @@ export const PERMISSIONS = {
     allowsPin: false,
     defaultRoles: ["admin"],
   }),
+  "web.manage": permission({
+    group: "Web",
+    name: "Páginas de la web",
+    description: "Crear, editar, publicar y borrar las páginas de la web.",
+    module: "cms",
+    hasValue: false,
+    allowsPin: false,
+    defaultRoles: ["admin"],
+  }),
   "media.manage": permission({
     group: "Web",
     name: "Biblioteca de medios",
