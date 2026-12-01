@@ -22,6 +22,8 @@ describe("safeLink", () => {
       "ftp://ejemplo.com",
       "reservar",
       "https://",
+      "https://usuario:clave@ejemplo.com",
+      "https://ejemplo.com@otro-sitio.com",
       "/con espacio",
     ]) {
       expect(safeLink(bad), bad).toBeNull();

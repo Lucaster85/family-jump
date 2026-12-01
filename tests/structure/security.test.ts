@@ -91,3 +91,45 @@ describe("estructura: lookups", () => {
     expect([...ALLOWED_LOOKUP_FIELDS]).toEqual(["id", "name", "code", "order", "level", "active"]);
   });
 });
+
+describe("estructura: pantallas de administración de la web", () => {
+  it("toda pantalla de Web exige el permiso con el mismo helper que las acciones", () => {
+    const pages = walk(path.join(root, "src/app/admin/web")).filter((file) =>
+      /page\.tsx$/.test(file),
+    );
+    expect(pages.length).toBeGreaterThan(0);
+    const unguarded = pages
+      .filter(
+        (file) =>
+          !/await requirePermission\(\s*["'][a-z]+\.[a-z]+["']\s*\)/.test(
+            readFileSync(file, "utf8"),
+          ),
+      )
+      .map((file) => path.relative(root, file));
+    expect(unguarded, "Estas pantallas no llaman a requirePermission").toEqual([]);
+  });
+
+  it("la vista previa de borradores también exige el permiso", () => {
+    const source = readFileSync(
+      path.join(root, "src/app/(public)/vista-previa/[id]/page.tsx"),
+      "utf8",
+    );
+    expect(source).toMatch(/await requirePermission\(\s*["']web\.manage["']\s*\)/);
+    expect(source).toMatch(/robots:\s*\{\s*index:\s*false/);
+  });
+
+  it("ningún bloque dibuja HTML crudo: el único dangerouslySetInnerHTML permitido es el de datos propios (JSON-LD, SVG de QR, estilo de marca)", () => {
+    const allowed = new Set([
+      "src/ui/qr-code.tsx",
+      "src/app/brand-style.tsx",
+      "src/app/(public)/page.tsx",
+      "src/app/(public)/preguntas-frecuentes/page.tsx",
+    ]);
+    const offenders = walk(path.join(root, "src"))
+      .filter((file) => /\.tsx$/.test(file) && !/\.test\.tsx$/.test(file))
+      .filter((file) => readFileSync(file, "utf8").includes("dangerouslySetInnerHTML"))
+      .map((file) => path.relative(root, file))
+      .filter((file) => !allowed.has(file));
+    expect(offenders).toEqual([]);
+  });
+});

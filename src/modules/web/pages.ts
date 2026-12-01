@@ -4,6 +4,7 @@ import { mediaAssets } from "@/core/db/schema";
 import { isModuleEnabled } from "@/core/modules";
 import { blocksMediaIds } from "@/core/web/blocks";
 import { cachedContent } from "@/core/web/content-cache";
+import { slugSchema } from "@/core/web/pages";
 import { loadPublishedHome, loadPublishedPage, type PublishedPage } from "@/core/web/page-store";
 import { toMediaView } from "./media";
 import type { MediaItemView } from "@/core/web";
@@ -115,6 +116,9 @@ export async function getPublishedPage(
   slug: string,
   db: DbExecutor = getDb(),
 ): Promise<PageContent | null> {
+  // Una dirección que no puede ser de una página (mayúsculas, puntos, barras, algo larguísimo) ni se busca ni se guarda
+  // en la caché: así nadie llena la memoria pidiendo direcciones inventadas.
+  if (!slugSchema.safeParse(slug).success) return null;
   if (!(await isModuleEnabled("cms"))) return null;
   return loadCached(db, `page:${slug}`, () => loadPublishedPage(db, slug));
 }
