@@ -125,3 +125,29 @@ export const contactInquiries = mysqlTable(
   },
   (table) => [index("contact_inquiries_created_idx").on(table.createdAt)],
 );
+
+/**
+ * Banners promocionales de la web (1.5). Aparece el activo y vigente de mayor prioridad de cada
+ * ubicación; fuera de su ventana (`starts_at` a `ends_at`, en UTC) desaparece solo.
+ */
+export const banners = mysqlTable(
+  "banners",
+  {
+    id: primaryKeyColumn(),
+    /** Nombre interno, para reconocerlo en la lista. */
+    title: varchar("title", { length: 80 }).notNull(),
+    /** `site_top` (todas las páginas) o `home_top` (solo el inicio). */
+    placement: varchar("placement", { length: 20 }).notNull(),
+    imageDesktopId: idColumn("image_desktop_id"),
+    imageMobileId: idColumn("image_mobile_id"),
+    text: varchar("text", { length: 120 }),
+    buttonText: varchar("button_text", { length: 30 }),
+    buttonTarget: varchar("button_target", { length: 300 }),
+    startsAt: dateTimeColumn("starts_at"),
+    endsAt: dateTimeColumn("ends_at"),
+    priority: int("priority").notNull().default(0),
+    active: boolean("active").notNull().default(true),
+    ...auditColumns(),
+  },
+  (table) => [index("banners_placement_idx").on(table.placement, table.active)],
+);

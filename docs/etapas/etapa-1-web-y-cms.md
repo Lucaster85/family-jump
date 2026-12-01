@@ -145,6 +145,15 @@ El orden prioriza lo que necesita la reserva web y deja el CMS completo al final
 - **Pruebas:** unitarias de la selección (con reloj simulado); integración de permisos y de que `button_target` rechaza `javascript:`; e2e de cargar y ver.
 - **Ayuda:** tema "Banners promocionales".
 
+> **Anotaciones al ejecutar W7 (2026-11-30):**
+>
+> - Tabla `banners` (migración 0017). Dos ubicaciones: **arriba de todas las páginas** (`site_top`, dentro del marco público) y **arriba del inicio** (`home_top`).
+> - Las fechas se escriben en la **hora del negocio** (la zona de la primera sede activa; si no hay, Argentina) y se guardan en UTC. Se agregan `fromLocalInput` y `toLocalInput` a `src/core/dates.ts`.
+> - Se muestra **un banner por ubicación**: el vigente de mayor prioridad (0 a 100); en un empate, el que empezó más tarde. Fuera de su ventana desaparece solo, **sin intervención y sin tarea programada**, porque hoy la web se arma en cada pedido.
+> - Si falta una de las dos fotos (escritorio o celular), se usa la otra en los dos tamaños. Un banner puede ser solo texto (franja del color de la marca).
+> - Una foto usada por un banner, esté o no activo, **no se borra** de la biblioteca (`bannerMediaUsage`).
+> - Pendiente para W9: la caché de contenido tiene que vencer en el próximo cambio de banners; `nextBannerChange` calcula ese instante.
+
 ### W8. Editor de contenidos y menú (1.8)
 
 - **Migración** que agrega el rol de sistema "Editor de contenidos" (ULID fijo) con `web.manage`, `media.manage` y `faq.manage`, y los permisos nuevos al catálogo; el admin los recibe por defecto (mecanismo de `permission_defaults_applied`).

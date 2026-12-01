@@ -7,6 +7,7 @@ import { enabledModules } from "@/core/modules";
 import { getSetting } from "@/core/settings";
 import { directionsLink, safeLink, socialLink, whatsappLink } from "@/core/web";
 import { publicMediaUrl } from "@/modules/_shared/brand";
+import { getActiveBanners } from "./banners";
 import type { PublicFrameData } from "@/ui";
 
 /** Menú de cabecera. Fijo por ahora; el gestor de contenidos lo vuelve editable. */
@@ -28,6 +29,8 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
     brandName: "Family Jump",
     logoUrl: null,
     menu: menuFor(false),
+    banner: null,
+    homeBanner: null,
     bookingUrl: null,
     whatsappUrl: null,
     footer: {
@@ -54,6 +57,7 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
       enabledModules(),
     ]);
     const cms = modules.includes("cms");
+    const banners = await getActiveBanners(getDb());
 
     // Se muestra la primera sede activa (por nombre). Con varias sedes, el diseño se define con el cliente.
     const db = getDb();
@@ -87,6 +91,8 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
       brandName: identity.name,
       logoUrl: publicMediaUrl(brand.logoKey),
       menu: menuFor(cms),
+      banner: banners.siteTop,
+      homeBanner: banners.homeTop,
       bookingUrl,
       whatsappUrl: web.whatsappFloating ? whatsapp : null,
       footer: {

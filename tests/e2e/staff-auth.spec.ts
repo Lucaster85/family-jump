@@ -535,6 +535,72 @@ test("el historial guarda cada publicación y se puede volver a una versión ant
   await visitor.close();
 });
 
+test("un banner se programa, aparece en la web, y apagado o programado a futuro no se ve", async ({
+  browser,
+}, testInfo) => {
+  const mark = unique();
+  const nowText = `Promo vigente ${mark}`;
+  const futureText = `Promo futura ${mark}`;
+  await admin.goto("/admin/web/banners");
+  await ready(admin);
+
+  async function create(name: string, text: string, startsAt?: string) {
+    await admin.getByRole("button", { name: "Nuevo banner" }).click();
+    const sheet = admin.getByRole("dialog");
+    await sheet.getByLabel("Nombre", { exact: true }).fill(name);
+    await sheet.getByLabel("Texto", { exact: true }).fill(text);
+    await sheet.getByLabel("Prioridad").fill("100");
+    if (startsAt) await sheet.getByLabel("Comienza").fill(startsAt);
+    // La vista previa muestra el texto antes de guardar, en celular y en escritorio.
+    await expect(sheet.getByLabel("Vista previa en celular").getByText(text)).toBeVisible();
+    await expect(sheet.getByLabel("Vista previa en escritorio").getByText(text)).toBeVisible();
+    await sheet.getByRole("button", { name: "Guardar" }).click();
+  }
+
+  // Un banner sin botón con link no se acepta a medias.
+  await admin.getByRole("button", { name: "Nuevo banner" }).click();
+  const sheet = admin.getByRole("dialog");
+  await sheet.getByLabel("Nombre", { exact: true }).fill("Incompleto");
+  await sheet.getByLabel("Texto", { exact: true }).fill("Texto");
+  await sheet.getByLabel("Texto del botón").fill("Ver");
+  await sheet.getByRole("button", { name: "Guardar" }).click();
+  await expect(sheet.getByText(/texto y el link juntos/)).toBeVisible();
+  await admin.keyboard.press("Escape");
+
+  await create(`Vigente ${mark}`, nowText);
+  const live = admin.getByRole("listitem").filter({ hasText: `Vigente ${mark}` });
+  await expect(live.getByText("Se ve ahora")).toBeVisible();
+
+  await create(`Futuro ${mark}`, futureText, "2099-01-01T10:00");
+  const future = admin.getByRole("listitem").filter({ hasText: `Futuro ${mark}` });
+  await expect(future.getByText("Programado")).toBeVisible();
+
+  // Un visitante ve el vigente (arriba de la web) y no el programado a futuro.
+  const visitor = await browser.newContext(testInfo.project.use);
+  const page = await visitor.newPage();
+  await page.goto("/");
+  await ready(page);
+  await expect(
+    page.getByRole("complementary", { name: "Promoción" }).getByText(nowText),
+  ).toBeVisible();
+  await expect(page.getByText(futureText)).toHaveCount(0);
+
+  // Apagarlo lo saca de la web, aunque esté dentro de sus fechas.
+  await live.getByRole("switch").click();
+  await expect(live.getByText("Apagado")).toBeVisible();
+  await page.reload();
+  await ready(page);
+  await expect(page.getByText(nowText)).toHaveCount(0);
+
+  // Limpieza: se borran los dos.
+  for (const card of [live, future]) {
+    await card.getByRole("button", { name: "Borrar" }).click();
+    await admin.getByRole("dialog").getByRole("button", { name: "Borrar" }).click();
+  }
+  await expect(admin.getByText(`Vigente ${mark}`)).toHaveCount(0);
+  await visitor.close();
+});
+
 // Recorrido de todas las pantallas del sistema interno: ninguna tiene que desbordar de costado ni estar
 // rota, en celular (360 px) y en escritorio. Es el "recorrido en celular" del cierre de la etapa.
 const SCREENS = [
@@ -550,6 +616,7 @@ const SCREENS = [
   "/admin/configuracion/negocio",
   "/admin/configuracion/seguridad",
   "/admin/web/paginas",
+  "/admin/web/banners",
   "/admin/web/consultas",
   "/admin/web/medios",
   "/admin/web/preguntas-frecuentes",

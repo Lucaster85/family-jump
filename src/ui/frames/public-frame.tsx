@@ -2,6 +2,7 @@ import * as React from "react";
 import { ToastProvider } from "../toast";
 import { PublicFooter, type PublicFooterData } from "../public/public-footer";
 import { PublicHeader, type PublicNavItem } from "../public/public-header";
+import { PublicBanner, type BannerView } from "../public/public-banner";
 import { WhatsAppButton } from "../public/whatsapp-button";
 
 export interface PublicFrameData {
@@ -13,6 +14,10 @@ export interface PublicFrameData {
   /** Dirección de WhatsApp para el botón flotante (`null`: no se muestra). */
   whatsappUrl: string | null;
   footer: PublicFooterData;
+  /** Banner de todas las páginas (el activo y vigente de mayor prioridad), o `null`. */
+  banner: BannerView | null;
+  /** Banner del inicio, o `null`. */
+  homeBanner: BannerView | null;
 }
 
 /** Marco de la web pública y de las páginas del cliente: cabecera, contenido, pie y WhatsApp flotante. */
@@ -26,6 +31,7 @@ export function PublicFrame({
   return (
     <ToastProvider>
       <div className="flex min-h-dvh flex-col">
+        {data.banner ? <PublicBanner banner={data.banner} /> : null}
         <PublicHeader
           brandName={data.brandName}
           logoUrl={data.logoUrl}
