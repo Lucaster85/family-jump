@@ -29,6 +29,8 @@ export const RATE_LIMITS = {
   otpPerIp: { limit: 20, windowSeconds: 60 * 60 },
   /** Reenvío del código de verificación. */
   resendCode: { limit: 5, windowSeconds: 60 * 60 },
+  /** Consultas por el formulario público de la web, desde una misma IP. */
+  inquiry: { limit: 5, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;
 
 /** Las claves se arman con texto normalizado y se acortan para entrar en la columna. */

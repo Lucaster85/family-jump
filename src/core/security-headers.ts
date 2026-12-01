@@ -29,7 +29,8 @@ export function buildContentSecurityPolicy({
     "font-src 'self'",
     "connect-src 'self'",
     // Solo los reproductores de YouTube (sin cookies) y de Vimeo, que es lo único que acepta la biblioteca de medios.
-    "frame-src https://www.youtube-nocookie.com https://player.vimeo.com",
+    // También el desafío de Cloudflare Turnstile (protección del formulario de consulta).
+    "frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

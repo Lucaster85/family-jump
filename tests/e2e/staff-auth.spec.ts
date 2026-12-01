@@ -464,6 +464,7 @@ const SCREENS = [
   "/admin/configuracion/negocio",
   "/admin/configuracion/seguridad",
   "/admin/web/paginas",
+  "/admin/web/consultas",
   "/admin/web/medios",
   "/admin/web/preguntas-frecuentes",
   "/admin/plataforma",

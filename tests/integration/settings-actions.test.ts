@@ -261,6 +261,28 @@ describe("logo", () => {
 });
 
 describe("plataforma (solo superadmin)", () => {
+  it("la clave pública de Turnstile la cambia solo el superadmin, junto con los módulos", async () => {
+    asSuperadmin();
+    expect(await getSetting("platform.captcha")).toEqual({ turnstileSiteKey: "" });
+    expect(
+      await savePlatformAction({
+        modules: ["cms"],
+        theme: "default",
+        turnstileSiteKey: " 0x4AAA-clave ",
+      }),
+    ).toMatchObject({ ok: true });
+    expect(await getSetting("platform.captcha")).toEqual({ turnstileSiteKey: "0x4AAA-clave" });
+    // Sin mandar la clave, no se toca.
+    expect(await savePlatformAction({ modules: ["cms"], theme: "default" })).toMatchObject({
+      ok: true,
+    });
+    expect(await getSetting("platform.captcha")).toEqual({ turnstileSiteKey: "0x4AAA-clave" });
+    await asAdmin();
+    expect(
+      await savePlatformAction({ modules: ["cms"], theme: "default", turnstileSiteKey: "otra" }),
+    ).toMatchObject({ ok: false, code: "superadmin_only" });
+  });
+
   it("un admin del cliente no puede cambiar los módulos ni el tema, aunque tenga el permiso de configuración", async () => {
     await asAdmin();
     expect(await savePlatformAction({ modules: ["bookings"], theme: "otro" })).toMatchObject({

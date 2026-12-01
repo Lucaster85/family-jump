@@ -24,7 +24,7 @@ Tocá **Agregar bloque** y elegí:
 - **Preguntas frecuentes:** muestra las preguntas de **una sección** de la ayuda de la web. Las preguntas se cargan **una sola vez**, en **Web → Preguntas frecuentes**, y acá solo elegís la sección.
 - **Contacto y mapa:** la dirección con «Cómo llegar», el teléfono, el WhatsApp, el email, las redes y los horarios. **No se cargan acá**: salen de **Datos y marca** y de **Horarios**, así nunca quedan distintos.
 - **Botón de reserva:** una invitación a reservar. Lleva a la dirección de reserva de **Datos y marca → Web pública**; **si esa dirección no está cargada, el bloque no se muestra** (nunca queda un botón que no lleva a ningún lado).
-- **Formulario de consulta:** ver más abajo.
+- **Formulario de consulta:** un formulario para que escriban (nombre, email o teléfono, y su consulta). Las consultas llegan a **Web → Consultas**. **Solo se muestra si está configurada la protección contra robots**; si no, en su lugar se ofrecen el teléfono y el WhatsApp del negocio. Ver el tema «Consultas de la web».
 
 Los **precios y las promociones** todavía no tienen bloque: llegan cuando esté el catálogo.
 

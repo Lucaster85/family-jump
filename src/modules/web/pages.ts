@@ -7,6 +7,7 @@ import { loadPublishedHome, loadPublishedPage, type PublishedPage } from "@/core
 import { toMediaView } from "./media";
 import type { MediaMap, PageContext } from "@/ui";
 import { loadPublicFaq } from "./faq";
+import { buildInquiryForm } from "./inquiry";
 import { getPublicSite } from "./public-site";
 
 export interface PageContent extends PublishedPage {
@@ -37,6 +38,7 @@ export async function withMedia(
   if (!content) return null;
   const site = await getPublicSite();
   const usesFaq = content.blocks.some((block) => block.type === "faq");
+  const usesInquiry = content.blocks.some((block) => block.type === "inquiry");
   return {
     ...content,
     media: await resolveMedia(db, content.blocks),
@@ -45,7 +47,7 @@ export async function withMedia(
       whatsappUrl: site.footer.whatsappUrl,
       contact: site.footer,
       faq: usesFaq ? await loadPublicFaq(db) : [],
-      inquiryForm: null,
+      inquiryForm: usesInquiry ? await buildInquiryForm() : null,
     },
   };
 }
