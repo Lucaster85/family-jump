@@ -146,11 +146,14 @@ describe("catálogo de permisos", () => {
       "audit.view",
       "devices.manage",
       "faq.manage",
+      "media.manage",
       "settings.manage",
       "staff.manage",
     ]);
     expect(PERMISSIONS["faq.manage"].defaultRoles).toEqual(["admin"]);
     expect(PERMISSIONS["faq.manage"].module).toBe("cms");
+    expect(PERMISSIONS["media.manage"].defaultRoles).toEqual(["admin"]);
+    expect(PERMISSIONS["media.manage"].allowsPin).toBe(false);
     for (const key of ["staff.manage", "settings.manage", "audit.view"] as const) {
       expect(PERMISSIONS[key].defaultRoles).toEqual(["admin"]);
     }

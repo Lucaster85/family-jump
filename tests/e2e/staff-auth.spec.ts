@@ -256,6 +256,53 @@ test("el local agrega, oculta y ordena preguntas frecuentes y se ven en la web",
   await visitor.close();
 });
 
+test("la biblioteca de medios agrega un video, lo busca por etiqueta, lo edita y lo borra", async () => {
+  const tag = `evento${unique()}`;
+  await admin.goto("/admin/web/medios");
+  await ready(admin);
+  await expect(admin.getByRole("heading", { name: "Fotos y videos" })).toBeVisible();
+
+  // Sin almacenamiento configurado en las pruebas, la subida de fotos avisa y está apagada.
+  await expect(admin.getByText(/subida de fotos todavía no está configurada/)).toBeVisible();
+  await expect(admin.getByRole("button", { name: "Subir foto" })).toBeDisabled();
+
+  // Una dirección que no es de YouTube o Vimeo no se acepta.
+  await admin.getByRole("button", { name: "Agregar video" }).click();
+  await admin.getByLabel("Dirección del video").fill("https://ejemplo.com/video.mp4");
+  await admin.getByRole("button", { name: "Agregar", exact: true }).click();
+  await expect(admin.getByText(/Solo se aceptan videos de YouTube o Vimeo/)).toBeVisible();
+
+  // Una válida se agrega con descripción y etiqueta.
+  await admin.getByLabel("Dirección del video").fill("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  await admin.getByLabel("Descripción", { exact: true }).fill(`Recorrido ${tag}`);
+  await admin.getByLabel("Etiquetas").fill(`${tag}, local`);
+  await admin.getByRole("button", { name: "Agregar", exact: true }).click();
+  const card = admin.getByRole("button", { name: `Recorrido ${tag}` });
+  await expect(card).toBeVisible();
+
+  // Se encuentra buscando por la etiqueta y con el botón de la etiqueta.
+  await admin.getByRole("searchbox").fill(tag.toUpperCase());
+  await expect(card).toBeVisible();
+  await admin.getByRole("searchbox").fill("zzzz-nada");
+  await expect(card).toHaveCount(0);
+  await admin.getByRole("searchbox").fill("");
+  await admin.getByRole("group", { name: "Etiquetas" }).getByRole("button", { name: tag }).click();
+  await expect(card).toBeVisible();
+
+  // Se edita la descripción.
+  await card.click();
+  await admin.getByLabel("Descripción (texto alternativo)").fill(`Nuevo ${tag}`);
+  await admin.getByRole("button", { name: "Guardar", exact: true }).click();
+  const edited = admin.getByRole("button", { name: `Nuevo ${tag}` });
+  await expect(edited).toBeVisible();
+
+  // Se borra con confirmación.
+  await edited.click();
+  await admin.getByRole("button", { name: "Borrar" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Borrar" }).click();
+  await expect(admin.getByRole("button", { name: `Nuevo ${tag}` })).toHaveCount(0);
+});
+
 // Recorrido de todas las pantallas del sistema interno: ninguna tiene que desbordar de costado ni estar
 // rota, en celular (360 px) y en escritorio. Es el "recorrido en celular" del cierre de la etapa.
 const SCREENS = [
@@ -270,6 +317,7 @@ const SCREENS = [
   "/admin/configuracion/feriados-y-dias-especiales",
   "/admin/configuracion/negocio",
   "/admin/configuracion/seguridad",
+  "/admin/web/medios",
   "/admin/web/preguntas-frecuentes",
   "/admin/plataforma",
   "/admin/perfil",

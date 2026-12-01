@@ -59,6 +59,15 @@ export const PERMISSIONS = {
     allowsPin: false,
     defaultRoles: ["admin"],
   }),
+  "media.manage": permission({
+    group: "Web",
+    name: "Biblioteca de medios",
+    description: "Subir, editar y borrar las fotos y los videos de la web.",
+    module: "cms",
+    hasValue: false,
+    allowsPin: false,
+    defaultRoles: ["admin"],
+  }),
   "faq.manage": permission({
     group: "Web",
     name: "Preguntas frecuentes de la web",

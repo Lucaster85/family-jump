@@ -115,6 +115,7 @@ describe("datos iniciales", () => {
       "audit.view",
       "devices.manage",
       "faq.manage",
+      "media.manage",
       "settings.manage",
       "staff.manage",
     ]);
