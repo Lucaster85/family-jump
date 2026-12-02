@@ -1,7 +1,6 @@
 "use server";
 
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { headers } from "next/headers";
 import { z } from "zod";
 import {
   SignatureImageError,
@@ -18,6 +17,7 @@ import { consentSignatures, customerParticipants, customers } from "@/core/db/sc
 import { getEnv } from "@/core/env";
 import { getStorage } from "@/core/storage";
 import { defineAction } from "@/modules/_shared/action";
+import { getActionRuntime } from "@/modules/_shared/runtime";
 import { ActionError } from "@/modules/_shared/errors";
 import { endCurrentOperator, getCurrentDevice } from "@/modules/staff-auth/server";
 import { asAction } from "../errors";
@@ -131,7 +131,7 @@ export const signOnTabletAction = defineAction({
       if (error instanceof SignatureImageError) throw new ActionError(error.code, error.message);
       throw error;
     }
-    const userAgent = (await headers()).get("user-agent") ?? "";
+    const userAgent = (await getActionRuntime().getUserAgent?.()) ?? "";
     const result = await asAction(() =>
       signWithPass(db as never, pass, {
         imagePng: image,

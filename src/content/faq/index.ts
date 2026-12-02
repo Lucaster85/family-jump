@@ -46,4 +46,18 @@ export const SYSTEM_FAQ: readonly SystemFaqDefinition[] = [
     answer:
       "Tocá **Crear cuenta** y completá tu nombre, tu email y una contraseña de al menos {{passwordMinLength}} caracteres. Te llega un **código de 6 dígitos** al email, que vale {{otpMinutes}} minutos: escribilo para verificar la cuenta. Hasta que la verifiques, la cuenta no puede usarse.",
   },
+  {
+    key: "account.data",
+    section: "account",
+    question: "¿Qué datos me piden y para qué?",
+    answer:
+      "La primera vez que entrás te pedimos tu **nombre**, tu **documento** y tu **teléfono**: con eso, en recepción te encuentran en segundos y no te vuelven a pedir nada. La **fecha de nacimiento** es opcional, salvo que vos también saltes. Tu email es el de tu cuenta. Podés cambiar tus datos cuando quieras desde **Mi cuenta → Mis datos**.",
+  },
+  {
+    key: "account.children",
+    section: "account",
+    question: "¿Cómo agrego a mis hijos?",
+    answer:
+      "Entrá a **Mi cuenta → Mi familia** y tocá **Agregar un chico**. Completá su nombre, su apellido y su **fecha de nacimiento** (la usamos para saber su edad el día de la visita). Si tiene alguna alergia o un cuidado especial, anotalo en **Algo que tengamos que saber**. Los cargás una sola vez: quedan para todas las visitas.",
+  },
 ];

@@ -316,3 +316,23 @@ export async function getPublicLegalText(db: DbExecutor, kind: LegalKind) {
     content: version.content,
   };
 }
+
+/** Las versiones vigentes de los textos que se aceptan en la web (términos y privacidad). */
+export async function publishedAcceptanceVersions(db: DbExecutor) {
+  const documents = await db
+    .select()
+    .from(legalDocuments)
+    .where(inArray(legalDocuments.kind, Object.keys(PUBLIC_LEGAL_PATHS)));
+  const result: { kind: LegalKind; name: string; versionId: string; href: string }[] = [];
+  for (const document of documents) {
+    const version = await getPublishedVersion(db, document.id);
+    if (version)
+      result.push({
+        kind: document.kind as LegalKind,
+        name: document.name,
+        versionId: version.id,
+        href: PUBLIC_LEGAL_PATHS[document.kind as LegalKind]!,
+      });
+  }
+  return result.sort((a, b) => LEGAL_KINDS.indexOf(a.kind) - LEGAL_KINDS.indexOf(b.kind));
+}

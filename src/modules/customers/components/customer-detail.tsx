@@ -28,6 +28,32 @@ import {
   updateCustomerAction,
   updateParticipantAction,
 } from "../actions/customer-actions";
+
+type ChildPayload = {
+  participant: ReturnType<typeof participantPayload>;
+  relationship: ParticipantFormValue["relationship"];
+};
+
+/**
+ * Operaciones sobre la familia. El sistema interno y el portal del cliente usan el mismo componente
+ * con sus propias acciones (cada una con su permiso o su control de pertenencia).
+ */
+export interface FamilyApi {
+  setSelf(jumps: boolean): Promise<Result>;
+  add(child: ChildPayload): Promise<Result>;
+  update(
+    participantId: string,
+    participant: ReturnType<typeof participantPayload>,
+    relationship?: ParticipantFormValue["relationship"],
+  ): Promise<Result>;
+  unlink(participantId: string): Promise<Result>;
+  /** Solo en el sistema interno: buscar y sumar a un chico que ya está en otra familia. */
+  searchExisting?(query: string, limit: number): Promise<LookupItem[] | null>;
+  linkExisting?(
+    participantId: string,
+    relationship: ParticipantFormValue["relationship"],
+  ): Promise<Result>;
+}
 import {
   CustomerFields,
   ParticipantFields,
@@ -186,14 +212,16 @@ export function CustomerSummary({
 
 /** La familia: quién salta, con su edad, y las acciones sobre cada uno. */
 export function FamilySection({
-  customerId,
+  api,
+  selfLabel = "El responsable también salta",
   customerLastName,
   family,
   badges = {},
   canEdit = true,
 }: {
+  api: FamilyApi;
+  selfLabel?: string;
   canEdit?: boolean;
-  customerId: string;
   customerLastName: string;
   family: FamilyMemberView[];
   /** Estado extra por participante (lo suma el paso de consentimientos). */
@@ -214,10 +242,9 @@ export function FamilySection({
   const self = family.find((member) => member.relationship === "self");
 
   async function searchParticipants(query: string, limit: number) {
-    const result = await searchParticipantsAction({ query, limit });
-    if (!result.ok) return null;
+    const items = (await api.searchExisting?.(query, limit)) ?? null;
     // Los que ya son de la familia no se ofrecen.
-    return result.data.filter((item) => !family.some((m) => m.participantId === item.id));
+    return items?.filter((item) => !family.some((m) => m.participantId === item.id)) ?? null;
   }
 
   function saveEditing() {
@@ -226,22 +253,17 @@ export function FamilySection({
     if (editing.participantId)
       void run(
         () =>
-          updateParticipantAction({
-            customerId,
-            participantId: editing.participantId!,
+          api.update(
+            editing.participantId!,
             participant,
-            relationship: editing.isSelf ? undefined : editing.value.relationship,
-          }),
+            editing.isSelf ? undefined : editing.value.relationship,
+          ),
         "Datos guardados",
         () => setEditing(null),
       );
     else
       void run(
-        () =>
-          addParticipantAction({
-            customerId,
-            child: { participant, relationship: editing.value.relationship },
-          }),
+        () => api.add({ participant, relationship: editing.value.relationship }),
         "Chico agregado",
         () => setEditing(null),
       );
@@ -254,13 +276,13 @@ export function FamilySection({
       </h2>
       <SwitchField
         id={`${uid}-self`}
-        label="El responsable también salta"
+        label={selfLabel}
         hint="Necesita su fecha de nacimiento en los datos."
         checked={Boolean(self)}
         disabled={pending || !canEdit}
         onCheckedChange={(jumps) =>
           void run(
-            () => setSelfJumperAction({ customerId, jumps }),
+            () => api.setSelf(jumps),
             jumps ? "Se sumó como participante" : "Ya no figura como participante",
           )
         }
@@ -417,12 +439,7 @@ export function FamilySection({
             onClick={() =>
               picked &&
               void run(
-                () =>
-                  linkExistingParticipantAction({
-                    customerId,
-                    participantId: picked.id,
-                    relationship,
-                  }),
+                () => api.linkExisting!(picked.id, relationship),
                 "Chico sumado a la familia",
                 () => setLinking(false),
               )
@@ -468,7 +485,7 @@ export function FamilySection({
         onConfirm={() =>
           removing &&
           void run(
-            () => unlinkParticipantAction({ customerId, participantId: removing.participantId }),
+            () => api.unlink(removing.participantId),
             "Quitado de la familia",
             () => setRemoving(null),
           )
@@ -478,4 +495,28 @@ export function FamilySection({
       </ConfirmDialog>
     </section>
   );
+}
+
+/** La familia en el sistema interno: con las acciones de recepción (`customers.edit`). */
+export function AdminFamilySection({
+  customerId,
+  ...props
+}: Omit<React.ComponentProps<typeof FamilySection>, "api"> & { customerId: string }) {
+  const api = React.useMemo<FamilyApi>(
+    () => ({
+      setSelf: (jumps) => setSelfJumperAction({ customerId, jumps }),
+      add: (child) => addParticipantAction({ customerId, child }),
+      update: (participantId, participant, relationship) =>
+        updateParticipantAction({ customerId, participantId, participant, relationship }),
+      unlink: (participantId) => unlinkParticipantAction({ customerId, participantId }),
+      searchExisting: async (query, limit) => {
+        const result = await searchParticipantsAction({ query, limit });
+        return result.ok ? result.data : null;
+      },
+      linkExisting: (participantId, relationship) =>
+        linkExistingParticipantAction({ customerId, participantId, relationship }),
+    }),
+    [customerId],
+  );
+  return <FamilySection api={api} {...props} />;
 }
