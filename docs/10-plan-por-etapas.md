@@ -165,6 +165,8 @@ Las tareas 1.1 y 1.2 (**diseño y tema**) las necesita la reserva web, así que 
 | 4.9 | Avisos: confirmación, recordatorio, "llegá 15 minutos antes" | M |
 | 4.10 | **Cierre de un día con reservas**: aviso a los clientes y reprogramación o devolución en bloque | M |
 
+**Heredado de la etapa 2** (decidido por el usuario el 2026-12-02, `etapas/etapa-2-clientes-y-consentimientos.md`, sección 2.3, punto 1): la migración que crea `bookings` agrega la **clave foránea de `consent_signatures.booking_id`**, que en la etapa 2 queda sin ella. Las firmas con reserva cubren solo esa reserva; la regla de cobertura ya lo contempla.
+
 ### Etapa 5. Ventas y pagos online
 
 | # | Tarea | Tamaño |
@@ -188,6 +190,10 @@ Decidido por el usuario (2026-11-14): entran **todos menos D**. El alcance es **
 | **G. Gift cards** | Diseños, emisión, envío y canje (por producto y por monto) | L |
 | **H. Migración desde Neftis** | Importador del listado completo de clientes que exporta Neftis (datos, fechas de nacimiento, cumpleaños, saldo de puntos). El archivo tiene datos personales: **nunca se sube al repositorio** | M |
 | **I. Registro de incidentes** | Carga, adjuntos privados y consulta (ver `09`, sección 9.b). Sumado en la revisión | M |
+
+**Heredado de la etapa 2** (decidido por el usuario el 2026-12-02, `etapas/etapa-2-clientes-y-consentimientos.md`, sección 2.3, punto 1). Las firmas que valen solo para una reserva se construyen cuando la reserva existe. La etapa 2 deja listas las columnas (`booking_id`, `organization_id`, `anonymous_count`, canal `group_link`) y la regla de cobertura con sus pruebas:
+- **Bloque A:** la firma del adulto por **"N saltadores sin identificar"** en el check-in, atada a la reserva.
+- **Bloque F:** el **enlace de firma del contingente** (canal `group_link`), con el que el responsable firma una vez por todos los chicos de la reserva grupal.
 
 ### Salida a producción
 
