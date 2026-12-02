@@ -34,6 +34,15 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
     position: 5,
   },
   {
+    href: "/admin/clientes/instituciones",
+    icon: "Building2",
+    label: "Instituciones",
+    group: "Clientes",
+    permission: "customers.view",
+    module: "groups",
+    position: 6,
+  },
+  {
     href: "/admin/personal",
     icon: "Users",
     label: "Personal",

@@ -6,6 +6,7 @@ import {
   type StaffSession,
 } from "@/core/auth/authorize";
 import type { PermissionKey } from "@/core/auth/permissions";
+import type { ModuleKey } from "@/core/modules/modules";
 import { runAs } from "@/core/db/actor";
 import type { Database, DbExecutor } from "@/core/db/client";
 import { withTransaction } from "@/core/db/transaction";
@@ -58,6 +59,11 @@ export interface ActionConfig<S extends z.ZodType, R> {
   name: string;
   access: ActionAccess<z.infer<S>>;
   input: S;
+  /**
+   * Módulo que tiene que estar prendido, además del del permiso (por ejemplo, instituciones viven en
+   * "Grupos y contingentes" aunque las edite quien edita clientes). Apagado, la acción no existe.
+   */
+  module?: ModuleKey;
   /** Todo lo que escribe va en una sola transacción (D16). */
   transactional?: boolean;
   /** El formulario manda una clave: enviarlo dos veces ejecuta una sola vez. Exige `transactional`. */
@@ -168,6 +174,10 @@ export function defineAction<S extends z.ZodType, R>(config: ActionConfig<S, R>)
         if (!customer) return fail("unauthorized", MESSAGES.unauthorized);
         actorId = customer.userId;
       }
+
+      // 2b. Módulo propio de la acción: apagado, es como si no existiera.
+      if (config.module && !(await runtime.getAuthContext(null).isModuleEnabled(config.module)))
+        return fail("unauthorized", MESSAGES.unauthorized);
 
       // 3. Validación de la entrada: lo inválido no llega a la función.
       const parsed = config.input.safeParse(rawInput);

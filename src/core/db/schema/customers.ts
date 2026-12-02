@@ -1,4 +1,6 @@
 import {
+  boolean,
+  check,
   date,
   index,
   int,
@@ -15,6 +17,7 @@ import {
   idColumn,
   primaryKeyColumn,
 } from "../columns";
+import { sql } from "drizzle-orm";
 import { users } from "./auth";
 
 /**
@@ -112,5 +115,59 @@ export const customerParticipants = mysqlTable(
   (table) => [
     uniqueIndex("customer_participants_unique").on(table.customerId, table.participantId),
     index("customer_participants_participant_idx").on(table.participantId),
+  ],
+);
+
+/**
+ * Instituciones: escuelas, empresas, grupos (módulo "Grupos y contingentes", K19). El responsable es
+ * un cliente de la base.
+ */
+export const organizations = mysqlTable(
+  "organizations",
+  {
+    id: primaryKeyColumn(),
+    name: varchar("name", { length: 150 }).notNull(),
+    /** `school`, `company` u `other`. */
+    kind: varchar("kind", { length: 30 }).notNull(),
+    /** CUIT, solo dígitos. */
+    taxId: varchar("tax_id", { length: 11 }),
+    contactName: varchar("contact_name", { length: 150 }),
+    contactEmail: varchar("contact_email", { length: 190 }),
+    contactPhone: varchar("contact_phone", { length: 40 }),
+    responsibleCustomerId: idColumn("responsible_customer_id").references(() => customers.id),
+    notes: text("notes"),
+    archivedAt: archivedColumn(),
+    ...auditColumns(),
+  },
+  (table) => [index("organizations_name_idx").on(table.name)],
+);
+
+/**
+ * Datos para una factura A (o B con datos): de un cliente o de una institución, nunca de los dos.
+ * Uno por dueño está marcado por defecto (lo garantiza el código en la misma transacción).
+ */
+export const billingProfiles = mysqlTable(
+  "billing_profiles",
+  {
+    id: primaryKeyColumn(),
+    customerId: idColumn("customer_id").references(() => customers.id),
+    organizationId: idColumn("organization_id").references(() => organizations.id),
+    /** CUIT, solo dígitos. */
+    taxId: varchar("tax_id", { length: 11 }).notNull(),
+    legalName: varchar("legal_name", { length: 150 }).notNull(),
+    /** `registered`, `monotax`, `exempt` o `final_consumer`. */
+    vatCondition: varchar("vat_condition", { length: 30 }).notNull(),
+    fiscalAddress: varchar("fiscal_address", { length: 250 }).notNull(),
+    isDefault: boolean("is_default").notNull().default(false),
+    archivedAt: archivedColumn(),
+    ...auditColumns(),
+  },
+  (table) => [
+    index("billing_profiles_customer_idx").on(table.customerId),
+    index("billing_profiles_organization_idx").on(table.organizationId),
+    check(
+      "billing_profiles_one_owner",
+      sql`(${table.customerId} is null) <> (${table.organizationId} is null)`,
+    ),
   ],
 );
