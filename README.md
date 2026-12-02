@@ -2,7 +2,7 @@
 
 Plataforma de gestión para un local de camas elásticas y saltos para niños y adolescentes, con patio de comidas. Una sola web propia con dominio y marca propios (reservas, consentimientos, carta, cuenta familiar) más el sistema interno del local (check-in, caja, comandas, facturación, administración). Una instalación por cliente, con código replicable.
 
-**Estado:** planificación a nivel de tareas completa y estimación verificada; el **plan de ejecución de la etapa 0 está escrito y aprobado**; los de las demás etapas se escriben antes de ejecutarlas, con una **revisión general hecha el 2026-11-14** (seguridad, modelo de datos, plan y estimación). Roles, vínculo de cuenta por DNI y orden de la entrega 1 quedaron confirmados ese día. Las medias van sin control de stock en la entrega 1 (decidido, con su manejo confirmado). Quedan preguntas para el cliente, su contador y su abogado, y la calibración después de la etapa 0. **Código:** la etapa 0 (base del sistema) y la etapa 1 (web pública y gestor de contenidos) están ejecutadas; la etapa 2 espera su plan de ejecución.
+**Estado:** planificación a nivel de tareas completa y estimación verificada; el **plan de ejecución de la etapa 0 está escrito y aprobado**; los de las demás etapas se escriben antes de ejecutarlas, con una **revisión general hecha el 2026-11-14** (seguridad, modelo de datos, plan y estimación). Roles, vínculo de cuenta por DNI y orden de la entrega 1 quedaron confirmados ese día. Las medias van sin control de stock en la entrega 1 (decidido, con su manejo confirmado). Quedan preguntas para el cliente, su contador y su abogado, y la calibración después de la etapa 0. **Código:** la etapa 0 (base del sistema) y la etapa 1 (web pública y gestor de contenidos) están ejecutadas; el plan de ejecución de la etapa 2 está escrito y espera la revisión del usuario.
 
 ## Documentación
 
@@ -28,6 +28,8 @@ Plataforma de gestión para un local de camas elásticas y saltos para niños y 
 | [17-ayuda](docs/17-ayuda.md) | Preguntas frecuentes de la web pública y centro de ayuda del sistema interno (como en conmomet), con la regla de actualizar la ayuda en cada funcionalidad |
 | [18-preguntas-para-el-cliente](docs/18-preguntas-para-el-cliente.md) | Lista única de preguntas y trámites pendientes con el cliente, su contador y su abogado, con qué etapa frena cada uno |
 | [etapas/etapa-0-base](docs/etapas/etapa-0-base.md) | **Plan de ejecución de la etapa 0**, tarea por tarea, para ejecutar con Sonnet (aprobado) |
+| [etapas/etapa-1-web-y-cms](docs/etapas/etapa-1-web-y-cms.md) | Plan de ejecución de la etapa 1: web pública y gestor de contenidos (aprobado y ejecutado) |
+| [etapas/etapa-2-clientes-y-consentimientos](docs/etapas/etapa-2-clientes-y-consentimientos.md) | Plan de ejecución de la etapa 2: clientes, familias y consentimientos (**borrador para revisar**) |
 
 **Referencias de diseño:** capturas en [`design-references/`](design-references/README.md), ordenadas por tema.
 
