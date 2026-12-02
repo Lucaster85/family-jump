@@ -43,6 +43,15 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
     position: 6,
   },
   {
+    href: "/admin/legales",
+    icon: "FileText",
+    label: "Textos legales",
+    group: "Legales",
+    permission: "legal.edit",
+    module: "consents",
+    position: 45,
+  },
+  {
     href: "/admin/personal",
     icon: "Users",
     label: "Personal",

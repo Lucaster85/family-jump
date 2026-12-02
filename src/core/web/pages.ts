@@ -16,6 +16,10 @@ export const RESERVED_SLUGS: readonly string[] = [
   "ayuda",
   "preguntas-frecuentes",
   "vista-previa",
+  // Etapa 2: textos legales públicos y firma en la tablet del local.
+  "terminos",
+  "privacidad",
+  "firma",
   "sitemap.xml",
   "robots.txt",
   "favicon.ico",

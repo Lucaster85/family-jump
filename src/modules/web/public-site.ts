@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { publicLegalLinks } from "@/core/consents";
 import { getDb } from "@/core/db/client";
 import { summarizeWeek } from "@/core/hours";
 import { enabledModules } from "@/core/modules";
@@ -65,6 +66,7 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
       // El menú que armó el local (si lo armó); si no, el automático. Con el módulo de la web apagado no hay menú propio.
       const headerMenu = cms ? await loadNavigation(db, "header") : null;
       const footerLinks = cms ? ((await loadNavigation(db, "footer")) ?? []) : [];
+      const legalLinks = modules.includes("consents") ? await publicLegalLinks(db) : [];
 
       const primary = await loadPrimaryLocation(db);
       const ranges = primary?.ranges ?? [];
@@ -97,6 +99,7 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
           hours: summarizeWeek(ranges),
           social: socials,
           links: footerLinks,
+          legal: legalLinks,
           buttons: [
             ...(bookingUrl ? [{ label: "Reservar", href: bookingUrl }] : []),
             ...(cms ? [{ label: "Preguntas frecuentes", href: "/preguntas-frecuentes" }] : []),

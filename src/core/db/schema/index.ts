@@ -15,3 +15,4 @@ export * from "./health";
 export * from "./web";
 export * from "./media";
 export * from "./customers";
+export * from "./consents";

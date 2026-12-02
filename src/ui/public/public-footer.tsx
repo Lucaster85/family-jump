@@ -17,6 +17,8 @@ export interface PublicFooterData {
   links: { label: string; href: string }[];
   /** Botones en píldora (reservar, preguntas frecuentes…). */
   buttons: { label: string; href: string }[];
+  /** Términos y privacidad, si están publicados. */
+  legal?: { label: string; href: string }[];
 }
 
 /** Pie de color sólido con cuatro bloques: quiénes somos, dónde estamos, horarios y botones. */
@@ -128,6 +130,19 @@ export function PublicFooter({ data }: { data: PublicFooterData }) {
           </section>
         ) : null}
       </div>
+      {data.legal && data.legal.length > 0 ? (
+        <nav aria-label="Textos legales" className="border-t border-white/20">
+          <ul className="mx-auto flex w-full max-w-5xl flex-wrap gap-x-6 px-4 py-3 text-sm">
+            {data.legal.map((link) => (
+              <li key={link.href}>
+                <a href={link.href} className="inline-flex min-h-11 items-center underline underline-offset-4">
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
     </footer>
   );
 }
