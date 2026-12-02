@@ -127,6 +127,15 @@ Todo lo de esta sección está implementado y probado; el detalle de la revisió
 - **Formulario de consulta:** guarda el mensaje en la base (`contact_inquiries`), **sin la dirección IP**, y se lee solo con el permiso de la web. Son datos personales de quien escribió: la persona del local los **borra de la bandeja** (se borran de verdad, no se archivan) y conviene definir un plazo de conservación.
 - **Píxel de Meta y Analytics:** **no se construyeron** en la etapa 1; siguen pendientes junto con el aviso de cookies.
 
+### 7.c. Estado de la etapa 2 (2026-12-02)
+
+Lo de las secciones 2.1, 2.2, 3 y 4 que toca a clientes, familias y consentimientos está implementado y probado; el detalle está en `etapas/etapa-2-revision-de-seguridad.md`. Precisiones:
+
+- **Vínculo por documento (2.2):** además de dar siempre el mismo mensaje, el servidor tarda lo mismo haya o no una ficha con ese documento (el hash del código se calcula siempre). El portal no muestra que hay un pedido pendiente, por la misma razón (a confirmar).
+- **Evidencia que no se borra:** versiones de textos legales, firmas, a quiénes cubren y opt-in de marketing (`NO_DELETE_TABLES`); se modifican, pero no se borran.
+- **Pendiente de infraestructura (viene de la etapa 0):** el usuario de base de la app no ve las tablas que agrega una migración posterior hasta repetir su paso del alta (`operacion/despliegue.md`, paso 6). Hay que decidir cómo resolverlo de fondo.
+- **Baja y anonimización** de un cliente (sección 4) sigue sin construir: espera los plazos del abogado.
+
 ## 8. Infraestructura
 
 - **Backups:** copia automática diaria de la base fuera de Railway (cifrada, en almacenamiento privado), con **prueba de restauración** periódica. Copia previa a cada despliegue a producción con migraciones.

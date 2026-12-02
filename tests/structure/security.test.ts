@@ -109,6 +109,39 @@ describe("estructura: pantallas de administración de la web", () => {
     expect(unguarded, "Estas pantallas no llaman a requirePermission").toEqual([]);
   });
 
+  it("toda pantalla de Clientes y de Legales (etapa 2) exige su permiso", () => {
+    const pages = ["src/app/admin/clientes", "src/app/admin/legales"].flatMap((dir) =>
+      walk(path.join(root, dir)).filter((file) => /page\.tsx$/.test(file)),
+    );
+    expect(pages.length).toBeGreaterThan(4);
+    const unguarded = pages
+      .filter(
+        (file) =>
+          !/await requirePermission\(\s*["'][a-z]+\.[a-z_]+["']\s*\)/.test(
+            readFileSync(file, "utf8"),
+          ),
+      )
+      .map((file) => path.relative(root, file));
+    expect(unguarded, "Estas pantallas no llaman a requirePermission").toEqual([]);
+  });
+
+  it("toda pantalla de la cuenta del cliente exige su sesión y no se indexa", () => {
+    const pages = walk(path.join(root, "src/app/(public)/cuenta")).filter((file) =>
+      /page\.tsx$/.test(file),
+    );
+    expect(pages.length).toBeGreaterThan(6);
+    for (const file of pages) {
+      const source = readFileSync(file, "utf8");
+      expect(
+        /requirePortalCustomer\(|getCustomerSession\(/.test(source),
+        `${path.relative(root, file)} no exige la sesión del cliente`,
+      ).toBe(true);
+      expect(source, `${path.relative(root, file)} se podría indexar`).toMatch(
+        /robots:\s*\{\s*index:\s*false/,
+      );
+    }
+  });
+
   it("la vista previa de borradores también exige el permiso", () => {
     const source = readFileSync(
       path.join(root, "src/app/(public)/vista-previa/[id]/page.tsx"),

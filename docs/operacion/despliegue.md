@@ -28,7 +28,8 @@ En el repositorio, en *Settings → Secrets and variables → Actions*: `DOCKERH
 
 1. Subir `develop` (`git push origin develop`).
 2. Esperar que `ci.yml` termine bien; Railway construye y despliega solo.
-3. Entrar con el usuario de acceso y verificar `/api/health`.
+3. Si hay tablas nuevas y la app de test usa su propio usuario de base, repetir el paso del usuario de la app (paso 6 de producción).
+4. Entrar con el usuario de acceso y verificar `/api/health`.
 
 ## Desplegar a producción
 
@@ -37,7 +38,8 @@ En el repositorio, en *Settings → Secrets and variables → Actions*: `DOCKERH
 3. Esperar que `ci.yml` termine bien en `main` y que `docker-deploy.yml` publique la imagen.
 4. **Si hay migraciones nuevas, hacer antes una copia de la base**: correr a mano el flujo *Copia diaria de la base* en GitHub (*Actions → Run workflow*) y esperar a que termine bien (ver `backups.md`). Las migraciones deben ser compatibles hacia atrás: la versión anterior de la app tiene que seguir andando con el esquema nuevo.
 5. En Railway, apuntar el servicio `web` y el servicio `worker` a la imagen nueva (por etiqueta del commit) y desplegar. El servicio `web` aplica las migraciones al arrancar.
-6. Verificar `/api/health` y hacer un recorrido corto.
+6. **Si las migraciones crean tablas nuevas y la app usa su propio usuario de base** (el del alta de instancia), volver a correr el paso del usuario de la app: `npm run instance:setup -- --location "<la misma sede>" --app-user <usuario> --app-password "<clave>"` con el dueño del esquema (`MIGRATION_DATABASE_URL`). Se puede repetir sin daño. Sin esto, la app no puede leer ni escribir las tablas nuevas (los permisos se dan tabla por tabla; ver `etapas/etapa-2-revision-de-seguridad.md`, riesgo 1). La etapa 2 crea siete tablas.
+7. Verificar `/api/health` y hacer un recorrido corto.
 
 ## Volver a la imagen anterior
 

@@ -402,3 +402,35 @@ describe("en recepción", () => {
     expect((await requests())[0].status).toBe("pending");
   });
 });
+
+describe("canal lateral de tiempo", () => {
+  it("un documento que no existe tarda lo mismo que uno que existe (el hash del código se calcula siempre)", async () => {
+    await oldCustomer();
+    const userId = await account("nueva@mail.com");
+    const time = async (documentNumber: string) => {
+      const start = performance.now();
+      await withTransaction(
+        (tx) =>
+          startLinkByDocument(tx, {
+            userId,
+            requesterCustomerId: null,
+            documentNumber,
+            emailEnabled: true,
+          }),
+        { db },
+      );
+      return performance.now() - start;
+    };
+    // Se mide varias veces y se compara la mediana: con el hash solo cuando existe, la diferencia es
+    // de un orden de magnitud; con el hash siempre, el que no existe no puede ser mucho más rápido.
+    const median = (values: number[]) =>
+      values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
+    const existing: number[] = [];
+    const missing: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      existing.push(await time("30123456"));
+      missing.push(await time(String(41_000_000 + i)));
+    }
+    expect(median(missing)).toBeGreaterThan(median(existing) * 0.4);
+  });
+});

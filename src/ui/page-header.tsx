@@ -34,12 +34,15 @@ export function PageHeader({
     >
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold text-foreground">{title}</h1>
+          {/* Un nombre largo sin espacios se corta: nunca ensancha la pantalla ni tapa la ayuda. */}
+          <h1 className="min-w-0 text-2xl font-bold text-foreground [overflow-wrap:anywhere]">
+            {title}
+          </h1>
           {helpTopic ? (
             <Link
               href={helpHref(helpTopic)}
               aria-label={`Ayuda sobre ${title}`}
-              className="inline-flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
             >
               <CircleHelp className="size-6" aria-hidden="true" />
             </Link>

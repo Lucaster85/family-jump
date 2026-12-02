@@ -109,6 +109,10 @@ export async function startLinkByDocument(
     now?: Date;
   },
 ): Promise<void> {
+  // El código y su hash se calculan SIEMPRE, se use o no: el hash es lo que más tarda, y si solo se
+  // calculara cuando el documento existe, el tiempo de respuesta delataría que existe (S-E2-2).
+  const code = generateLinkCode();
+  const codeHash = await hashPin(code);
   const normalized = normalizeDocument(params.documentNumber);
   if (normalized.length < 4) return;
   const [found] = await tx
@@ -154,14 +158,13 @@ export async function startLinkByDocument(
     recentCodes.length < LINK_CODES_PER_CUSTOMER_PER_DAY;
 
   if (canSendCode) {
-    const code = generateLinkCode();
     await tx.insert(customerLinkRequests).values({
       userId: params.userId,
       customerId: found.id,
       requesterCustomerId: params.requesterCustomerId,
       method: "email_code",
       status: "pending",
-      codeHash: await hashPin(code),
+      codeHash,
       codeExpiresAt: new Date(now.getTime() + LINK_CODE_MINUTES * 60_000),
     });
     await sendEmail(

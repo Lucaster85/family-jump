@@ -96,19 +96,20 @@ export function AdminFrame({
               href={item.href}
               aria-current={isActive(pathname, item.href) ? "page" : undefined}
               className={cn(
-                "flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium text-muted-foreground",
+                // min-w-0: una etiqueta larga ("Instituciones") se recorta en vez de ensanchar la página.
+                "flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-xs font-medium text-muted-foreground",
                 isActive(pathname, item.href) && "text-brand",
               )}
             >
-              {React.createElement(iconOf(item), { className: "size-6" })}
-              {item.label}
+              {React.createElement(iconOf(item), { className: "size-6 shrink-0" })}
+              <span className="max-w-full truncate">{item.label}</span>
             </Link>
           ))}
           {more.length > 0 ? (
             <button
               type="button"
               onClick={() => setMoreOpen(true)}
-              className="flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium text-muted-foreground"
+              className="flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium text-muted-foreground"
             >
               <Ellipsis className="size-6" aria-hidden="true" />
               Más

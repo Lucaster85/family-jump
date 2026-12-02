@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { latestEmailCode } from "../helpers/e2e-db";
+import { finishProfile } from "../helpers/e2e-staff";
 
 const PASSWORD = "una-clave-larga-123";
 let counter = 0;
@@ -155,8 +156,7 @@ test("portal: completa sus datos, agrega a su hijo y carga datos para factura", 
   await expect(page).toHaveURL(/\/cuenta\/completar/);
   const dni = String(20_000_000 + Math.floor(Math.random() * 9_000_000));
   await fillFields(page, { Documento: dni, Teléfono: "11 2345 6789" });
-  await page.getByRole("button", { name: "Guardar y seguir" }).click();
-  await expect(page).toHaveURL(/\/cuenta$/);
+  await finishProfile(page);
   await expect(page.getByRole("heading", { name: "Hola, Ana" })).toBeVisible();
 
   await page.getByRole("link", { name: "Mi familia" }).click();
@@ -199,8 +199,7 @@ test("portal: acepta WhatsApp al crear la cuenta y prende el email desde Comunic
   const whatsapp = page.getByRole("checkbox", { name: /por WhatsApp/ });
   await expect(whatsapp).not.toBeChecked();
   await whatsapp.click();
-  await page.getByRole("button", { name: "Guardar y seguir" }).click();
-  await expect(page).toHaveURL(/\/cuenta$/);
+  await finishProfile(page);
 
   await page.getByRole("link", { name: "Comunicaciones" }).click();
   await ready(page);

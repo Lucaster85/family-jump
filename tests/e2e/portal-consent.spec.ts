@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { latestEmailCode } from "../helpers/e2e-db";
-import { fillFields, loginAsSuperadmin, ready, tap } from "../helpers/e2e-staff";
+import { fillFields, finishProfile, loginAsSuperadmin, ready, tap } from "../helpers/e2e-staff";
 
 // Firmar el consentimiento desde el celular (paso C6 de la etapa 2): el admin publica el deslinde; el
 // cliente ve el aviso en su cuenta, firma con el dedo por su hijo y ve el estado y su firma.
@@ -71,8 +71,7 @@ test("el cliente firma desde el celular y ve a su hijo con la firma al día", as
     Documento: String(25_000_000 + (Date.now() % 9_000_000)),
     Teléfono: "11 5555 1234",
   });
-  await page.getByRole("button", { name: "Guardar y seguir" }).click();
-  await expect(page).toHaveURL(/\/cuenta$/);
+  await finishProfile(page);
 
   // 3. Carga a su hijo.
   await page.goto("/cuenta/familia");

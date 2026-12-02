@@ -236,6 +236,8 @@ Precisiones del plan de la etapa 2 (aprobado el 2026-12-02; esquema físico en `
 - Sin servicio de email, el PDF se **descarga** desde la cuenta del cliente y desde su ficha.
 - La firma grupal y la de saltadores anónimos se construyen con su reserva (bloques F y A); `booking_id` recibe su clave foránea en la etapa 4.
 
+**Ejecutado (2026-12-02):** migraciones `0020` (clientes, participantes y familias), `0021` (instituciones y facturación, con una restricción `CHECK` de un solo dueño), `0022` y `0023` (textos legales y sus cuatro tipos fijos), `0024` (firmas), `0025` (opt-in de marketing) y `0026` (pedidos de vínculo de cuenta). Las columnas son las del plan de la etapa 2; dos claves foráneas de las firmas tienen nombre propio porque las automáticas superaban el largo que acepta MySQL. **Para las etapas siguientes:** toda tabla nueva que apunte a un cliente o a un participante (reservas, ventas) se suma a la lista de la fusión (`src/core/customers/merge.ts`); una prueba estructural lo exige.
+
 ---
 
 ## 6. Módulo Parque: zonas, aforo y reservas [E1]
