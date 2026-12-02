@@ -1,12 +1,24 @@
 import { notFound, redirect } from "next/navigation";
-import { businessDate, nowUtc } from "@/core/dates";
+import type { ReactNode } from "react";
+import {
+  CHANNEL_LABELS,
+  coverageBadge,
+  coverageFor,
+  getLegalDocumentByKind,
+  getPublishedVersion,
+  listCustomerSignatures,
+} from "@/core/consents";
+import { businessDate, formatDateTime, nowUtc } from "@/core/dates";
 import { getCustomerDetail, listBillingProfiles } from "@/core/customers";
 import { businessTimeZone } from "@/core/hours";
 import { isId } from "@/core/ids";
+import { isModuleEnabled } from "@/core/modules";
+import { ConsentsSection } from "@/modules/consents/components/consents-section";
 import { BillingSection } from "@/modules/customers/components/billing-section";
 import { CustomerSummary, FamilySection } from "@/modules/customers/components/customer-detail";
 import { hasPermission, requirePermission } from "@/modules/_shared/guard";
 import { getActionRuntime } from "@/modules/_shared/runtime";
+import { getCurrentStaff } from "@/modules/staff-auth/server";
 import { PageHeader } from "@/ui";
 
 export const metadata = { title: "Ficha del cliente" };
@@ -24,17 +36,72 @@ export default async function CustomerDetailPage({
   const { id } = await params;
   if (!isId(id)) notFound();
   const db = getActionRuntime().getDb();
-  const today = businessDate(nowUtc(), await businessTimeZone(db));
+  const timeZone = await businessTimeZone(db);
+  const today = businessDate(nowUtc(), timeZone);
   const detail = await getCustomerDetail(db, id, today);
   if (!detail) notFound();
   // Una ficha unida a otra lleva a la que quedó.
   if ("mergedIntoId" in detail) redirect(`/admin/clientes/${detail.mergedIntoId}?unida=1`);
   const merged = (await searchParams).unida === "1";
   const { customer, family } = detail;
-  const [canEdit, billing] = await Promise.all([
+  const [canEdit, billing, consentsOn] = await Promise.all([
     hasPermission("customers.edit"),
     listBillingProfiles(db, { customerId: customer.id }),
+    isModuleEnabled("consents"),
   ]);
+
+  // Consentimientos (módulo propio): estado de cada uno y firmas del responsable.
+  let badges: Record<string, { text: string; tone: "success" | "warning" | "danger" }> = {};
+  let consents: ReactNode = null;
+  if (consentsOn) {
+    const coverage = await coverageFor(
+      db,
+      family.map((member) => member.participantId),
+    );
+    badges = Object.fromEntries(
+      Object.entries(coverage)
+        .map(([participantId, value]) => [participantId, coverageBadge(value, timeZone)] as const)
+        .filter((entry): entry is [string, NonNullable<(typeof entry)[1]>] => entry[1] !== null),
+    );
+    const [signatures, canCollect, staff, waiver] = await Promise.all([
+      listCustomerSignatures(db, customer.id),
+      hasPermission("consents.collect"),
+      getCurrentStaff(),
+      getLegalDocumentByKind(db, "jump_waiver"),
+    ]);
+    const published = waiver ? await getPublishedVersion(db, waiver.id) : null;
+    const atStation = staff?.session.method === "pin" && Boolean(staff.session.deviceId);
+    consents = (
+      <ConsentsSection
+        customerId={customer.id}
+        canSignHere={canCollect && atStation && Boolean(published)}
+        signHint={
+          !canCollect
+            ? undefined
+            : !published
+              ? "Todavía no hay un deslinde publicado (Legales → Textos legales)."
+              : !atStation
+                ? "La firma en la tablet se toma desde un puesto del local, operando con PIN."
+                : undefined
+        }
+        members={family.map((member) => ({
+          participantId: member.participantId,
+          name: `${member.firstName} ${member.lastName}`,
+          covered: coverage[member.participantId]?.status === "covered",
+        }))}
+        signatures={signatures.map((signature) => ({
+          id: signature.id,
+          documentName: signature.documentName,
+          versionNumber: signature.versionNumber,
+          signedAtText: formatDateTime(signature.signedAt, timeZone),
+          channelText: CHANNEL_LABELS[signature.channel],
+          covers: signature.covers,
+          anonymousCount: signature.anonymousCount,
+          pdfStatus: signature.pdfStatus,
+        }))}
+      />
+    );
+  }
 
   return (
     <>
@@ -69,7 +136,9 @@ export default async function CustomerDetailPage({
           customerId={customer.id}
           customerLastName={customer.lastName}
           family={family}
+          badges={badges}
         />
+        {consents}
         <BillingSection owner={{ customerId: customer.id }} profiles={billing} canEdit={canEdit} />
       </div>
     </>

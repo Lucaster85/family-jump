@@ -9,6 +9,7 @@ import { cleanupUnverifiedUsers } from "../auth/cleanup";
 import { recordHeartbeat } from "../health";
 import { registerImportJobHandlers } from "../imports/service";
 import { getStorage } from "../storage";
+import { registerConsentJobHandlers } from "../consents/jobs";
 import { registerJobHandler } from "./registry";
 
 /** Registra los manejadores de las tareas del sistema. Lo llaman el worker y las pruebas. */
@@ -48,8 +49,15 @@ export function registerCoreJobHandlers(): void {
     provider: () => createEmailProvider(getEnv()),
     config: () => ({ appEnv: getEnv().APP_ENV, testRedirect: getEnv().TEST_EMAIL_REDIRECT }),
     brand: brandFromSettings,
+    storage: getStorage,
   });
 
   // Importaciones (P12): validan y importan en segundo plano. El archivo vive en el espacio privado.
   registerImportJobHandlers({ storage: getStorage });
+
+  // Firmas (etapa 2, C4): el PDF y la copia por email (esta, solo si hay proveedor de email).
+  registerConsentJobHandlers({
+    storage: getStorage,
+    emailEnabled: () => createEmailProvider(getEnv()).enabled,
+  });
 }

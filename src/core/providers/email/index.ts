@@ -2,11 +2,19 @@ import { FakeEmailProvider } from "./fake";
 import { NoopEmailProvider } from "./none";
 import { ResendEmailProvider } from "./real";
 
+export interface EmailAttachment {
+  filename: string;
+  content: Buffer;
+  contentType: string;
+}
+
 export interface OutgoingEmail {
   to: string;
   subject: string;
   html: string;
   text: string;
+  /** Archivos adjuntos (por ejemplo, el PDF de un consentimiento). */
+  attachments?: EmailAttachment[];
 }
 
 export interface SendResult {

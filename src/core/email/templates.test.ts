@@ -31,6 +31,16 @@ describe("plantillas de email", () => {
     const samples: Record<EmailTemplateName, unknown> = {
       "verification-code": { code: "000000" },
       "password-reset": { code: "000000" },
+      "consent-copy": {
+        name: "Ana",
+        documentName: "Deslinde <para> saltar",
+        versionNumber: 2,
+        signedAtText: "01/12/2026 15:30",
+      },
+      "consent-new-version": {
+        documentName: "Deslinde",
+        signUrl: "https://ejemplo.com/cuenta/consentimiento",
+      },
       test: {},
     };
     for (const name of Object.keys(EMAIL_TEMPLATES) as EmailTemplateName[]) {
@@ -64,5 +74,17 @@ describe("plantillas de email", () => {
   it("rechaza datos inválidos (código que no es de 6 dígitos)", () => {
     expect(() => renderEmail("verification-code", { code: "12" }, brand)).toThrow();
     expect(() => renderEmail("password-reset", { code: "abcdef" }, brand)).toThrow();
+  });
+});
+
+describe("plantillas de consentimientos", () => {
+  it("escapan el nombre del documento en el HTML", () => {
+    const email = renderEmail(
+      "consent-copy",
+      { documentName: "<b>x</b>", versionNumber: 1, signedAtText: "01/12/2026 15:30" },
+      brand,
+    );
+    expect(email.html).not.toContain("<b>x</b>");
+    expect(email.html).toContain("&lt;b&gt;x&lt;/b&gt;");
   });
 });

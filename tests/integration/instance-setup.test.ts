@@ -120,6 +120,7 @@ describe("alta de una instancia sobre una base vacía", () => {
       expect(first.locationCreated).toBe(true);
       expect(first.permissionsApplied.sort()).toEqual([
         "audit.view",
+        "consents.collect",
         "customers.edit",
         "customers.view",
         "devices.manage",

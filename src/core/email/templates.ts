@@ -86,6 +86,47 @@ export const EMAIL_TEMPLATES = {
       };
     },
   }),
+  "consent-copy": template({
+    schema: z.object({
+      name: z.string().max(100).optional(),
+      documentName: z.string().min(1).max(120),
+      versionNumber: z.number().int().positive(),
+      signedAtText: z.string().min(1).max(40),
+    }),
+    render: ({ name, documentName, versionNumber, signedAtText }, brand) => {
+      const greeting = name ? `Hola ${name},` : "Hola,";
+      return {
+        subject: `Tu copia de "${documentName}" — ${brand.name}`,
+        html: frame(
+          brand,
+          `<p>${escapeHtml(greeting)}</p>` +
+            `<p>Te mandamos una copia de <strong>${escapeHtml(documentName)}</strong> (versión ${versionNumber}) que firmaste el ${escapeHtml(signedAtText)}. Está en el PDF adjunto.</p>` +
+            `<p>Guardala: es tu constancia de lo que firmaste.</p>`,
+        ),
+        text: `${greeting}\n\nTe mandamos una copia de "${documentName}" (versión ${versionNumber}) que firmaste el ${signedAtText}. Está en el PDF adjunto.\nGuardala: es tu constancia de lo que firmaste.`,
+      };
+    },
+  }),
+  "consent-new-version": template({
+    schema: z.object({
+      name: z.string().max(100).optional(),
+      documentName: z.string().min(1).max(120),
+      signUrl: z.url().max(500),
+    }),
+    render: ({ name, documentName, signUrl }, brand) => {
+      const greeting = name ? `Hola ${name},` : "Hola,";
+      return {
+        subject: `Actualizamos "${documentName}" — ${brand.name}`,
+        html: frame(
+          brand,
+          `<p>${escapeHtml(greeting)}</p>` +
+            `<p>Actualizamos <strong>${escapeHtml(documentName)}</strong>. Para la próxima visita, hay que volver a firmarlo. Lo podés hacer desde tu celular:</p>` +
+            `<p style="text-align:center"><a href="${escapeHtml(signUrl)}" style="display:inline-block;padding:12px 20px;border-radius:999px;background:#18181b;color:#fff;text-decoration:none">Firmar ahora</a></p>`,
+        ),
+        text: `${greeting}\n\nActualizamos "${documentName}". Para la próxima visita, hay que volver a firmarlo. Lo podés hacer desde tu celular: ${signUrl}`,
+      };
+    },
+  }),
   test: template({
     schema: z.object({}),
     render: (_data, brand) => ({
