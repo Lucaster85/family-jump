@@ -48,7 +48,7 @@ El script, en orden:
 1. **Comprueba las variables** (falla con la lista de las que faltan).
 2. **Genera las claves propias** (`BETTER_AUTH_SECRET` y `STAFF_SESSION_SECRET`) **si faltan** y las muestra **una sola vez**: cargarlas en Railway y guardarlas en el gestor de contraseñas. Nunca las escribe en el repositorio.
 3. **Corre las migraciones** con el usuario dueño del esquema (esto también carga los siete roles iniciales).
-4. **Crea el usuario de base de la app** con sus permisos (D6): puede leer, agregar, modificar y borrar, **pero no modificar ni borrar las tablas de dinero y de auditoría** (hoy, `audit_log`). Cada etapa que suma una tabla de dinero la agrega a `APPEND_ONLY_TABLES` en `src/core/instance/setup.ts`.
+4. **Crea el usuario de base de la app** con sus permisos (D6): puede leer, agregar, modificar y borrar, **pero no modificar ni borrar las tablas de dinero y de auditoría** (hoy, `audit_log`). Cada etapa que suma una tabla de dinero la agrega a `APPEND_ONLY_TABLES` en `src/core/instance/setup.ts`. Las tablas de **evidencia** (versiones de textos legales, firmas, a quiénes cubren y opt-in de marketing) se pueden **modificar pero no borrar**: están en `NO_DELETE_TABLES` del mismo archivo (etapa 2, K15).
 5. **No crea el superadmin:** lo crea la app al arrancar, con `SUPERADMIN_EMAIL` y `SUPERADMIN_PASSWORD`, solo si todavía no existe ninguno.
 6. **Carga los datos iniciales:** la sede con el nombre indicado (solo si todavía no hay una), el nombre del negocio, los módulos prendidos y los permisos por defecto de cada rol.
 

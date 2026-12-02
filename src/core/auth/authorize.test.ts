@@ -92,7 +92,7 @@ describe("authorize", () => {
     const root = session({ isSuperadmin: true, staffMemberId: null, locationIds: [] });
     for (const key of Object.keys(PERMISSIONS)) {
       const actor = await authorize(
-        context({ session: root, permissions: [], modulesOn: ["cms"] }),
+        context({ session: root, permissions: [], modulesOn: ["cms", "consents"] }),
         key as never,
       );
       expect(actor.actorId).toBe(root.userId);
@@ -149,6 +149,8 @@ describe("catálogo de permisos", () => {
       "customers.view",
       "devices.manage",
       "faq.manage",
+      "legal.edit",
+      "legal.publish",
       "media.manage",
       "settings.manage",
       "staff.manage",
@@ -169,6 +171,12 @@ describe("catálogo de permisos", () => {
       expect(PERMISSIONS[key].defaultRoles).toEqual(["admin", "manager", "reception"]);
       expect(PERMISSIONS[key].allowsPin).toBe(true);
       expect(PERMISSIONS[key].module).toBeUndefined();
+    }
+    // Textos legales: solo el admin y con ingreso personal.
+    for (const key of ["legal.edit", "legal.publish"] as const) {
+      expect(PERMISSIONS[key].defaultRoles).toEqual(["admin"]);
+      expect(PERMISSIONS[key].allowsPin).toBe(false);
+      expect(PERMISSIONS[key].module).toBe("consents");
     }
   });
 

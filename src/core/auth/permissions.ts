@@ -75,6 +75,25 @@ export const PERMISSIONS = {
     allowsPin: true,
     defaultRoles: ["admin", "manager", "reception"],
   }),
+  "legal.edit": permission({
+    group: "Legales",
+    name: "Editar textos legales",
+    description:
+      "Editar el borrador de los textos de consentimiento, términos y privacidad, y su vigencia.",
+    module: "consents",
+    hasValue: false,
+    allowsPin: false,
+    defaultRoles: ["admin"],
+  }),
+  "legal.publish": permission({
+    group: "Legales",
+    name: "Publicar textos legales",
+    description: "Publicar una versión nueva de un texto legal y decidir si exige volver a firmar.",
+    module: "consents",
+    hasValue: false,
+    allowsPin: false,
+    defaultRoles: ["admin"],
+  }),
   "web.manage": permission({
     group: "Web",
     name: "Páginas de la web",

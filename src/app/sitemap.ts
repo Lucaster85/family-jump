@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { publicLegalLinks } from "@/core/consents";
 import { getDb } from "@/core/db/client";
 import { isModuleEnabled } from "@/core/modules";
 import { buildSitemapEntries } from "@/core/web";
@@ -20,8 +21,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     pages: cms ? await loadSitemapPages(db) : [],
     hasFaq: cms ? (await loadPublicFaq(db)).length > 0 : false,
   });
-  return entries.map((entry) => ({
-    url: absoluteUrl(entry.path),
-    ...(entry.lastModified ? { lastModified: entry.lastModified } : {}),
-  }));
+  // Términos y privacidad, si están publicados (módulo de consentimientos).
+  const legal = (await isModuleEnabled("consents")) ? await publicLegalLinks(db) : [];
+  return [
+    ...entries.map((entry) => ({
+      url: absoluteUrl(entry.path),
+      ...(entry.lastModified ? { lastModified: entry.lastModified } : {}),
+    })),
+    ...legal.map((link) => ({ url: absoluteUrl(link.href) })),
+  ];
 }

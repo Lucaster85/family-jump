@@ -78,6 +78,20 @@ export async function runMigrations(
  */
 export const APPEND_ONLY_TABLES = ["audit_log"] as const;
 
+/**
+ * Tablas de evidencia que NO se borran pero sí se modifican (K15 de la etapa 2): versiones de textos
+ * legales, firmas, a quiénes cubren y el historial de opt-in. La tarea del PDF y la fusión de fichas
+ * las tocan; lo firmado lo protege su huella. Cada paso que suma una la agrega acá.
+ */
+export const NO_DELETE_TABLES: readonly string[] = ["legal_document_versions"];
+
+/** Permisos de la app sobre una tabla, según su lista. */
+function privilegesFor(table: string): string {
+  if ((APPEND_ONLY_TABLES as readonly string[]).includes(table)) return "SELECT, INSERT";
+  if (NO_DELETE_TABLES.includes(table)) return "SELECT, INSERT, UPDATE";
+  return "SELECT, INSERT, UPDATE, DELETE";
+}
+
 const IDENT = /^[A-Za-z0-9_$]+$/;
 function ident(value: string): string {
   if (!IDENT.test(value)) throw new Error(`Nombre no permitido: "${value}"`);
@@ -110,25 +124,29 @@ export async function ensureAppDatabaseUser(
   await admin.query(`ALTER USER ${account} IDENTIFIED BY ${admin.escape(options.password)}`);
   await admin.query(`REVOKE ALL PRIVILEGES, GRANT OPTION FROM ${account}`);
   await admin.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ${database}.* TO ${account}`);
-  for (const table of APPEND_ONLY_TABLES) {
+  const restricted = [...APPEND_ONLY_TABLES, ...NO_DELETE_TABLES];
+  for (const table of restricted) {
     // Solo se puede revocar a nivel de tabla si el permiso se dio a nivel de tabla: por eso se
-    // reparte el permiso por tabla en las de solo-agregar, y a nivel de base para el resto.
-    await admin
-      .query(`REVOKE UPDATE, DELETE ON ${database}.${ident(table)} FROM ${account}`)
-      .catch(async () => {
-        // MySQL no revoca una parte de un permiso de nivel de base: se reparte tabla por tabla.
-        const [rows] = await admin.query(
-          "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = ? AND table_type = 'BASE TABLE'",
-          [options.database],
-        );
-        await admin.query(`REVOKE ALL PRIVILEGES ON ${database}.* FROM ${account}`);
-        for (const row of rows as { name: string }[]) {
-          const privileges = (APPEND_ONLY_TABLES as readonly string[]).includes(row.name)
-            ? "SELECT, INSERT"
-            : "SELECT, INSERT, UPDATE, DELETE";
-          await admin.query(`GRANT ${privileges} ON ${database}.${ident(row.name)} TO ${account}`);
-        }
-      });
+    // reparte el permiso por tabla en las restringidas, y a nivel de base para el resto.
+    const revoke = (APPEND_ONLY_TABLES as readonly string[]).includes(table)
+      ? "UPDATE, DELETE"
+      : "DELETE";
+    const failed = await admin
+      .query(`REVOKE ${revoke} ON ${database}.${ident(table)} FROM ${account}`)
+      .then(() => false)
+      .catch(() => true);
+    if (!failed) continue;
+    // MySQL no revoca una parte de un permiso de nivel de base: se reparte tabla por tabla.
+    const [rows] = await admin.query(
+      "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = ? AND table_type = 'BASE TABLE'",
+      [options.database],
+    );
+    await admin.query(`REVOKE ALL PRIVILEGES ON ${database}.* FROM ${account}`);
+    for (const row of rows as { name: string }[])
+      await admin.query(
+        `GRANT ${privilegesFor(row.name)} ON ${database}.${ident(row.name)} TO ${account}`,
+      );
+    break;
   }
   await admin.query("FLUSH PRIVILEGES");
 }

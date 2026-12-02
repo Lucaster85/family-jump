@@ -65,6 +65,17 @@ export const SEED_ROLES = [
   },
 ] as const;
 
+/**
+ * Los cuatro textos legales fijos vienen de una migración (drizzle/0023_seed_legal_documents.sql):
+ * se conservan entre pruebas y se devuelven a su estado original. Sus versiones sí se vacían.
+ */
+export const SEED_LEGAL_DOCUMENTS = [
+  { kind: "jump_waiver", name: "Deslinde de responsabilidad para saltar", validityDays: 365 },
+  { kind: "group_waiver", name: "Deslinde para grupos y contingentes", validityDays: null },
+  { kind: "web_terms", name: "Términos y condiciones de la web", validityDays: null },
+  { kind: "privacy", name: "Política de privacidad", validityDays: null },
+] as const;
+
 /** Vacía todas las tablas del esquema (menos la de migraciones). Se llama entre pruebas. */
 export async function truncateAll({ pool }: TestDb): Promise<void> {
   const connection = await pool.getConnection();
@@ -75,7 +86,7 @@ export async function truncateAll({ pool }: TestDb): Promise<void> {
     );
     await connection.query("SET FOREIGN_KEY_CHECKS = 0");
     for (const row of rows as { name: string }[]) {
-      if (row.name === "roles") continue;
+      if (row.name === "roles" || row.name === "legal_documents") continue;
       await connection.query(`TRUNCATE TABLE \`${row.name}\``);
     }
     // Roles: se borran los que creó una prueba y se restauran los iniciales.
@@ -85,6 +96,12 @@ export async function truncateAll({ pool }: TestDb): Promise<void> {
       await connection.query(
         "UPDATE `roles` SET `name` = ?, `description` = ?, `level` = ?, `is_system` = ?, `archived_at` = NULL, `created_by` = NULL, `updated_by` = NULL WHERE `key` = ?",
         [role.name, role.description, role.level, role.isSystem ? 1 : 0, role.key],
+      );
+    }
+    for (const document of SEED_LEGAL_DOCUMENTS) {
+      await connection.query(
+        "UPDATE `legal_documents` SET `name` = ?, `validity_days` = ?, `created_by` = NULL, `updated_by` = NULL WHERE `kind` = ?",
+        [document.name, document.validityDays, document.kind],
       );
     }
     await connection.query("SET FOREIGN_KEY_CHECKS = 1");

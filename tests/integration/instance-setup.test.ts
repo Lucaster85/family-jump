@@ -7,6 +7,7 @@ import {
   SetupError,
   checkVariables,
   ensureAppDatabaseUser,
+  NO_DELETE_TABLES,
   generateInstanceSecrets,
   runMigrations,
   seedInstance,
@@ -119,8 +120,12 @@ describe("alta de una instancia sobre una base vacía", () => {
       expect(first.locationCreated).toBe(true);
       expect(first.permissionsApplied.sort()).toEqual([
         "audit.view",
+        "customers.edit",
+        "customers.view",
         "devices.manage",
         "faq.manage",
+        "legal.edit",
+        "legal.publish",
         "media.manage",
         "settings.manage",
         "staff.manage",
@@ -250,6 +255,13 @@ describe("usuario de base de la app (D6)", () => {
           app.query(`UPDATE \`${table}\` SET action = 'otra' WHERE 1 = 1`),
         ).rejects.toMatchObject({ code: "ER_TABLEACCESS_DENIED_ERROR" });
         await expect(app.query(`DELETE FROM \`${table}\``)).rejects.toMatchObject({
+          code: "ER_TABLEACCESS_DENIED_ERROR",
+        });
+      }
+      // Evidencia (K15): la modifica, pero no la borra.
+      for (const table of NO_DELETE_TABLES) {
+        await app.query(`UPDATE \`${table}\` SET updated_at = updated_at WHERE 1 = 0`);
+        await expect(app.query(`DELETE FROM \`${table}\` WHERE 1 = 0`)).rejects.toMatchObject({
           code: "ER_TABLEACCESS_DENIED_ERROR",
         });
       }
