@@ -23,3 +23,14 @@ describe("estado de la firma en pantalla", () => {
     expect(coverageBadge({ status: "not_required" }, tz)).toBeNull();
   });
 });
+
+describe("vigencia en palabras", () => {
+  it("dice cada cuánto se vuelve a firmar", async () => {
+    const { validityText } = await import("./kinds");
+    expect(validityText(365)).toBe("una vez por año");
+    expect(validityText(730)).toBe("cada 2 años");
+    expect(validityText(180)).toBe("cada 180 días");
+    expect(validityText(30)).toBe("una vez por mes");
+    expect(validityText(null)).toBe("solo cuando cambia el texto");
+  });
+});

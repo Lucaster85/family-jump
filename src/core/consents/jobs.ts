@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, asc, eq, gt, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
 import { DEFAULT_TIME_ZONE, formatDateTime } from "../dates";
 import type { Database, DbExecutor } from "../db/client";
@@ -8,6 +8,7 @@ import {
   customers,
   legalDocumentVersions,
   legalDocuments,
+  notificationsLog,
 } from "../db/schema";
 import { withTransaction } from "../db/transaction";
 import { sendEmail } from "../email/send";
@@ -198,4 +199,110 @@ export function registerConsentJobHandlers(deps: ConsentJobDeps): void {
     if (!deps.emailEnabled()) return;
     await queueSignatureCopy(db as Database, signatureId);
   });
+}
+
+export const NOTIFY_NEW_VERSION_JOB = "consents.notify-new-version";
+const NOTIFY_BATCH = 100;
+
+/**
+ * Avisa por email a quienes firmaron una versión anterior de un texto que ahora exige volver a firmar.
+ * Va por tandas de 100 clientes (la siguiente se encola al terminar) y no repite a quien ya se le
+ * avisó de esta versión: se puede correr dos veces sin daño.
+ */
+export async function notifyNewVersionBatch(
+  db: Database,
+  params: { versionId: string; afterCustomerId: string | null; signUrl: string; now: Date },
+): Promise<{ notified: number; next: string | null }> {
+  const [row] = await db
+    .select({ version: legalDocumentVersions, document: legalDocuments })
+    .from(legalDocumentVersions)
+    .innerJoin(legalDocuments, eq(legalDocuments.id, legalDocumentVersions.legalDocumentId))
+    .where(eq(legalDocumentVersions.id, params.versionId))
+    .limit(1);
+  if (!row || row.version.status !== "published" || !row.version.requiresResign)
+    return { notified: 0, next: null };
+
+  // Clientes con alguna firma vigente de una versión anterior, por orden de identificador.
+  const candidates = await db
+    .selectDistinct({ id: customers.id, email: customers.email, firstName: customers.firstName })
+    .from(consentSignatures)
+    .innerJoin(customers, eq(customers.id, consentSignatures.customerId))
+    .innerJoin(
+      legalDocumentVersions,
+      eq(legalDocumentVersions.id, consentSignatures.legalDocumentVersionId),
+    )
+    .where(
+      and(
+        eq(consentSignatures.legalDocumentId, row.document.id),
+        lt(legalDocumentVersions.versionNumber, row.version.versionNumber),
+        or(isNull(consentSignatures.expiresAt), gt(consentSignatures.expiresAt, params.now)),
+        isNotNull(customers.email),
+        isNull(customers.mergedIntoId),
+        params.afterCustomerId ? gt(customers.id, params.afterCustomerId) : undefined,
+      ),
+    )
+    .orderBy(asc(customers.id))
+    .limit(NOTIFY_BATCH);
+  if (candidates.length === 0) return { notified: 0, next: null };
+
+  const already = new Set(
+    (
+      await db
+        .select({ recipient: notificationsLog.recipient })
+        .from(notificationsLog)
+        .where(
+          and(
+            eq(notificationsLog.template, "consent-new-version"),
+            eq(notificationsLog.relatedId, params.versionId),
+          ),
+        )
+    ).map((entry) => entry.recipient),
+  );
+  let notified = 0;
+  await withTransaction(
+    async (tx) => {
+      for (const candidate of candidates) {
+        if (!candidate.email || already.has(candidate.email)) continue;
+        await sendEmail(
+          tx,
+          "consent-new-version",
+          candidate.email,
+          { name: candidate.firstName, documentName: row.document.name, signUrl: params.signUrl },
+          { type: "legal_document_version", id: params.versionId },
+        );
+        notified += 1;
+      }
+    },
+    { db },
+  );
+  return {
+    notified,
+    next: candidates.length === NOTIFY_BATCH ? candidates.at(-1)!.id : null,
+  };
+}
+
+export function registerNewVersionNotifier(deps: { appUrl: () => string }): void {
+  registerJobHandler(
+    NOTIFY_NEW_VERSION_JOB,
+    z.object({
+      versionId: z.string().length(26),
+      afterCustomerId: z.string().length(26).nullable(),
+    }),
+    async ({ versionId, afterCustomerId }, { db, now }) => {
+      const signUrl = new URL("/cuenta/consentimiento", deps.appUrl()).toString();
+      const result = await notifyNewVersionBatch(db as Database, {
+        versionId,
+        afterCustomerId,
+        signUrl,
+        now,
+      });
+      if (result.next)
+        await enqueue(
+          db,
+          NOTIFY_NEW_VERSION_JOB,
+          { versionId, afterCustomerId: result.next },
+          { dedupeKey: `notify:${versionId}:${result.next}` },
+        );
+    },
+  );
 }

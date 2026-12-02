@@ -12,6 +12,7 @@ import {
   updateLegalDocumentSettings,
 } from "@/core/consents";
 import type { DbExecutor } from "@/core/db/client";
+import { isEmailEnabled } from "@/core/email";
 import { defineAction } from "@/modules/_shared/action";
 import { ActionError, MESSAGES } from "@/modules/_shared/errors";
 import { getActionRuntime } from "@/modules/_shared/runtime";
@@ -80,6 +81,7 @@ export const publishLegalVersionAction = defineAction({
         changeNote,
         actor: auditActorOf(staff!),
         actorId,
+        notifySigners: isEmailEnabled(),
       });
     }),
 });

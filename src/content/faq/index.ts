@@ -15,6 +15,8 @@ export const FAQ_TOKENS = {
   businessName: "Nombre comercial del negocio",
   passwordMinLength: "Largo mínimo de la contraseña (configuración de seguridad)",
   otpMinutes: "Minutos que vale el código de verificación del email",
+  consentValidity:
+    "Cada cuánto se vuelve a firmar el deslinde para saltar: 'una vez por año', 'cada N días' o 'solo cuando cambia el texto'",
 } as const;
 
 export type FaqToken = keyof typeof FAQ_TOKENS;
@@ -28,6 +30,7 @@ export interface SystemFaqDefinition extends SystemFaq {
 
 export const SYSTEM_FAQ_SECTIONS: readonly SystemFaqSection[] = [
   { key: "account", name: "Cuenta" },
+  { key: "consent", name: "Consentimiento" },
 ];
 
 export const SYSTEM_FAQ: readonly SystemFaqDefinition[] = [
@@ -59,5 +62,37 @@ export const SYSTEM_FAQ: readonly SystemFaqDefinition[] = [
     question: "¿Cómo agrego a mis hijos?",
     answer:
       "Entrá a **Mi cuenta → Mi familia** y tocá **Agregar un chico**. Completá su nombre, su apellido y su **fecha de nacimiento** (la usamos para saber su edad el día de la visita). Si tiene alguna alergia o un cuidado especial, anotalo en **Algo que tengamos que saber**. Los cargás una sola vez: quedan para todas las visitas.",
+  },
+  {
+    key: "consent.what",
+    section: "consent",
+    module: "consents",
+    question: "¿Qué es el consentimiento y quién lo firma?",
+    answer:
+      "Es el **deslinde de responsabilidad** que hay que firmar antes de saltar. Lo firma un **adulto responsable** por los chicos que vienen con él (y por sí mismo, si también salta). Una firma puede cubrir a varios chicos de la familia.",
+  },
+  {
+    key: "consent.how",
+    section: "consent",
+    module: "consents",
+    question: "¿Cómo lo firmo desde el celular?",
+    answer:
+      "Entrá a **Mi cuenta** y tocá **Firmar** (o andá a **Mi cuenta → Consentimientos**). Elegí por quién firmás, leé el texto, marcá **Leí y acepto** y firmá con el dedo en el recuadro. Si no tenés cuenta, también se firma en la tablet de recepción el día de la visita.",
+  },
+  {
+    key: "consent.renew",
+    section: "consent",
+    module: "consents",
+    question: "¿Cada cuánto hay que volver a firmarlo?",
+    answer:
+      "El consentimiento se vuelve a firmar {{consentValidity}}. Además, si {{businessName}} cambia el texto de forma importante, te lo vamos a pedir de nuevo: lo vas a ver al entrar a tu cuenta.",
+  },
+  {
+    key: "consent.copy",
+    section: "consent",
+    module: "consents",
+    question: "¿Dónde veo lo que firmé?",
+    answer:
+      "En **Mi cuenta → Consentimientos** está todo lo que firmaste, con la versión del texto y a quiénes cubre. Desde ahí podés **descargar el PDF**, que tiene el texto completo y tu firma.",
   },
 ];
