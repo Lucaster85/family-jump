@@ -1,7 +1,14 @@
 // Los lookups se definen acá, con `defineLookup`, a medida que existen sus tablas.
 // Importar este archivo los registra. Etapa 0: locations y holidays (P13); roles y staff-members (P14).
 import { and, asc, eq, inArray, isNull, like, lt, or } from "drizzle-orm";
-import { holidays, locations, roles, staffMemberLocations, staffMembers } from "../db/schema";
+import {
+  holidays,
+  locations,
+  organizations,
+  roles,
+  staffMemberLocations,
+  staffMembers,
+} from "../db/schema";
 import { loadActorFacts } from "../staff/actor";
 import { defineLookup } from "./lookups";
 
@@ -107,4 +114,20 @@ defineLookup({
           .limit(limit);
     return rows.map((row) => ({ id: row.id, name: `${row.first} ${row.last}`, active: true }));
   },
+});
+
+/** Instituciones vigentes (módulo "Grupos y contingentes"). Solo identificador y nombre: sin contacto ni CUIT. */
+defineLookup({
+  key: "organizations",
+  module: "groups",
+  fields: ["id", "name"],
+  query: async ({ db, q, limit }) =>
+    db
+      .select({ id: organizations.id, name: organizations.name })
+      .from(organizations)
+      .where(
+        and(isNull(organizations.archivedAt), q ? like(organizations.name, `%${q}%`) : undefined),
+      )
+      .orderBy(asc(organizations.name))
+      .limit(limit),
 });

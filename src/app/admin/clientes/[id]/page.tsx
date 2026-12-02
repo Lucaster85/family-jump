@@ -1,8 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import { businessDate, nowUtc } from "@/core/dates";
-import { getCustomerDetail } from "@/core/customers";
+import { getCustomerDetail, listBillingProfiles } from "@/core/customers";
 import { businessTimeZone } from "@/core/hours";
 import { isId } from "@/core/ids";
+import { BillingSection } from "@/modules/customers/components/billing-section";
 import { CustomerSummary, FamilySection } from "@/modules/customers/components/customer-detail";
 import { hasPermission, requirePermission } from "@/modules/_shared/guard";
 import { getActionRuntime } from "@/modules/_shared/runtime";
@@ -29,8 +30,11 @@ export default async function CustomerDetailPage({
   // Una ficha unida a otra lleva a la que quedó.
   if ("mergedIntoId" in detail) redirect(`/admin/clientes/${detail.mergedIntoId}?unida=1`);
   const merged = (await searchParams).unida === "1";
-  const canEdit = await hasPermission("customers.edit");
   const { customer, family } = detail;
+  const [canEdit, billing] = await Promise.all([
+    hasPermission("customers.edit"),
+    listBillingProfiles(db, { customerId: customer.id }),
+  ]);
 
   return (
     <>
@@ -66,6 +70,7 @@ export default async function CustomerDetailPage({
           customerLastName={customer.lastName}
           family={family}
         />
+        <BillingSection owner={{ customerId: customer.id }} profiles={billing} canEdit={canEdit} />
       </div>
     </>
   );

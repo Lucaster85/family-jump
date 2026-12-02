@@ -34,10 +34,12 @@ describe("menú del sistema interno", () => {
     const all = new Set(Object.keys(PERMISSIONS));
     expect(labels(buildMenu({ isSuperadmin: false, permissions: all, method: "pin" }))).toEqual([
       "Clientes",
+      "Instituciones",
       "Ayuda",
     ]);
     expect(labels(buildMenu({ isSuperadmin: true, permissions: all, method: "pin" }))).toEqual([
       "Clientes",
+      "Instituciones",
       "Ayuda",
     ]);
   });

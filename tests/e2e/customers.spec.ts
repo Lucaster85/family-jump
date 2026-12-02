@@ -73,3 +73,23 @@ test("en tamaño tablet la ficha se ve sin desbordes y agrega un chico", async (
   await expect(admin.getByText(`Tomás ${lastName}`)).toBeVisible();
   await expectNoHorizontalScroll(admin);
 });
+
+test("carga datos para factura A en la ficha y rechaza un CUIT mal escrito", async () => {
+  await admin.setViewportSize({ width: 360, height: 780 });
+  await admin.goto(`/admin/clientes?buscar=${dni}`);
+  await ready(admin);
+  await tap(admin.getByRole("link", { name: new RegExp(`Ana ${lastName}`) }));
+  await ready(admin);
+  await tap(admin.getByRole("button", { name: "Agregar datos para factura A" }));
+  const sheet = admin.getByRole("dialog", { name: "Datos para facturar" });
+  await sheet.getByLabel("CUIT").fill("20-12345678-0");
+  await sheet.getByLabel("Razón social").fill("Pérez SRL");
+  await sheet.getByLabel("Domicilio fiscal").fill("Av. Siempreviva 742");
+  await sheet.getByRole("button", { name: "Guardar" }).click();
+  await expect(sheet.getByText("El CUIT no es válido")).toBeVisible();
+  await sheet.getByLabel("CUIT").fill("20-12345678-6");
+  await sheet.getByRole("button", { name: "Guardar" }).click();
+  await expect(admin.getByText("CUIT 20-12345678-6 · Responsable Inscripto")).toBeVisible();
+  await expect(admin.getByText("Por defecto")).toBeVisible();
+  await expectNoHorizontalScroll(admin);
+});
