@@ -75,6 +75,14 @@ export const PERMISSIONS = {
     allowsPin: true,
     defaultRoles: ["admin", "manager", "reception"],
   }),
+  "customers.merge": permission({
+    group: "Clientes",
+    name: "Unir fichas duplicadas",
+    description: "Unir dos fichas de la misma persona y dos chicos repetidos de una familia.",
+    hasValue: false,
+    allowsPin: false,
+    defaultRoles: ["admin", "manager"],
+  }),
   "consents.collect": permission({
     group: "Clientes",
     name: "Tomar firmas",

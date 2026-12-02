@@ -15,8 +15,10 @@ import {
   listBillingProfiles,
   marketingHistory,
   marketingText,
+  possibleDuplicateParticipants,
   type MarketingSource,
 } from "@/core/customers";
+import { MergeCustomerButton, MergeParticipantsPanel } from "@/modules/customers/components/merge";
 import { getSetting } from "@/core/settings";
 import { MarketingSection } from "@/modules/customers/components/marketing-section";
 import { businessTimeZone } from "@/core/hours";
@@ -56,8 +58,9 @@ export default async function CustomerDetailPage({
   if ("mergedIntoId" in detail) redirect(`/admin/clientes/${detail.mergedIntoId}?unida=1`);
   const merged = (await searchParams).unida === "1";
   const { customer, family } = detail;
-  const [canEdit, billing, consentsOn, choices, history, identity] = await Promise.all([
+  const [canEdit, canMerge, billing, consentsOn, choices, history, identity] = await Promise.all([
     hasPermission("customers.edit"),
+    hasPermission("customers.merge"),
     listBillingProfiles(db, { customerId: customer.id }),
     isModuleEnabled("consents"),
     currentMarketingChoices(db, customer.id),
@@ -153,8 +156,25 @@ export default async function CustomerDetailPage({
           family={family}
           badges={badges}
         />
+        {canMerge ? (
+          <MergeParticipantsPanel
+            customerId={customer.id}
+            members={family.map((member) => ({
+              participantId: member.participantId,
+              name: `${member.firstName} ${member.lastName}`,
+              detail: member.birthDate
+                ? `nació el ${member.birthDate.split("-").reverse().join("/")}`
+                : "sin fecha de nacimiento",
+            }))}
+            suggestion={(() => {
+              const [pair] = possibleDuplicateParticipants(family);
+              return pair ? [pair[0].participantId, pair[1].participantId] : null;
+            })()}
+          />
+        ) : null}
         {consents}
         <BillingSection owner={{ customerId: customer.id }} profiles={billing} canEdit={canEdit} />
+        {canMerge ? <MergeCustomerButton customerId={customer.id} /> : null}
         <MarketingSection
           customerId={customer.id}
           canEdit={canEdit}

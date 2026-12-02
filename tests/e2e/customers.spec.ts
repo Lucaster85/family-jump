@@ -93,3 +93,45 @@ test("carga datos para factura A en la ficha y rechaza un CUIT mal escrito", asy
   await expect(admin.getByText("Por defecto")).toBeVisible();
   await expectNoHorizontalScroll(admin);
 });
+
+test("une dos fichas de la misma persona y queda una sola", async () => {
+  await admin.setViewportSize({ width: 360, height: 780 });
+  const dupName = `Duplicada${unique()}`;
+  // Una segunda ficha de la misma persona, cargada con otro dato.
+  await admin.goto("/admin/clientes/nuevo");
+  await ready(admin);
+  await fillFields(admin, { Nombre: "Ana", Apellido: dupName, Teléfono: "11 9876 5432" });
+  await tap(admin.getByRole("button", { name: "Guardar" }));
+  await expect(admin).toHaveURL(/\/admin\/clientes\/[0-9A-Z]{26}$/);
+
+  await admin.goto(`/admin/clientes?buscar=${dni}`);
+  await ready(admin);
+  await tap(admin.getByRole("link", { name: new RegExp(`Ana ${lastName}`) }));
+  await ready(admin);
+  const keptUrl = admin.url();
+  await tap(admin.getByRole("button", { name: "Unir con otra ficha" }));
+  const sheet = admin.getByRole("dialog", { name: "Unir con otra ficha" });
+  await sheet.getByRole("button", { name: /La otra ficha/ }).click();
+  const picker = admin.getByRole("dialog", { name: "La otra ficha" });
+  await picker.getByRole("searchbox").fill(dupName);
+  await picker.getByRole("button", { name: new RegExp(`Ana ${dupName}`) }).click();
+  await expect(sheet.getByText("¿Cuál queda?")).toBeVisible();
+  await sheet.getByRole("radio").first().check();
+  const keptIsFirst = (
+    await sheet.getByRole("radio").first().locator("..").textContent()
+  )?.includes(lastName);
+  if (!keptIsFirst) await sheet.getByRole("radio").nth(1).check();
+  await sheet.getByRole("button", { name: "Unir", exact: true }).click();
+  await admin
+    .getByRole("dialog", { name: "Unir las fichas" })
+    .getByRole("button", { name: "Unir" })
+    .click();
+  await expect(admin).toHaveURL(keptUrl);
+  await expect(admin.getByText("Fichas unidas")).toBeVisible();
+  // Queda la ficha elegida, con su propio teléfono (el de la otra solo completa lo que faltaba).
+  await expect(admin.getByRole("heading", { name: `Ana ${lastName}` })).toBeVisible();
+
+  await admin.goto(`/admin/clientes?buscar=${encodeURIComponent(dupName)}`);
+  await ready(admin);
+  await expect(admin.getByText("No encontramos a nadie")).toBeVisible();
+});
