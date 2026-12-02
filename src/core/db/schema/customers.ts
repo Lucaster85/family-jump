@@ -171,3 +171,29 @@ export const billingProfiles = mysqlTable(
     ),
   ],
 );
+
+/**
+ * Historial de aceptaciones y bajas de comunicaciones de marketing, como prueba (`docs/14`, sección 4).
+ * Cada cambio agrega una fila con el texto que se mostró; nunca se edita ni se borra (K15, K17). El
+ * estado actual de un canal es su última fila; sin filas, no aceptó.
+ */
+export const marketingConsents = mysqlTable(
+  "marketing_consents",
+  {
+    id: primaryKeyColumn(),
+    customerId: idColumn("customer_id")
+      .notNull()
+      .references(() => customers.id),
+    /** `email` o `whatsapp`. */
+    channel: varchar("channel", { length: 30 }).notNull(),
+    /** `opt_in` u `opt_out`. */
+    action: varchar("action", { length: 30 }).notNull(),
+    textShown: varchar("text_shown", { length: 500 }).notNull(),
+    /** `signup`, `portal`, `reception` o `import`. */
+    source: varchar("source", { length: 30 }).notNull(),
+    ...auditColumns(),
+  },
+  (table) => [
+    index("marketing_consents_customer_idx").on(table.customerId, table.channel, table.createdAt),
+  ],
+);

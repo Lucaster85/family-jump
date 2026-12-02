@@ -9,7 +9,16 @@ import {
   listCustomerSignatures,
 } from "@/core/consents";
 import { businessDate, formatDateTime, nowUtc } from "@/core/dates";
-import { getCustomerDetail, listBillingProfiles } from "@/core/customers";
+import {
+  currentMarketingChoices,
+  getCustomerDetail,
+  listBillingProfiles,
+  marketingHistory,
+  marketingText,
+  type MarketingSource,
+} from "@/core/customers";
+import { getSetting } from "@/core/settings";
+import { MarketingSection } from "@/modules/customers/components/marketing-section";
 import { businessTimeZone } from "@/core/hours";
 import { isId } from "@/core/ids";
 import { isModuleEnabled } from "@/core/modules";
@@ -47,10 +56,13 @@ export default async function CustomerDetailPage({
   if ("mergedIntoId" in detail) redirect(`/admin/clientes/${detail.mergedIntoId}?unida=1`);
   const merged = (await searchParams).unida === "1";
   const { customer, family } = detail;
-  const [canEdit, billing, consentsOn] = await Promise.all([
+  const [canEdit, billing, consentsOn, choices, history, identity] = await Promise.all([
     hasPermission("customers.edit"),
     listBillingProfiles(db, { customerId: customer.id }),
     isModuleEnabled("consents"),
+    currentMarketingChoices(db, customer.id),
+    marketingHistory(db, customer.id),
+    getSetting("business.identity"),
   ]);
 
   // Consentimientos (módulo propio): estado de cada uno y firmas del responsable.
@@ -143,6 +155,23 @@ export default async function CustomerDetailPage({
         />
         {consents}
         <BillingSection owner={{ customerId: customer.id }} profiles={billing} canEdit={canEdit} />
+        <MarketingSection
+          customerId={customer.id}
+          canEdit={canEdit}
+          choices={choices}
+          texts={{
+            email: marketingText("email", identity.name),
+            whatsapp: marketingText("whatsapp", identity.name),
+          }}
+          history={history.map((entry) => ({
+            id: entry.id,
+            channel: entry.channel as "email" | "whatsapp",
+            action: entry.action as "opt_in" | "opt_out",
+            source: entry.source as MarketingSource,
+            whenText: formatDateTime(entry.createdAt, timeZone),
+            who: entry.staffFirstName ? `${entry.staffFirstName} ${entry.staffLastName}` : null,
+          }))}
+        />
       </div>
     </>
   );

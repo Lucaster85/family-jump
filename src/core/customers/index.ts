@@ -6,3 +6,4 @@ export * from "./detail";
 export * from "./cuit";
 export * from "./organizations";
 export * from "./portal";
+export * from "./marketing";

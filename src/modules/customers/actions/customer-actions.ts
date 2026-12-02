@@ -3,6 +3,7 @@
 import { z } from "zod";
 import {
   CHILD_RELATIONSHIPS,
+  MARKETING_CHANNELS,
   MAX_CHILDREN_PER_FORM,
   addParticipantTo,
   childInputSchema,
@@ -11,6 +12,7 @@ import {
   findPossibleDuplicates,
   linkExistingParticipant,
   participantInputSchema,
+  recordMarketingChoice,
   requireActiveCustomer,
   searchCustomers,
   searchParticipants,
@@ -20,6 +22,7 @@ import {
   updateCustomer,
   updateParticipant,
 } from "@/core/customers";
+import { getSetting } from "@/core/settings";
 import { defineAction } from "@/modules/_shared/action";
 import { asAction } from "../errors";
 
@@ -170,4 +173,26 @@ export const setSelfJumperAction = defineAction({
   input: z.object({ customerId: id, jumps: z.boolean() }),
   handler: ({ customerId, jumps }, { db }) =>
     asAction(async () => ({ participantId: await setSelfJumper(db, customerId, jumps) })),
+});
+
+/** Comunicaciones de un cliente, cargadas en recepción (queda registrado quién y cuándo). */
+export const setMarketingChoiceAction = defineAction({
+  name: "customers.setMarketing",
+  access: edit,
+  transactional: true,
+  input: z.object({ customerId: id, channel: z.enum(MARKETING_CHANNELS), optIn: z.boolean() }),
+  handler: ({ customerId, channel, optIn }, { db }) =>
+    asAction(async () => {
+      await requireActiveCustomer(db, customerId);
+      const businessName = (await getSetting("business.identity")).name;
+      return {
+        changed: await recordMarketingChoice(db, {
+          customerId,
+          channel,
+          optIn,
+          source: "reception",
+          businessName,
+        }),
+      };
+    }),
 });

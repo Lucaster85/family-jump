@@ -64,6 +64,13 @@ export const SYSTEM_FAQ: readonly SystemFaqDefinition[] = [
       "Entrá a **Mi cuenta → Mi familia** y tocá **Agregar un chico**. Completá su nombre, su apellido y su **fecha de nacimiento** (la usamos para saber su edad el día de la visita). Si tiene alguna alergia o un cuidado especial, anotalo en **Algo que tengamos que saber**. Los cargás una sola vez: quedan para todas las visitas.",
   },
   {
+    key: "account.marketing",
+    section: "account",
+    question: "¿Cómo dejo de recibir promociones?",
+    answer:
+      "Entrá a **Mi cuenta → Comunicaciones** y apagá el email o el WhatsApp. Solo te escribimos si lo aceptaste, y podés cambiarlo cuando quieras. También lo podés pedir en recepción.",
+  },
+  {
     key: "consent.what",
     section: "consent",
     module: "consents",
