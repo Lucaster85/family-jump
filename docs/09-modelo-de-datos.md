@@ -18,7 +18,7 @@
 | Numeración | Los números que ven las personas (venta, comprobante interno, comprobante fiscal por punto de venta y tipo) salen de una tabla de secuencias con bloqueo de fila: correlativos y sin huecos. Los códigos públicos (reserva, gift card) son aleatorios, con alfabeto sin caracteres ambiguos. |
 | Formato del ULID | `CHAR(26)` con juego de caracteres ASCII y comparación binaria. Los nombres y textos usan una comparación que ignora acentos, para que buscar "Perez" encuentre "Pérez". |
 | Auditoría | **Decidido (2026-11-14): toda tabla lleva, como mínimo, `created_at`, `updated_at`, `created_by` y `updated_by`.** Una auditoría más profunda queda para más adelante. Precisiones de Claude: quién actuó se guarda como el identificador de la persona del personal o del usuario (cliente o superadmin), y queda vacío cuando lo hizo el sistema (una tarea, un aviso de pago); las cuatro columnas las completa la capa de datos, no cada pantalla; quedan afuera solo las tablas técnicas (cola de tareas, contadores, sesiones) y las que maneja la librería de ingreso. Las **acciones sensibles** van además a `audit_log`, que **se mantiene desde la etapa 0** (confirmado el 2026-11-14), acotado a lo que las cuatro columnas no cubren: cambios de permisos y de roles, autorizaciones con PIN, configuración y, más adelante, anulaciones, descuentos y devoluciones. |
-| Borrado | Catálogos y configuraciones: **archivado** (`archived_at`), no borrado. **Registros de dinero (ventas, pagos, comprobantes, movimientos de caja y de stock): nunca se borran ni se editan; se anulan o se compensan** (decidido: un único registro de ventas). El usuario de base de la app **no tiene permiso de borrado** sobre esas tablas ni sobre la auditoría (ver `14`). |
+| Borrado | Catálogos y configuraciones: **archivado** (`archived_at`), no borrado. **Registros de dinero (ventas, pagos, comprobantes, movimientos de caja y de stock): nunca se borran ni se editan; se anulan o se compensan** (decidido: un único registro de ventas). El usuario de base de la app **no tiene permiso de borrado** sobre esas tablas ni sobre la auditoría (ver `14`). **Evidencia legal** (versiones de textos legales, firmas, a quiénes cubren y opt-in de marketing): **no se borra**, pero sí se modifica (la tarea del PDF y la fusión de fichas la tocan); lo firmado lo protege su huella (aprobado el 2026-12-02, `etapas/etapa-2-clientes-y-consentimientos.md`, K15). |
 | Sede | Toda tabla operativa lleva `location_id`, aunque hoy haya una sola sede (decidido). |
 | Esquema único | Las tablas de todos los módulos existen en todas las instancias; un módulo apagado no se ve (decidido). |
 
@@ -227,6 +227,14 @@ Precisiones de la revisión del 2026-11-14:
 - Una **firma grupal o de saltadores anónimos vale solo para su reserva** (`booking_id`); no cubre visitas futuras.
 - Los saltadores anónimos no tienen fila en `consent_signature_participants`: la firma guarda la **cantidad**.
 - Al firmar se genera el PDF y se le manda una copia al firmante (evidencia fuera de nuestra base).
+
+Precisiones del plan de la etapa 2 (aprobado el 2026-12-02; esquema físico en `etapas/etapa-2-clientes-y-consentimientos.md`, secciones 4 y 5):
+- Los **cuatro tipos de documento son fijos** y los crea una migración; el cliente edita nombre, texto y vigencia, no crea tipos. El deslinde para saltar vence a los **365 días** por defecto (valor inicial de `18`, 6.1).
+- **Una sola versión en borrador** por documento; la primera versión siempre exige firmar; una versión publicada no se edita.
+- Los términos y la privacidad **se aceptan** (sin imagen): la aceptación se guarda como una firma sin imagen ni PDF.
+- La imagen de la firma se guarda en la base dentro de la transacción y una tarea la pasa al almacenamiento privado junto con el PDF.
+- Sin servicio de email, el PDF se **descarga** desde la cuenta del cliente y desde su ficha.
+- La firma grupal y la de saltadores anónimos se construyen con su reserva (bloques F y A); `booking_id` recibe su clave foránea en la etapa 4.
 
 ---
 

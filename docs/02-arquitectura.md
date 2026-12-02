@@ -144,7 +144,15 @@ La tabla de la sección 5 nombra tecnologías, pero quien ejecuta (Sonnet) neces
 | Captcha | Cloudflare Turnstile | Ya se usa Cloudflare por R2 |
 | Imágenes | sharp | |
 
-Se cierran al planificar su etapa, porque la etapa 0 no las usa: editor de texto enriquecido del CMS, generación de PDF de consentimientos, captura de firma, generación de QR.
+Se cierran al planificar su etapa, porque la etapa 0 no las usa:
+
+| Para qué | Herramienta | Dónde se decidió |
+|---|---|---|
+| Texto enriquecido del CMS | Markdown acotado con `react-markdown`, sin editor WYSIWYG | Plan de la etapa 1, W1 (aprobado) |
+| Recorte de imágenes | `react-easy-crop` | Plan de la etapa 1, W3 (aprobado) |
+| Captura de firma | `signature_pad` | Plan de la etapa 2, K8 (aprobado el 2026-12-02) |
+| PDF de consentimientos | `pdf-lib`, generado por el worker con las fuentes estándar | Plan de la etapa 2, K10 (aprobado el 2026-12-02) |
+| Generación de QR | `qrcode` | Ya está en el proyecto desde el segundo factor de la etapa 0 |
 
 ## 5.d. Pantallas en vivo y cortes de red
 

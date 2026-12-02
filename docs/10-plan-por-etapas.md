@@ -1,6 +1,6 @@
 # Plan por etapas y estimación (etapa 3, segunda versión)
 
-> Estado: **plan a nivel de tareas completo y con la estimación verificada** (2026-11-14), rehecho después de la revisión general de ese día. El plan de ejecución detallado se escribe antes de ejecutar cada etapa (sección 1.c). **El de la etapa 0 ya está escrito, aprobado y ejecutado** (`etapas/etapa-0-base.md`); el de la etapa 1 está **aprobado y ejecutado** (`etapas/etapa-1-web-y-cms.md`, con su revisión de seguridad); el de la etapa 2 está **escrito como borrador para revisar** (`etapas/etapa-2-clientes-y-consentimientos.md`, 2026-12-01); los de las demás etapas todavía no existen. Las etapas, el orden y los tamaños son **propuesta de Claude**. Las horas por tamaño son **hipótesis** que se calibran con datos reales al terminar la etapa 0 (ver `06`, sección 0).
+> Estado: **plan a nivel de tareas completo y con la estimación verificada** (2026-11-14), rehecho después de la revisión general de ese día. El plan de ejecución detallado se escribe antes de ejecutar cada etapa (sección 1.c). **El de la etapa 0 ya está escrito, aprobado y ejecutado** (`etapas/etapa-0-base.md`); el de la etapa 1 está **aprobado y ejecutado** (`etapas/etapa-1-web-y-cms.md`, con su revisión de seguridad); el de la etapa 2 está **aprobado y listo para ejecutar** (`etapas/etapa-2-clientes-y-consentimientos.md`, aprobado el 2026-12-02); los de las demás etapas todavía no existen. Las etapas, el orden y los tamaños son **propuesta de Claude**. Las horas por tamaño son **hipótesis** que se calibran con datos reales al terminar la etapa 0 (ver `06`, sección 0).
 >
 > Decidido por el usuario: se planifica todo el proyecto; la **entrega 1** es la web (con CMS) y la gestión de reservas; la **entrega 2** es la gastronomía. Dentro de la entrega 1, **lo más importante son las reservas**; la web con CMS se entrega junto si llega a tiempo (sección 5.3).
 >
@@ -139,7 +139,7 @@ Las tareas 1.1 y 1.2 (**diseño y tema**) las necesita la reserva web, así que 
 | 2.5 | Opt-in de marketing con historial y consentimiento de datos | S |
 | 2.6 | **Vincular una cuenta nueva con una ficha existente** (por email verificado, por DNI con código, o aprobación en recepción) y **fusión de fichas duplicadas** | M |
 
-**Plan de ejecución:** `etapas/etapa-2-clientes-y-consentimientos.md` (borrador del 2026-12-01, a revisar por el usuario).
+**Plan de ejecución:** `etapas/etapa-2-clientes-y-consentimientos.md` (aprobado el 2026-12-02; diez pasos, C1 a C10).
 
 ### Etapa 3. Catálogo, precios y promociones
 
@@ -192,7 +192,7 @@ Decidido por el usuario (2026-11-14): entran **todos menos D**. El alcance es **
 | **I. Registro de incidentes** | Carga, adjuntos privados y consulta (ver `09`, sección 9.b). Sumado en la revisión | M |
 
 **Heredado de la etapa 2** (decidido por el usuario el 2026-12-02, `etapas/etapa-2-clientes-y-consentimientos.md`, sección 2.3, punto 1). Las firmas que valen solo para una reserva se construyen cuando la reserva existe. La etapa 2 deja listas las columnas (`booking_id`, `organization_id`, `anonymous_count`, canal `group_link`) y la regla de cobertura con sus pruebas:
-- **Bloque A:** la firma del adulto por **"N saltadores sin identificar"** en el check-in, atada a la reserva.
+- **Bloque A:** la firma del adulto por **"N saltadores sin identificar"** en el check-in, atada a la reserva. La **firma en la tablet desde la ficha del cliente** (vista cerrada en un puesto) ya llega hecha en la etapa 2: el bloque A solo la conecta con el check-in (aprobado el 2026-12-02, punto 4 de la sección 2.3 de ese plan).
 - **Bloque F:** el **enlace de firma del contingente** (canal `group_link`), con el que el responsable firma una vez por todos los chicos de la reserva grupal.
 
 ### Salida a producción
