@@ -38,5 +38,7 @@ export { MediaField } from "./media-field";
 export { RichTextField } from "./rich-text-field";
 export { SectionBand } from "./public/section-band";
 export { AuthFrame } from "./frames/auth-frame";
+export { KioskFrame } from "./frames/kiosk-frame";
+export { SignaturePad } from "./signature-pad";
 export { DEFAULT_BRAND, themeCss, type Brand } from "./theme";
 export * as icons from "./icons";

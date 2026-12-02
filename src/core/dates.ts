@@ -160,3 +160,9 @@ export function isValidDateOnly(value: string): boolean {
     check.getUTCDate() === day
   );
 }
+
+/** "01/12/2026 15:30": fecha y hora cortas, en la zona del negocio. */
+export function formatDateTime(instant: Date, timeZone: string): string {
+  const p = toZonedParts(instant, timeZone);
+  return `${pad(p.day)}/${pad(p.month)}/${pad(p.year, 4)} ${pad(p.hour)}:${pad(p.minute)}`;
+}

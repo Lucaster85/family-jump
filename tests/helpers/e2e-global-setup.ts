@@ -1,3 +1,5 @@
+import { rmSync } from "node:fs";
+import path from "node:path";
 import mysql from "mysql2/promise";
 import { drizzle } from "drizzle-orm/mysql2";
 import { ensureSuperadmin } from "../../src/core/auth";
@@ -17,7 +19,12 @@ export const E2E_LOCATION_NAME = "Sede E2E";
 // Las pruebas de punta a punta usan la misma base de pruebas que las de integración: se recrea desde
 // cero con todas las migraciones y se le cargan los datos iniciales que el sistema arma al arrancar
 // (permisos por defecto y superadmin) más una sede.
+/** Sesión del superadmin compartida entre los archivos de una corrida (ver `loginAsSuperadmin`). */
+export const SUPERADMIN_STATE_DIR = path.join(process.cwd(), "test-results", ".e2e-state");
+
 export default async function e2eSetup() {
+  // La sesión del superadmin de una corrida anterior no sirve: la base se recrea.
+  rmSync(SUPERADMIN_STATE_DIR, { recursive: true, force: true });
   try {
     process.loadEnvFile();
   } catch {}

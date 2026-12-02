@@ -1,6 +1,8 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { totpCode, totpStep } from "../../src/core/staff-auth/totp";
-import { E2E_SUPERADMIN } from "./e2e-global-setup";
+import { E2E_SUPERADMIN, SUPERADMIN_STATE_DIR } from "./e2e-global-setup";
 import { freshTotpFor } from "./e2e-totp";
 
 export const NEW_ROOT_PASSWORD = "clave-nueva-del-superadmin-2026";
@@ -51,8 +53,30 @@ export async function fillFields(page: Page, fields: Record<string, string>) {
   }).toPass({ timeout: 20_000 });
 }
 
-/** El superadmin ingresa. Resuelve el paso que toque: cambiar la clave inicial, configurar el segundo factor o ingresar el código. */
+/**
+ * Sesión del superadmin compartida entre los archivos de pruebas de una misma corrida: el ingreso
+ * tiene límite de intentos (10 cada 15 minutos) y cada archivo que ingresa de nuevo gasta dos. La base
+ * se recrea en cada corrida (y el archivo se borra), así que una sesión vieja nunca sirve.
+ */
+const stateFile = (page: Page) =>
+  path.join(SUPERADMIN_STATE_DIR, `superadmin-${page.viewportSize()?.width ?? "x"}.json`);
+
+/** El superadmin ingresa (o reutiliza la sesión de esta corrida). */
 export async function loginAsSuperadmin(page: Page) {
+  const file = stateFile(page);
+  if (existsSync(file)) {
+    await page.context().addCookies(JSON.parse(readFileSync(file, "utf8")));
+    await page.goto("/admin");
+    if (/\/admin$/.test(new URL(page.url()).pathname)) return;
+  }
+  await loginAsSuperadminFresh(page);
+  mkdirSync(SUPERADMIN_STATE_DIR, { recursive: true });
+  const cookies = (await page.context().cookies()).filter((cookie) => cookie.name === "fj_staff");
+  writeFileSync(file, JSON.stringify(cookies));
+}
+
+/** El superadmin ingresa. Resuelve el paso que toque: cambiar la clave inicial, configurar el segundo factor o ingresar el código. */
+async function loginAsSuperadminFresh(page: Page) {
   await page.goto("/admin/ingresar");
   await ready(page);
   await fillFields(page, { Email: E2E_SUPERADMIN.email, Contraseña: E2E_SUPERADMIN.password });

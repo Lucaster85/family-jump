@@ -83,7 +83,11 @@ export const APPEND_ONLY_TABLES = ["audit_log"] as const;
  * legales, firmas, a quiénes cubren y el historial de opt-in. La tarea del PDF y la fusión de fichas
  * las tocan; lo firmado lo protege su huella. Cada paso que suma una la agrega acá.
  */
-export const NO_DELETE_TABLES: readonly string[] = ["legal_document_versions"];
+export const NO_DELETE_TABLES: readonly string[] = [
+  "legal_document_versions",
+  "consent_signatures",
+  "consent_signature_participants",
+];
 
 /** Permisos de la app sobre una tabla, según su lista. */
 function privilegesFor(table: string): string {

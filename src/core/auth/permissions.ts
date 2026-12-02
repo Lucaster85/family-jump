@@ -75,6 +75,15 @@ export const PERMISSIONS = {
     allowsPin: true,
     defaultRoles: ["admin", "manager", "reception"],
   }),
+  "consents.collect": permission({
+    group: "Clientes",
+    name: "Tomar firmas",
+    description: "Pedir la firma del consentimiento en la tablet del local y ver los PDF firmados.",
+    module: "consents",
+    hasValue: false,
+    allowsPin: true,
+    defaultRoles: ["admin", "manager", "reception"],
+  }),
   "legal.edit": permission({
     group: "Legales",
     name: "Editar textos legales",

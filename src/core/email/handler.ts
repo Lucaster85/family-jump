@@ -3,7 +3,8 @@ import { z } from "zod";
 import type { DbExecutor } from "../db/client";
 import { jobs, notificationsLog } from "../db/schema";
 import { nowUtc } from "../dates";
-import type { EmailProvider } from "../providers/email";
+import type { EmailAttachment, EmailProvider } from "../providers/email";
+import type { StorageProvider } from "../providers/storage";
 import { registerJobHandler } from "../jobs/registry";
 import { getSetting } from "../settings/service";
 import { isEmailTemplate, renderEmail, type EmailBrand } from "./templates";
@@ -19,6 +20,8 @@ export interface EmailHandlerDeps {
   config: () => EmailRuntimeConfig;
   brand: () => Promise<EmailBrand>;
   log?: (message: string) => void;
+  /** Para leer los adjuntos del espacio privado. Sin él, un email con adjuntos falla. */
+  storage?: () => Pick<StorageProvider, "getPrivate">;
 }
 
 const payloadSchema = z.object({
@@ -26,6 +29,16 @@ const payloadSchema = z.object({
   template: z.string(),
   to: z.string(),
   data: z.unknown(),
+  attachments: z
+    .array(
+      z.object({
+        filename: z.string().min(1).max(120),
+        storageKey: z.string().min(1).max(300),
+        contentType: z.string().min(1).max(100),
+      }),
+    )
+    .max(5)
+    .optional(),
 });
 
 /** Borra del trabajo los datos del email (pueden incluir códigos) una vez terminado. */
@@ -106,7 +119,19 @@ export function registerEmailJobHandler(deps: EmailHandlerDeps): void {
     }
 
     try {
-      const { messageId } = await provider.send({ to: recipient, ...rendered });
+      let attachments: EmailAttachment[] | undefined;
+      if (payload.attachments?.length) {
+        const storage = deps.storage?.();
+        if (!storage) throw new Error("No hay almacenamiento para leer los adjuntos del email.");
+        attachments = [];
+        for (const file of payload.attachments)
+          attachments.push({
+            filename: file.filename,
+            contentType: file.contentType,
+            content: await storage.getPrivate(file.storageKey),
+          });
+      }
+      const { messageId } = await provider.send({ to: recipient, ...rendered, attachments });
       await finish({
         status: "sent",
         recipient,

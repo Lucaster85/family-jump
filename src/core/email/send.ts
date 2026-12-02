@@ -16,6 +16,14 @@ export interface EmailJobPayload {
   template: string;
   to: string;
   data: unknown;
+  /** Adjuntos: se guardan en el espacio PRIVADO y se leen recién al enviar (la cola no lleva archivos). */
+  attachments?: StoredAttachment[];
+}
+
+export interface StoredAttachment {
+  filename: string;
+  storageKey: string;
+  contentType: string;
 }
 
 /**
@@ -29,6 +37,7 @@ export async function sendEmail<T extends EmailTemplateName>(
   to: string,
   data: EmailTemplateData<T>,
   related?: RelatedEntity,
+  options: { attachments?: StoredAttachment[] } = {},
 ): Promise<{ notificationId: string }> {
   // Se valida antes de encolar: un dato inválido falla en quien lo pide, no en el worker.
   EMAIL_TEMPLATES[template].schema.parse(data);
@@ -46,7 +55,13 @@ export async function sendEmail<T extends EmailTemplateName>(
     createdAt: now,
     updatedAt: now,
   });
-  const payload: EmailJobPayload = { notificationId, template, to, data };
+  const payload: EmailJobPayload = {
+    notificationId,
+    template,
+    to,
+    data,
+    ...(options.attachments?.length ? { attachments: options.attachments } : {}),
+  };
   await enqueue(executor, "email.send", payload);
   return { notificationId };
 }

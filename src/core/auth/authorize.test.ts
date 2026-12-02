@@ -145,6 +145,7 @@ describe("catálogo de permisos", () => {
   it("tiene los cuatro de D7 con sus roles por defecto, más los de la web y los de clientes", () => {
     expect(Object.keys(PERMISSIONS).sort()).toEqual([
       "audit.view",
+      "consents.collect",
       "customers.edit",
       "customers.view",
       "devices.manage",
@@ -172,6 +173,11 @@ describe("catálogo de permisos", () => {
       expect(PERMISSIONS[key].allowsPin).toBe(true);
       expect(PERMISSIONS[key].module).toBeUndefined();
     }
+    expect(PERMISSIONS["consents.collect"]).toMatchObject({
+      module: "consents",
+      allowsPin: true,
+      defaultRoles: ["admin", "manager", "reception"],
+    });
     // Textos legales: solo el admin y con ingreso personal.
     for (const key of ["legal.edit", "legal.publish"] as const) {
       expect(PERMISSIONS[key].defaultRoles).toEqual(["admin"]);
