@@ -64,6 +64,13 @@ export const SYSTEM_FAQ: readonly SystemFaqDefinition[] = [
       "Entrá a **Mi cuenta → Mi familia** y tocá **Agregar un chico**. Completá su nombre, su apellido y su **fecha de nacimiento** (la usamos para saber su edad el día de la visita). Si tiene alguna alergia o un cuidado especial, anotalo en **Algo que tengamos que saber**. Los cargás una sola vez: quedan para todas las visitas.",
   },
   {
+    key: "account.returning",
+    section: "account",
+    question: "Ya era cliente: ¿cómo recupero mis datos y los de mis hijos?",
+    answer:
+      "Creá tu cuenta y completá tus datos con tu documento. Si ya tenías datos con nosotros, te mandamos un **código al email que figura en ellos**: escribilo en **¿Ya eras cliente?** y traés tus datos y los de tus chicos. Si ese email ya no lo usás, en tu próxima visita pedí en recepción que vinculen tu cuenta **mostrando tu documento**. Por seguridad, nunca mostramos datos solo con un número de documento.",
+  },
+  {
     key: "account.marketing",
     section: "account",
     question: "¿Cómo dejo de recibir promociones?",

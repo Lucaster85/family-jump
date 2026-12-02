@@ -31,6 +31,7 @@ describe("plantillas de email", () => {
     const samples: Record<EmailTemplateName, unknown> = {
       "verification-code": { code: "000000" },
       "password-reset": { code: "000000" },
+      "link-code": { code: "123456" },
       "consent-copy": {
         name: "Ana",
         documentName: "Deslinde <para> saltar",

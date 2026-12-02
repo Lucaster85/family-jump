@@ -7,6 +7,7 @@ import {
   billingProfiles,
   consentSignatureParticipants,
   consentSignatures,
+  customerLinkRequests,
   customerParticipants,
   customers,
   marketingConsents,
@@ -42,6 +43,12 @@ export const CUSTOMER_REFERENCES: readonly Reference[] = [
   ref(organizations, organizations.responsibleCustomerId, "organizations.responsible_customer_id"),
   ref(consentSignatures, consentSignatures.customerId, "consent_signatures.customer_id"),
   ref(marketingConsents, marketingConsents.customerId, "marketing_consents.customer_id"),
+  ref(customerLinkRequests, customerLinkRequests.customerId, "customer_link_requests.customer_id"),
+  ref(
+    customerLinkRequests,
+    customerLinkRequests.requesterCustomerId,
+    "customer_link_requests.requester_customer_id",
+  ),
 ];
 
 export const PARTICIPANT_REFERENCES: readonly Reference[] = [

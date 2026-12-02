@@ -89,6 +89,12 @@ export default async function AccountPage() {
             </Link>
           ))}
         </nav>
+        <Link
+          href="/cuenta/vincular"
+          className="self-start text-base font-medium text-brand underline"
+        >
+          ¿Ya eras cliente? Traé tus datos
+        </Link>
       </div>
     </>
   );
