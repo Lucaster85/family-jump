@@ -18,6 +18,8 @@ export interface ActionRuntime {
   getCustomerSession(): Promise<{ userId: string } | null>;
   getAuthContext(session: StaffSession | null): AuthContext;
   getClientIp(): Promise<string>;
+  /** Navegador del pedido (evidencia de una firma). Opcional: sin él, queda vacío. */
+  getUserAgent?(): Promise<string>;
   /** Clave de las sesiones del personal (para consumir aprobaciones). Opcional: solo la usan las acciones con PIN en el momento. */
   getStaffSecret?(): string;
 }
@@ -53,6 +55,7 @@ const defaultRuntime: ActionRuntime = {
     isModuleEnabled,
   }),
   getClientIp: async () => clientIpFrom(await headers()),
+  getUserAgent: async () => (await headers()).get("user-agent")?.slice(0, 500) ?? "",
   getStaffSecret: () => getEnv().STAFF_SESSION_SECRET,
 };
 

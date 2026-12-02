@@ -15,7 +15,10 @@ import { isId } from "@/core/ids";
 import { isModuleEnabled } from "@/core/modules";
 import { ConsentsSection } from "@/modules/consents/components/consents-section";
 import { BillingSection } from "@/modules/customers/components/billing-section";
-import { CustomerSummary, FamilySection } from "@/modules/customers/components/customer-detail";
+import {
+  AdminFamilySection,
+  CustomerSummary,
+} from "@/modules/customers/components/customer-detail";
 import { hasPermission, requirePermission } from "@/modules/_shared/guard";
 import { getActionRuntime } from "@/modules/_shared/runtime";
 import { getCurrentStaff } from "@/modules/staff-auth/server";
@@ -131,7 +134,7 @@ export default async function CustomerDetailPage({
             hasAccount: customer.userId !== null,
           }}
         />
-        <FamilySection
+        <AdminFamilySection
           canEdit={canEdit}
           customerId={customer.id}
           customerLastName={customer.lastName}

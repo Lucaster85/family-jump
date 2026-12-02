@@ -20,6 +20,10 @@ La **ficha** reúne al adulto responsable y a su **familia**: los chicos que vie
 - **Sumar un chico ya cargado** sirve cuando el chico ya está en la familia de **otro responsable** (por ejemplo, lo cargó la mamá y hoy viene el papá): buscalo por nombre, elegí la relación y tocá **Sumar**. El chico queda en las dos familias, sin cargarlo dos veces.
 - **Quitar de la familia** lo saca de esta ficha. Si no tiene otro responsable, queda **archivado**: no se borra, porque puede tener firmas o visitas.
 
-Un chico **no se puede ver ni cambiar desde la web** si no es de la familia de quien entra: cada cliente solo ve lo suyo.
+## Lo que el cliente carga desde la web
 
-<!-- ref: src/core/customers/service.ts, src/core/customers/detail.ts, src/modules/customers/actions/customer-actions.ts, src/modules/customers/components/customer-detail.tsx, src/modules/customers/components/person-fields.tsx, src/app/admin/clientes/[id]/page.tsx -->
+El cliente también puede cargar su ficha **desde su cuenta en la web**: la primera vez que entra le pedimos nombre, documento y teléfono, y después agrega a sus chicos en **Mi cuenta → Mi familia** y sus datos para factura en **Facturación**. Lo que carga aparece en esta misma ficha, con la marca **Tiene cuenta web**.
+
+Desde la web, cada cliente **solo ve y cambia lo suyo**: un chico de otra familia no se puede ver ni tocar.
+
+<!-- ref: src/core/customers/service.ts, src/core/customers/detail.ts, src/modules/customers/actions/customer-actions.ts, src/modules/customers/components/customer-detail.tsx, src/modules/customers/components/person-fields.tsx, src/app/admin/clientes/[id]/page.tsx, src/modules/customers/actions/portal-actions.ts, src/modules/customers/components/portal.tsx -->

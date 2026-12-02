@@ -59,15 +59,18 @@ async function verify(page: Page, email: string) {
   await ready(page);
 }
 
-test("alta con email: crear la cuenta, verificar el código y entrar a Mi cuenta", async ({
+test("alta con email: crear la cuenta, verificar el código y completar los datos la primera vez", async ({
   page,
 }) => {
   const email = uniqueEmail();
   await signUp(page, email);
   await verify(page, email);
-  await expect(page.getByRole("heading", { name: "Mi cuenta" })).toBeVisible();
-  await expect(page.getByText("Ana Prueba")).toBeVisible();
-  await expect(page.getByText(email)).toBeVisible();
+  // La primera vez, la cuenta pide los datos (con el nombre y el email de la cuenta ya puestos).
+  await expect(page).toHaveURL(/\/cuenta\/completar/);
+  await expect(page.getByRole("heading", { name: "Completá tus datos" })).toBeVisible();
+  await expect(page.getByLabel("Nombre")).toHaveValue("Ana");
+  await expect(page.getByLabel("Apellido")).toHaveValue("Prueba");
+  await expect(page.getByLabel("Email")).toHaveValue(email);
 });
 
 test("ingreso con email y contraseña, y cerrar sesión", async ({ page }) => {
@@ -81,7 +84,7 @@ test("ingreso con email y contraseña, y cerrar sesión", async ({ page }) => {
   await fillFields(page, { Email: email, Contraseña: PASSWORD });
   await page.getByRole("button", { name: "Ingresar" }).click();
   await expect(page).toHaveURL(/\/cuenta/);
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveValue(email);
 });
 
 test("una cuenta sin verificar no entra a /cuenta", async ({ page }) => {
@@ -141,4 +144,44 @@ test("una cuenta de cliente que abre /admin es rechazada", async ({ page }) => {
   await page.goto("/admin/personal");
   await expect(page).toHaveURL(/\/admin\/ingresar/);
   await expect(page.getByText("Personal", { exact: true })).toHaveCount(0);
+});
+
+test("portal: completa sus datos, agrega a su hijo y carga datos para factura", async ({
+  page,
+}) => {
+  const email = uniqueEmail();
+  await signUp(page, email);
+  await verify(page, email);
+  await expect(page).toHaveURL(/\/cuenta\/completar/);
+  const dni = String(20_000_000 + Math.floor(Math.random() * 9_000_000));
+  await fillFields(page, { Documento: dni, Teléfono: "11 2345 6789" });
+  await page.getByRole("button", { name: "Guardar y seguir" }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+  await expect(page.getByRole("heading", { name: "Hola, Ana" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Mi familia" }).click();
+  await expect(page).toHaveURL(/\/cuenta\/familia/);
+  await ready(page);
+  await page.getByRole("button", { name: "Agregar un chico" }).click();
+  const sheet = page.getByRole("dialog", { name: "Agregar un chico" });
+  await sheet.getByLabel("Nombre").fill("Lucía");
+  await sheet.getByLabel("Fecha de nacimiento").fill("2020-01-15");
+  await sheet.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByText("Lucía Prueba")).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(false);
+
+  await page.goto("/cuenta");
+  await expect(page.getByText("Lucía Prueba")).toBeVisible();
+  await page.getByRole("link", { name: "Facturación" }).click();
+  await ready(page);
+  await page.getByRole("button", { name: "Agregar datos para factura A" }).click();
+  const billing = page.getByRole("dialog", { name: "Datos para facturar" });
+  await billing.getByLabel("CUIT").fill("20-12345678-6");
+  await billing.getByLabel("Razón social").fill("Prueba SRL");
+  await billing.getByLabel("Domicilio fiscal").fill("Calle 123");
+  await billing.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByText("CUIT 20-12345678-6 · Responsable Inscripto")).toBeVisible();
 });

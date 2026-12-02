@@ -35,6 +35,33 @@ export interface BillingProfileView {
 }
 
 type Owner = { customerId: string } | { organizationId: string };
+type Result = { ok: boolean; message?: string; fieldErrors?: Record<string, string[]> };
+
+interface ProfilePayload {
+  taxId: string;
+  legalName: string;
+  vatCondition: VatCondition;
+  fiscalAddress: string;
+  isDefault: boolean;
+}
+
+/**
+ * Operaciones sobre los datos de facturación. El sistema interno usa las de `customers.edit` (con el
+ * dueño); el portal, las suyas (solo los de la ficha de la sesión).
+ */
+export interface BillingApi {
+  save(id: string | undefined, profile: ProfilePayload): Promise<Result>;
+  setDefault?(id: string): Promise<Result>;
+  archive(id: string): Promise<Result>;
+}
+
+function adminBillingApi(owner: Owner): BillingApi {
+  return {
+    save: (id, profile) => saveBillingProfileAction({ owner, id, profile }),
+    setDefault: (id) => setDefaultBillingProfileAction({ owner, id }),
+    archive: (id) => archiveBillingProfileAction({ owner, id }),
+  };
+}
 
 interface Form {
   id?: string;
@@ -59,13 +86,24 @@ const EMPTY: Form = {
  */
 export function BillingSection({
   owner,
+  api: customApi,
   profiles,
   canEdit,
 }: {
-  owner: Owner;
+  /** En el sistema interno: de quién son (se usan las acciones del personal). */
+  owner?: Owner;
+  /** En el portal: las acciones propias del cliente. */
+  api?: BillingApi;
   profiles: BillingProfileView[];
   canEdit: boolean;
 }) {
+  // El dueño se compara por valor: el objeto llega nuevo en cada render del servidor.
+  const ownerKey = JSON.stringify(owner ?? null);
+  const api = React.useMemo(
+    () => customApi ?? adminBillingApi(JSON.parse(ownerKey) as Owner),
+    [customApi, ownerKey],
+  );
+
   const router = useRouter();
   const toast = useToast();
   const uid = React.useId();
@@ -75,11 +113,7 @@ export function BillingSection({
   const [errors, setErrors] = React.useState<Record<string, string[] | undefined>>();
   const [message, setMessage] = React.useState<string>();
 
-  async function run(
-    task: () => Promise<{ ok: boolean; message?: string; fieldErrors?: Record<string, string[]> }>,
-    done: string,
-    after?: () => void,
-  ) {
+  async function run(task: () => Promise<Result>, done: string, after?: () => void) {
     if (pending) return;
     setPending(true);
     setErrors(undefined);
@@ -144,15 +178,12 @@ export function BillingSection({
                     >
                       Editar
                     </Button>
-                    {!profile.isDefault ? (
+                    {!profile.isDefault && api.setDefault ? (
                       <Button
                         variant="ghost"
                         disabled={pending}
                         onClick={() =>
-                          void run(
-                            () => setDefaultBillingProfileAction({ owner, id: profile.id }),
-                            "Ahora es el de por defecto",
-                          )
+                          void run(() => api.setDefault!(profile.id), "Ahora es el de por defecto")
                         }
                       >
                         Usar por defecto
@@ -198,16 +229,12 @@ export function BillingSection({
               form &&
               void run(
                 () =>
-                  saveBillingProfileAction({
-                    owner,
-                    id: form.id,
-                    profile: {
-                      taxId: form.taxId,
-                      legalName: form.legalName,
-                      vatCondition: form.vatCondition,
-                      fiscalAddress: form.fiscalAddress,
-                      isDefault: form.isDefault,
-                    },
+                  api.save(form.id, {
+                    taxId: form.taxId,
+                    legalName: form.legalName,
+                    vatCondition: form.vatCondition,
+                    fiscalAddress: form.fiscalAddress,
+                    isDefault: form.isDefault,
                   }),
                 "Datos de facturación guardados",
                 () => setForm(null),
@@ -281,7 +308,7 @@ export function BillingSection({
         onConfirm={() =>
           removing &&
           void run(
-            () => archiveBillingProfileAction({ owner, id: removing.id }),
+            () => api.archive(removing.id),
             "Datos quitados",
             () => setRemoving(null),
           )
