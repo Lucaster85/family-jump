@@ -14,3 +14,4 @@ export * from "./staff-auth";
 export * from "./health";
 export * from "./web";
 export * from "./media";
+export * from "./customers";

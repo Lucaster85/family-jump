@@ -142,9 +142,11 @@ describe("authorize", () => {
 });
 
 describe("catálogo de permisos", () => {
-  it("tiene los cuatro de D7 con sus roles por defecto, más los de la web", () => {
+  it("tiene los cuatro de D7 con sus roles por defecto, más los de la web y los de clientes", () => {
     expect(Object.keys(PERMISSIONS).sort()).toEqual([
       "audit.view",
+      "customers.edit",
+      "customers.view",
       "devices.manage",
       "faq.manage",
       "media.manage",
@@ -162,6 +164,12 @@ describe("catálogo de permisos", () => {
       expect(PERMISSIONS[key].defaultRoles).toEqual(["admin"]);
     }
     expect(PERMISSIONS["devices.manage"].defaultRoles).toEqual(["admin", "manager"]);
+    // Clientes (etapa 2, K2): recepción los usa desde la tablet con PIN.
+    for (const key of ["customers.view", "customers.edit"] as const) {
+      expect(PERMISSIONS[key].defaultRoles).toEqual(["admin", "manager", "reception"]);
+      expect(PERMISSIONS[key].allowsPin).toBe(true);
+      expect(PERMISSIONS[key].module).toBeUndefined();
+    }
   });
 
   it("cada permiso tiene nombre, descripción y grupo en español", () => {

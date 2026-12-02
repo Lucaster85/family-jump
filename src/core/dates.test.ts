@@ -83,3 +83,33 @@ describe("fecha y hora local del negocio", () => {
       expect(() => fromLocalInput(bad, "America/Argentina/Buenos_Aires"), bad).toThrow();
   });
 });
+
+describe("edad a una fecha", () => {
+  it("cuenta los años cumplidos: el día del cumpleaños suma uno", async () => {
+    const { ageOn } = await import("./dates");
+    expect(ageOn("2019-12-02", "2026-12-01")).toBe(6);
+    expect(ageOn("2019-12-02", "2026-12-02")).toBe(7);
+    expect(ageOn("2019-12-02", "2027-01-15")).toBe(7);
+    expect(ageOn("2026-03-10", "2026-12-01")).toBe(0);
+  });
+
+  it("un nacido el 29 de febrero cumple el 1 de marzo en un año común", async () => {
+    const { ageOn } = await import("./dates");
+    expect(ageOn("2020-02-29", "2027-02-28")).toBe(6);
+    expect(ageOn("2020-02-29", "2027-03-01")).toBe(7);
+  });
+
+  it("una fecha futura da cero y una fecha mal escrita falla", async () => {
+    const { ageOn } = await import("./dates");
+    expect(ageOn("2030-01-01", "2026-12-01")).toBe(0);
+    expect(() => ageOn("01/12/2019", "2026-12-01")).toThrow(DateError);
+  });
+
+  it("reconoce fechas que no existen", async () => {
+    const { isValidDateOnly } = await import("./dates");
+    expect(isValidDateOnly("2024-02-29")).toBe(true);
+    expect(isValidDateOnly("2026-02-29")).toBe(false);
+    expect(isValidDateOnly("2026-04-31")).toBe(false);
+    expect(isValidDateOnly("2026-4-1")).toBe(false);
+  });
+});

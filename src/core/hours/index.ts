@@ -11,6 +11,7 @@ import {
 
 export * from "./rules";
 export * from "./summary";
+export { businessTimeZone } from "./time-zone";
 
 /**
  * Horario de una sede en una fecha ("AAAA-MM-DD"): si abre, sus tramos y si es feriado.

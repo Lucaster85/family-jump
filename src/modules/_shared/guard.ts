@@ -16,3 +16,15 @@ export async function requirePermission(permission: PermissionKey): Promise<Auth
     throw error;
   }
 }
+
+/** ¿Quien opera tiene este permiso? Para mostrar u ocultar un botón (la acción vuelve a validar). */
+export async function hasPermission(permission: PermissionKey): Promise<boolean> {
+  const runtime = getActionRuntime();
+  try {
+    await authorize(runtime.getAuthContext(await runtime.getStaffSession()), permission);
+    return true;
+  } catch (error) {
+    if (error instanceof AuthorizationError) return false;
+    throw error;
+  }
+}
