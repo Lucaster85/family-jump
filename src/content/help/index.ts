@@ -60,6 +60,23 @@ export const HELP_TOPICS: HelpTopic[] = [
     screens: ["/admin/clientes/instituciones", "/admin/clientes/instituciones/[id]"],
   },
   {
+    id: "unir-fichas-duplicadas",
+    category: "Clientes",
+    title: "Unir fichas duplicadas",
+    keywords: [
+      "unir",
+      "fusionar",
+      "duplicado",
+      "repetido",
+      "dos fichas",
+      "misma persona",
+      "chico repetido",
+      "cuenta web",
+    ],
+    file: "unir-fichas-duplicadas.md",
+    screens: [],
+  },
+  {
     id: "tomar-la-firma-en-la-tablet",
     category: "Clientes",
     title: "Tomar la firma en la tablet",

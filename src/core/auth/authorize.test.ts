@@ -147,6 +147,7 @@ describe("catálogo de permisos", () => {
       "audit.view",
       "consents.collect",
       "customers.edit",
+      "customers.merge",
       "customers.view",
       "devices.manage",
       "faq.manage",
