@@ -91,6 +91,16 @@ Lista tentativa de la entrega 1 (se cierra al planificar la etapa 0):
 | Incidentes | registrar · ver |
 | Administración | personal y roles · dispositivos enrolados · configuración del negocio · auditoría |
 
+**Cerrados por etapa** (el catálogo vive en `src/core/auth/permissions.ts`):
+
+| Etapa | Permisos | Dónde |
+|---|---|---|
+| 0 | `staff.manage`, `devices.manage`, `settings.manage`, `audit.view` | `etapas/etapa-0-base.md`, D7 |
+| 1 | `web.manage`, `media.manage`, `faq.manage` (módulo `cms`) | `etapas/etapa-1-web-y-cms.md`, W7 |
+| 2 | `customers.view`, `customers.edit`, `customers.link_approve` (con PIN; admin, encargado y recepción), `customers.merge` (sin PIN; admin y encargado), `consents.collect` (con PIN, módulo `consents`; admin, encargado y recepción), `legal.edit` y `legal.publish` (sin PIN, módulo `consents`; admin). Aprobados el 2026-12-02 | `etapas/etapa-2-clientes-y-consentimientos.md`, K2 y sección 3.1 |
+
+"Tomar firmas en la tablet" quedó en el grupo **Clientes** (`consents.collect`) porque la firma en la tablet se adelantó a la etapa 2, desde la ficha del cliente; "importar" clientes llega con la migración de Neftis (bloque H).
+
 ## 8. Roles iniciales (editables, salvo los de sistema)
 
 | Rol | `key` | Nivel | Sistema | Para qué |

@@ -1,8 +1,8 @@
 # Etapa 2: clientes, familias y consentimientos. Plan de ejecución
 
-> **Borrador para revisar** (escrito el 2026-12-01). La regla del proyecto es que sin plan de ejecución revisado Sonnet no decide nada por su cuenta (`10`, sección 1.c). Baja a detalle las 6 tareas de la etapa 2 de `10-plan-por-etapas.md` (2.1 a 2.6) y sigue el formato de `etapa-0-base.md` y `etapa-1-web-y-cms.md`.
+> **Plan aprobado por el usuario, listo para ejecutar** (escrito el 2026-12-01; aprobado el 2026-12-02). La regla del proyecto es que sin plan de ejecución revisado Sonnet no decide nada por su cuenta (`10`, sección 1.c). Baja a detalle las 6 tareas de la etapa 2 de `10-plan-por-etapas.md` (2.1 a 2.6) y sigue el formato de `etapa-0-base.md` y `etapa-1-web-y-cms.md`.
 >
-> Lo que viene de decisiones del usuario está en `09` (sección 5), `14` (secciones 2.1, 2.2 y 4), `15` y `17`, y acá solo se referencia. **Todo lo que este plan define por primera vez está en la sección 2.2 como propuesta de Claude, sin confirmar.** Hay **siete puntos que cambian el alcance o contradicen un documento** (sección 2.3): conviene mirarlos primero.
+> Lo que viene de decisiones del usuario está en `09` (sección 5), `14` (secciones 2.1, 2.2 y 4), `15` y `17`, y acá solo se referencia. Lo que este plan define por primera vez está en la sección 2.2 (**propuestas de Claude, aprobadas por el usuario el 2026-12-02**) y los siete puntos que cambiaban el alcance o contradecían un documento, en la sección 2.3 (**todos aceptados**). Lo confirmado está en la sección 7.
 
 ## 1. Reglas para quien ejecuta
 
@@ -31,7 +31,7 @@ Valen las de `etapa-0-base.md`, sección 1 (leer antes de empezar, un paso por e
 | U9 | **Opt-in de marketing** con historial (cuándo, canal y texto); los chicos de contingentes quedan sin opt-in | `09`, sección 5.1; `14`, sección 4 |
 | U10 | **Fusión de fichas duplicadas** con permiso y auditoría; nada a medias | `09`, secciones 2.8 y 5.1 |
 
-### 2.2. Propuestas de Claude, a confirmar
+### 2.2. Propuestas de Claude, aprobadas por el usuario (2026-12-02)
 
 | # | Propuesta | Por qué |
 |---|---|---|
@@ -56,12 +56,15 @@ Valen las de `etapa-0-base.md`, sección 1 (leer antes de empezar, un paso por e
 | K19 | **Instituciones con módulo `groups`.** Una empresa que pide factura A desde una familia usa los **datos de facturación del cliente**, que no dependen del módulo | K1 |
 | K20 | **Selector de clientes:** se mejora `LookupSelect` para que acepte una **función de búsqueda propia** (con permiso), además de una clave de lookup. Lo usan la fusión, el responsable de una institución y, en la etapa 4, la carga rápida. Si el componente no lo permite sin romperse, se frena y se pregunta | Los lookups nunca devuelven clientes (D15), y un segundo selector rompería "un solo componente" |
 
-### 2.3. Siete puntos que cambian algo y hay que mirar primero
+### 2.3. Siete puntos que cambian algo (todos aceptados por el usuario)
+
+Los puntos 1 y 3 se aceptaron el 2026-12-02 uno por uno; los demás, el mismo día, junto con el resto del plan. Donde un punto dice "propuesta", vale como decidido.
+
 
 1. **La firma grupal y la de "N saltadores sin identificar" no se pueden terminar en esta etapa.** Las dos valen **solo para su reserva** (`09`, 5.2), y las reservas son de la etapa 4. **Aceptado por el usuario el 2026-12-02** (anotado en `10`, etapa 4 y bloques A y F): en esta etapa se construyen las columnas (`booking_id`, `organization_id`, `anonymous_count`, canal `group_link`) y la **regla de cobertura completa con sus pruebas**; el **enlace de firma del contingente** se construye en el bloque F y la firma anónima en el check-in (bloque A), cuando exista la reserva. `booking_id` queda sin clave foránea hasta que la migración de reservas la agregue.
 2. **Sin servicio de email, dos cosas no funcionan en producción** hasta contratarlo (`18`, sección 9): la **copia del PDF por email** y el **código para vincular la cuenta por DNI**. Se construyen y se prueban con el doble de prueba; sin proveedor, el PDF se descarga y el vínculo va directo a **aprobación en recepción**. No frena la etapa.
 3. **`14`, sección 2.2 se contradice:** pide mostrar el email de la ficha enmascarado (`ma•••@gmail.com`) y, a la vez, dar siempre el mismo mensaje para no confirmar si un DNI existe. Mostrar el email enmascarado **confirma que el DNI existe** (y deja ver a quién pertenece). **Propuesta (en C9):** no se muestra ningún email; el mensaje es siempre "Si tenemos datos con ese documento, te mandamos un código al email que figura en ellos", con el campo para el código y la salida "Pedilo en recepción". **Aceptado por el usuario el 2026-12-02**; `14`, sección 2.2 ya está corregida.
-4. **La firma en la tablet de recepción** (K13) es parte del bloque A ("validación y firma de consentimientos en tablet"). Se propone adelantarla porque la mayoría de las familias llega sin cuenta y sin ella no hay cómo firmar en el local hasta el bloque A. El bloque A solo la conecta con el check-in. Si se prefiere no adelantarla, se saca el paso C4 parte 2 y la etapa queda con la firma web solamente.
+4. **La firma en la tablet de recepción** (K13) es parte del bloque A ("validación y firma de consentimientos en tablet"). Se propone adelantarla porque la mayoría de las familias llega sin cuenta y sin ella no hay cómo firmar en el local hasta el bloque A. El bloque A solo la conecta con el check-in. **Aceptado: se adelanta** (anotado en `10`, bloque A).
 5. **No están los textos legales reales** (`18`, 1.6, abogado). La etapa se construye y se prueba con un **texto de prueba** marcado como tal; **no sale a producción** hasta tener el del abogado. Tampoco hay respuesta sobre los saltadores anónimos (`18`, 2.12 y 6.3): por el punto 1, no frena esta etapa.
 6. **"Mis reservas" del portal** (tarea 2.2) no tiene qué mostrar hasta la etapa 4. No se muestra ni como "próximamente" (`00`, sección 5.1); la etapa 4 lo suma.
 7. **Las maquetas de la cuenta** (pendientes de la tarea 1.1, `etapa-1-web-y-cms.md` 2.3.4) se hacen en C5 con la identidad neutra de la etapa 1; el diseño final sigue esperando el material del cliente.
@@ -307,7 +310,7 @@ Ejemplos: versiones 1 (exige) y 2 (corrección menor) → una firma de la 1 cubr
 
 Revisión de seguridad **del código nuevo** (`14`, secciones 2.1, 2.2, 3 y 4), con foco en: pertenencia en **cada** acción y consulta del portal; que ninguna búsqueda, lookup o pantalla pública exponga datos de clientes o menores; el vínculo por documento (mensaje idéntico, límites, código hasheado, nada visible antes de verificar); el pase de firma de la tablet (vencimiento, un solo uso, atado al dispositivo, vista cerrada); el almacenamiento privado (firmas y PDF solo con enlace firmado después de autorizar); la huella; `NO_DELETE_TABLES` aplicada; la fusión (bloqueos, auditoría sin notas). Recorrido de todas las pantallas nuevas a 360 px y 768 px. **La suite completa la corre el usuario** al cerrar (como en la etapa 1); durante la ejecución, cada paso corre las pruebas de lo que toca, más lint, tipos, formato y `db:check`. Registro del cierre en este documento, con los tiempos de cada paso.
 
-**Documentos que se actualizan al cerrar** (o en el paso que corresponda): `09` (columnas físicas nuevas y `NO_DELETE_TABLES`), `14` (un estado de la etapa 2 como el 7.b; la sección 2.2 ya se corrigió), `15` (permisos de la etapa), `17` (3.3, preguntas cargadas), `docs/operacion/alta-de-instancia.md` (`NO_DELETE_TABLES`), `10` y `CLAUDE.md` (estado).
+**Documentos que se actualizan al cerrar** (o en el paso que corresponda): `09` (columnas físicas que difieran del modelo, anotadas en cada paso), `14` (un estado de la etapa 2 como el 7.b; la sección 2.2 ya se corrigió), `15` (si un permiso cambió al ejecutar; el catálogo de la etapa ya está en la sección 7), `17` (3.3, preguntas cargadas), `docs/operacion/alta-de-instancia.md` (`NO_DELETE_TABLES`, en el paso C3), `10` y `CLAUDE.md` (estado).
 
 ## 6. Qué queda afuera de la etapa 2
 
@@ -320,9 +323,11 @@ Revisión de seguridad **del código nuevo** (`14`, secciones 2.1, 2.2, 3 y 4), 
 - **Cambiar el email de la cuenta** desde el portal.
 - **Fusión automática** de duplicados: siempre la decide una persona.
 
-## 7. A confirmar por el usuario
+## 7. Confirmado por el usuario (2026-12-02)
 
-1. Las propuestas K1 a K20 de la sección 2.2.
-2. **Los siete puntos de la sección 2.3**, sobre todo el 4 (adelantar la firma en la tablet). El 1 (firma grupal y anónima con sus bloques) y el 3 (no mostrar el email enmascarado) ya están aceptados.
-3. Si el orden de la sección 3 está bien o conviene ejecutar primero solo lo que necesita la carga rápida de la etapa 4 (C1, C2 y C4) y dejar el portal (C5 a C9) para después.
-4. Si se mantiene la estimación de `10` para la etapa (3 L, 2 M y 1 S, ≈ 1,7 semanas): la firma en la tablet (K13) suma algo que no estaba, que se estima dentro del margen de la tarea 2.4.
+1. **Las propuestas K1 a K20** de la sección 2.2.
+2. **Los siete puntos de la sección 2.3**: el 1 (firma grupal y anónima con sus bloques) y el 3 (no mostrar el email enmascarado, ya corregido en `14`) uno por uno; el 2, el 4 (adelantar la firma en la tablet), el 5, el 6 y el 7 junto con el resto del plan.
+3. **El orden de la sección 3**, completo (C1 a C10), sin dejar el portal para después.
+4. **La estimación de `10` se mantiene** (3 L, 2 M y 1 S, ≈ 1,7 semanas); la firma en la tablet (K13) entra en el margen de la tarea 2.4.
+
+Las decisiones de este plan se pasaron a los documentos que corresponden: herramientas a `02` (5.c), permisos a `15` (7), textos legales y tablas que no se borran a `09` (1 y 5.2), y la decisión a `00` (3).
