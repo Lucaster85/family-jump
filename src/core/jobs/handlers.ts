@@ -9,7 +9,7 @@ import { cleanupUnverifiedUsers } from "../auth/cleanup";
 import { recordHeartbeat } from "../health";
 import { registerImportJobHandlers } from "../imports/service";
 import { getStorage } from "../storage";
-import { registerConsentJobHandlers } from "../consents/jobs";
+import { registerConsentJobHandlers, registerNewVersionNotifier } from "../consents/jobs";
 import { registerJobHandler } from "./registry";
 
 /** Registra los manejadores de las tareas del sistema. Lo llaman el worker y las pruebas. */
@@ -60,4 +60,5 @@ export function registerCoreJobHandlers(): void {
     storage: getStorage,
     emailEnabled: () => createEmailProvider(getEnv()).enabled,
   });
+  registerNewVersionNotifier({ appUrl: () => getEnv().APP_URL });
 }

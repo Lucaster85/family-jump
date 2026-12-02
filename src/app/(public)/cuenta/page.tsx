@@ -3,9 +3,11 @@ import { businessDate, nowUtc } from "@/core/dates";
 import { loadFamily } from "@/core/customers";
 import { businessTimeZone } from "@/core/hours";
 import { getDb } from "@/core/db/client";
+import { isModuleEnabled } from "@/core/modules";
+import { familyConsentStatus } from "@/modules/consents/queries/portal";
 import { SignOutButton } from "@/modules/customer-auth/components/sign-out-button";
 import { requirePortalCustomer } from "@/modules/customers/queries/portal";
-import { Card, CardText, CardTitle, PageHeader, icons } from "@/ui";
+import { Card, CardText, CardTitle, PageHeader, StatusBadge, icons } from "@/ui";
 
 export const metadata = { title: "Mi cuenta", robots: { index: false, follow: false } };
 
@@ -16,10 +18,17 @@ const ageText = (age: number | null) =>
 export default async function AccountPage() {
   const { customer } = await requirePortalCustomer();
   const db = getDb();
-  const today = businessDate(nowUtc(), await businessTimeZone(db));
+  const timeZone = await businessTimeZone(db);
+  const today = businessDate(nowUtc(), timeZone);
   const family = await loadFamily(db, customer.id, today);
+  const consentsOn = await isModuleEnabled("consents");
+  const consent = consentsOn ? await familyConsentStatus(db, family, timeZone) : null;
+  const badges = new Map(consent?.members.map((member) => [member.participantId, member.badge]));
   const links = [
     { href: "/cuenta/familia", label: "Mi familia", icon: icons.Users },
+    ...(consentsOn
+      ? [{ href: "/cuenta/consentimientos", label: "Consentimientos", icon: icons.ShieldCheck }]
+      : []),
     { href: "/cuenta/datos", label: "Mis datos", icon: icons.UserCog },
     { href: "/cuenta/facturacion", label: "Facturación", icon: icons.FileText },
   ];
@@ -27,6 +36,23 @@ export default async function AccountPage() {
     <>
       <PageHeader title={`Hola, ${customer.firstName}`} action={<SignOutButton />} />
       <div className="flex flex-col gap-5">
+        {consent && consent.pending.length > 0 ? (
+          <div
+            role="status"
+            className="flex flex-col gap-2 rounded-ui border border-amber-300 bg-amber-50 p-4 sm:flex-row sm:items-center"
+          >
+            <p className="flex-1 text-base">
+              <strong>Falta firmar el consentimiento</strong> de{" "}
+              {consent.pending.map((member) => member.name).join(", ")}.
+            </p>
+            <Link
+              href="/cuenta/consentimiento"
+              className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-5 font-semibold text-brand-foreground"
+            >
+              Firmar
+            </Link>
+          </div>
+        ) : null}
         <Card className="flex flex-col gap-2">
           <CardTitle>Mi familia</CardTitle>
           {family.length === 0 ? (
@@ -40,12 +66,17 @@ export default async function AccountPage() {
                   </strong>
                   {member.relationship === "self" ? " (vos)" : ""}
                   {ageText(member.age)}
+                  {badges.get(member.participantId) ? (
+                    <StatusBadge tone={badges.get(member.participantId)!.tone} className="ml-2">
+                      {badges.get(member.participantId)!.text}
+                    </StatusBadge>
+                  ) : null}
                 </li>
               ))}
             </ul>
           )}
         </Card>
-        <nav aria-label="Mi cuenta" className="grid gap-3 sm:grid-cols-3">
+        <nav aria-label="Mi cuenta" className="grid gap-3 sm:grid-cols-2">
           {links.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}

@@ -17,6 +17,8 @@ Necesitás el permiso **Editar textos legales** (y **Publicar textos legales** p
    - **Corrección menor: las firmas anteriores siguen valiendo.** Por ejemplo, un error de tipeo.
 4. Si querés, escribí **qué cambió**: queda en el historial.
 
+Con un **cambio importante** del deslinde, a cada cliente con cuenta se le muestra en **Mi cuenta** el aviso **Falta firmar el consentimiento**, con el botón para firmarlo desde el celular. Si hay servicio de email, además le llega un email a quien había firmado la versión anterior.
+
 La **primera versión** siempre se pide a todos. Hasta que no publiques, el texto no se le pide a nadie y no aparece en la web.
 
 Mientras hay un borrador sin publicar, la web y las firmas siguen usando la versión vigente. **Volver al texto publicado** descarta los cambios del borrador.
@@ -30,4 +32,4 @@ En **Versiones** está todo lo que se publicó: número, fecha, si exigió volve
 - **Nombre:** cómo se llama el texto en la web y en el PDF de la firma.
 - **La firma vence** y **días que vale la firma** (solo en los que se firman): por ejemplo, 365 para que se firme una vez por año. Cambiar la vigencia **no cambia** las firmas ya hechas: cada una vence según lo que valía cuando se firmó.
 
-<!-- ref: src/core/consents/legal.ts, src/core/consents/kinds.ts, src/modules/consents/actions/legal-actions.ts, src/modules/consents/components/legal-editor.tsx, src/app/admin/legales/page.tsx, src/app/admin/legales/[id]/page.tsx, src/app/(public)/terminos/page.tsx, src/app/(public)/privacidad/page.tsx -->
+<!-- ref: src/core/consents/legal.ts, src/core/consents/kinds.ts, src/modules/consents/actions/legal-actions.ts, src/modules/consents/components/legal-editor.tsx, src/app/admin/legales/page.tsx, src/app/admin/legales/[id]/page.tsx, src/app/(public)/terminos/page.tsx, src/app/(public)/privacidad/page.tsx, src/core/consents/jobs.ts -->

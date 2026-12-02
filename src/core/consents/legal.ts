@@ -6,6 +6,7 @@ import { nowUtc } from "../dates";
 import type { DbExecutor, Transaction } from "../db/client";
 import { legalDocumentVersions, legalDocuments } from "../db/schema";
 import { newId } from "../ids";
+import { enqueue } from "../jobs/enqueue";
 import { richTextSchema } from "../web/richtext";
 import { LEGAL_KINDS, PUBLIC_LEGAL_PATHS, type LegalKind } from "./kinds";
 
@@ -141,6 +142,11 @@ export async function publishLegalVersion(
     changeNote: string;
     actor: AuditActor;
     actorId: string | null;
+    /**
+     * Si hay proveedor de email: avisar a quienes firmaron una versión anterior (solo en los textos que
+     * se firman y si la versión exige volver a firmar). Se encola en la misma transacción.
+     */
+    notifySigners?: boolean;
   },
 ) {
   const document = await requireLegalDocument(tx, params.legalDocumentId);
@@ -171,6 +177,13 @@ export async function publishLegalVersion(
       publishedBy: params.actorId,
     })
     .where(eq(legalDocumentVersions.id, draft.id));
+  if (params.notifySigners && previous && requiresResign && document.requiresSignature)
+    await enqueue(
+      tx,
+      "consents.notify-new-version",
+      { versionId: draft.id, afterCustomerId: null },
+      { dedupeKey: `notify:${draft.id}:start` },
+    );
   await audit(tx, {
     actor: params.actor,
     action: "legal.version_published",
