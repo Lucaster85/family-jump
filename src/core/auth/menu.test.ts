@@ -30,12 +30,14 @@ describe("menú del sistema interno", () => {
     expect(labels(auditor)).not.toContain("Personal");
   });
 
-  it("en un puesto con PIN no existe ninguna pantalla de administración (D4)", () => {
+  it("en un puesto con PIN no existe ninguna pantalla de administración (D4): solo lo que admite PIN", () => {
     const all = new Set(Object.keys(PERMISSIONS));
     expect(labels(buildMenu({ isSuperadmin: false, permissions: all, method: "pin" }))).toEqual([
+      "Clientes",
       "Ayuda",
     ]);
     expect(labels(buildMenu({ isSuperadmin: true, permissions: all, method: "pin" }))).toEqual([
+      "Clientes",
       "Ayuda",
     ]);
   });

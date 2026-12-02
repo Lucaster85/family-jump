@@ -1,7 +1,8 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import { getDb, type DbExecutor } from "@/core/db/client";
-import { DEFAULT_TIME_ZONE, nowUtc, toLocalInput } from "@/core/dates";
-import { locations, mediaAssets } from "@/core/db/schema";
+import { nowUtc, toLocalInput } from "@/core/dates";
+import { businessTimeZone } from "@/core/hours";
+import { mediaAssets } from "@/core/db/schema";
 import { isModuleEnabled } from "@/core/modules";
 import {
   bannerState,
@@ -15,16 +16,8 @@ import { loadBanners } from "@/core/web/banner-store";
 import type { BannerView } from "@/ui";
 import { toMediaView } from "./media";
 
-/** Zona horaria del negocio: la de la primera sede activa, o la de Argentina. */
-export async function businessTimeZone(db: DbExecutor): Promise<string> {
-  const [location] = await db
-    .select({ timezone: locations.timezone })
-    .from(locations)
-    .where(and(eq(locations.isActive, true), isNull(locations.archivedAt)))
-    .orderBy(asc(locations.name))
-    .limit(1);
-  return location?.timezone ?? DEFAULT_TIME_ZONE;
-}
+/** Zona horaria del negocio (vive en el núcleo; se reexporta por compatibilidad). */
+export { businessTimeZone };
 
 async function mediaFor(db: DbExecutor, banners: readonly BannerData[]) {
   const ids = [

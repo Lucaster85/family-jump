@@ -70,3 +70,39 @@ describe("selector con datos de un lookup", () => {
     expect(screen.getByRole("button", { name: "Reintentar" })).toBeTruthy();
   });
 });
+
+describe("selector con búsqueda propia (K20)", () => {
+  it("usa la función de búsqueda en vez del lookup y muestra el dato para reconocerlo", async () => {
+    const fetchMock = stubFetch([]);
+    const search = vi.fn(async () => [{ id: "c1", name: "Ana Pérez", detail: "30123456" }]);
+    const onChange = vi.fn();
+    render(
+      <LookupSelect id="cli" label="Cliente" search={search} value={null} onChange={onChange} />,
+    );
+
+    await userEvent.click(screen.getByLabelText("Cliente"));
+    expect(await screen.findByText("30123456")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Ana Pérez/ }));
+
+    expect(search).toHaveBeenCalledWith("", 20);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledWith("c1", {
+      id: "c1",
+      name: "Ana Pérez",
+      detail: "30123456",
+    });
+  });
+
+  it("si la búsqueda falla, ofrece reintentar", async () => {
+    const search = vi.fn(async () => null);
+    render(
+      <LookupSelect id="cli" label="Cliente" search={search} value={null} onChange={() => {}} />,
+    );
+    await userEvent.click(screen.getByLabelText("Cliente"));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /reintentar|Probar de nuevo/i }),
+      ).toBeInTheDocument(),
+    );
+  });
+});

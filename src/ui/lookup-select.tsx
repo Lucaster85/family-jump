@@ -13,12 +13,22 @@ import { useDebouncedValue } from "./use-debounced-value";
 export interface LookupItem {
   id: string;
   name: string;
+  /** Un dato más para reconocerlo (documento, teléfono…). Solo en búsquedas propias. */
+  detail?: string;
 }
+
+/** Búsqueda propia (una acción del servidor con su permiso), para datos que un lookup no puede dar. */
+export type LookupSearch = (query: string, limit: number) => Promise<LookupItem[] | null>;
 
 type LookupSelectProps = Omit<FieldProps, "htmlFor" | "children"> & {
   id: string;
   /** Clave del lookup: se consulta `GET /api/lookups/<clave>`. */
-  lookupKey: string;
+  lookupKey?: string;
+  /**
+   * En vez de un lookup, una búsqueda propia (K20 de la etapa 2): por ejemplo, clientes, que nunca
+   * salen de un lookup. Devuelve `null` si falló. Se usa una de las dos, nunca ambas.
+   */
+  search?: LookupSearch;
   value: string | null;
   onChange: (value: string | null, item: LookupItem | null) => void;
   /** Nombre del valor inicial (el selector solo conoce el identificador). */
@@ -43,6 +53,7 @@ export function LookupSelect({
   required,
   className,
   lookupKey,
+  search,
   value,
   onChange,
   initialLabel,
@@ -57,12 +68,35 @@ export function LookupSelect({
   const [state, setState] = React.useState<LoadState>({ status: "loading" });
   const debouncedQuery = useDebouncedValue(query, 300);
 
+  // La búsqueda propia se guarda en una referencia: una función nueva en cada render no repite el pedido.
+  const searchRef = React.useRef(search);
+  React.useEffect(() => {
+    searchRef.current = search;
+  }, [search]);
+  const usesSearch = Boolean(search);
+
   React.useEffect(() => {
     if (!open) return;
+    const text = debouncedQuery.trim();
+    if (usesSearch) {
+      let cancelled = false;
+      searchRef
+        .current?.(text, limit)
+        .then((items) => {
+          if (cancelled) return;
+          setState(items ? { status: "ready", items } : { status: "error" });
+        })
+        .catch(() => !cancelled && setState({ status: "error" }));
+      return () => {
+        cancelled = true;
+      };
+    }
     const controller = new AbortController();
     const params = new URLSearchParams({ limit: String(limit) });
-    if (debouncedQuery.trim()) params.set("q", debouncedQuery.trim());
-    fetch(`/api/lookups/${encodeURIComponent(lookupKey)}?${params}`, { signal: controller.signal })
+    if (text) params.set("q", text);
+    fetch(`/api/lookups/${encodeURIComponent(lookupKey ?? "")}?${params}`, {
+      signal: controller.signal,
+    })
       .then((response) => {
         if (!response.ok) throw new Error("lookup");
         return response.json() as Promise<{ items: LookupItem[] }>;
@@ -72,7 +106,7 @@ export function LookupSelect({
         if ((failure as Error).name !== "AbortError") setState({ status: "error" });
       });
     return () => controller.abort();
-  }, [open, debouncedQuery, lookupKey, limit, attempt]);
+  }, [open, debouncedQuery, lookupKey, usesSearch, limit, attempt]);
 
   function pick(item: LookupItem | null) {
     setSelectedLabel(item?.name ?? "");
@@ -130,11 +164,14 @@ export function LookupSelect({
                     type="button"
                     onClick={() => pick(item)}
                     className={cn(
-                      "min-h-11 w-full rounded-ui px-3 text-left text-base hover:bg-muted",
+                      "min-h-11 w-full rounded-ui px-3 py-1 text-left text-base hover:bg-muted",
                       item.id === value && "bg-muted font-semibold",
                     )}
                   >
-                    {item.name}
+                    <span className="block">{item.name}</span>
+                    {item.detail ? (
+                      <span className="block text-sm text-muted-foreground">{item.detail}</span>
+                    ) : null}
                   </button>
                 </li>
               ))}

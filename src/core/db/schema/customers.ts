@@ -1,0 +1,116 @@
+import {
+  date,
+  index,
+  int,
+  mysqlTable,
+  text,
+  uniqueIndex,
+  varchar,
+  type AnyMySqlColumn,
+} from "drizzle-orm/mysql-core";
+import {
+  archivedColumn,
+  auditColumns,
+  dateTimeColumn,
+  idColumn,
+  primaryKeyColumn,
+} from "../columns";
+import { users } from "./auth";
+
+/**
+ * Clientes (adultos responsables) y participantes (quien salta), etapa 2 (`docs/09`, sección 5.1).
+ * Los clientes son núcleo: no dependen de ningún módulo (K1).
+ *
+ * - Sin clave única por documento (K4): los duplicados se avisan al cargar y se resuelven fusionando.
+ * - Cada dato de búsqueda guarda su copia normalizada (K3, `src/core/customers/normalize.ts`).
+ * - Una ficha fusionada queda apuntando a la que sobrevive (`merged_into_id`) y archivada.
+ */
+export const customers = mysqlTable(
+  "customers",
+  {
+    id: primaryKeyColumn(),
+    firstName: varchar("first_name", { length: 80 }).notNull(),
+    lastName: varchar("last_name", { length: 80 }).notNull(),
+    /** `dni`, `passport` u `other`. */
+    documentType: varchar("document_type", { length: 30 }),
+    /** Como se escribió. */
+    documentNumber: varchar("document_number", { length: 30 }),
+    documentNormalized: varchar("document_normalized", { length: 30 }),
+    email: varchar("email", { length: 190 }),
+    emailNormalized: varchar("email_normalized", { length: 190 }),
+    phone: varchar("phone", { length: 40 }),
+    phoneNormalized: varchar("phone_normalized", { length: 20 }),
+    birthDate: date("birth_date", { mode: "string" }),
+    /** La cuenta web del cliente, si tiene. Una cuenta, una ficha. */
+    userId: idColumn("user_id").references(() => users.id),
+    /** `reception`, `web`, `import` o `neftis_migration`. */
+    source: varchar("source", { length: 30 }).notNull(),
+    /** Saldo de puntos importado de Neftis (bloque H), hasta que exista la fidelización. */
+    importedPoints: int("imported_points"),
+    /** Puede tener datos de salud: nunca sale en listas ni búsquedas (K18). */
+    notes: text("notes"),
+    mergedIntoId: idColumn("merged_into_id").references((): AnyMySqlColumn => customers.id),
+    mergedAt: dateTimeColumn("merged_at"),
+    archivedAt: archivedColumn(),
+    ...auditColumns(),
+  },
+  (table) => [
+    uniqueIndex("customers_user_id_unique").on(table.userId),
+    index("customers_name_idx").on(table.lastName, table.firstName),
+    index("customers_document_idx").on(table.documentNormalized),
+    index("customers_email_idx").on(table.emailNormalized),
+    index("customers_phone_idx").on(table.phoneNormalized),
+    index("customers_merged_into_idx").on(table.mergedIntoId),
+  ],
+);
+
+/**
+ * Participantes: quien usa el servicio, niño o adulto. La fecha de nacimiento es obligatoria en los
+ * formularios pero puede faltar en la base (importaciones, K5).
+ */
+export const participants = mysqlTable(
+  "participants",
+  {
+    id: primaryKeyColumn(),
+    firstName: varchar("first_name", { length: 80 }).notNull(),
+    lastName: varchar("last_name", { length: 80 }).notNull(),
+    birthDate: date("birth_date", { mode: "string" }),
+    documentType: varchar("document_type", { length: 30 }),
+    documentNumber: varchar("document_number", { length: 30 }),
+    documentNormalized: varchar("document_normalized", { length: 30 }),
+    /** Alergias, cuidados: datos de salud, solo para quien los necesita en el ingreso (K18). */
+    notes: text("notes"),
+    mergedIntoId: idColumn("merged_into_id").references((): AnyMySqlColumn => participants.id),
+    mergedAt: dateTimeColumn("merged_at"),
+    archivedAt: archivedColumn(),
+    ...auditColumns(),
+  },
+  (table) => [
+    index("participants_name_idx").on(table.lastName, table.firstName),
+    index("participants_document_idx").on(table.documentNormalized),
+  ],
+);
+
+/**
+ * Quién es responsable de quién. Un chico puede tener dos responsables; el adulto que salta es su
+ * propio participante (`self`, como mucho uno por cliente, lo garantiza el código).
+ */
+export const customerParticipants = mysqlTable(
+  "customer_participants",
+  {
+    id: primaryKeyColumn(),
+    customerId: idColumn("customer_id")
+      .notNull()
+      .references(() => customers.id),
+    participantId: idColumn("participant_id")
+      .notNull()
+      .references(() => participants.id),
+    /** `self`, `parent`, `guardian` u `other`. */
+    relationship: varchar("relationship", { length: 30 }).notNull(),
+    ...auditColumns(),
+  },
+  (table) => [
+    uniqueIndex("customer_participants_unique").on(table.customerId, table.participantId),
+    index("customer_participants_participant_idx").on(table.participantId),
+  ],
+);

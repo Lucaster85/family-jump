@@ -22,7 +22,7 @@ export { Tabs, type TabItem } from "./tabs";
 export { AuditLine, formatAuditLine } from "./audit-line";
 export { SearchBar } from "./search-bar";
 export { ListFilters, FilterSelect } from "./list-filters";
-export { LookupSelect, type LookupItem } from "./lookup-select";
+export { LookupSelect, type LookupItem, type LookupSearch } from "./lookup-select";
 export { useDebouncedValue } from "./use-debounced-value";
 export { AdminFrame, splitNavItems, type NavItem } from "./frames/admin-frame";
 export { PublicFrame, type PublicFrameData } from "./frames/public-frame";

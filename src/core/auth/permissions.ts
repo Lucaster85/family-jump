@@ -59,6 +59,22 @@ export const PERMISSIONS = {
     allowsPin: false,
     defaultRoles: ["admin"],
   }),
+  "customers.view": permission({
+    group: "Clientes",
+    name: "Ver clientes",
+    description: "Buscar clientes y ver su ficha, su familia y sus notas para el ingreso.",
+    hasValue: false,
+    allowsPin: true,
+    defaultRoles: ["admin", "manager", "reception"],
+  }),
+  "customers.edit": permission({
+    group: "Clientes",
+    name: "Cargar y editar clientes",
+    description: "Cargar clientes nuevos, editar sus datos y los de su familia.",
+    hasValue: false,
+    allowsPin: true,
+    defaultRoles: ["admin", "manager", "reception"],
+  }),
   "web.manage": permission({
     group: "Web",
     name: "Páginas de la web",

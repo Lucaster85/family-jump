@@ -129,3 +129,34 @@ export function fromLocalInput(local: string, timeZone: string): Date {
   }
   return new Date(guess);
 }
+
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Años cumplidos a una fecha ("AAAA-MM-DD"), por ejemplo la fecha de negocio de hoy. Un chico
+ * nacido el 2019-12-02 tiene 6 años el 2026-12-01 y 7 el 2026-12-02. Un nacido el 29 de febrero
+ * cumple el 1 de marzo en los años que no son bisiestos.
+ */
+export function ageOn(birthDate: string, date: string): number {
+  const birth = DATE_ONLY.exec(birthDate);
+  const on = DATE_ONLY.exec(date);
+  if (!birth || !on) throw new DateError(`Fecha inválida: "${birth ? date : birthDate}"`);
+  const [by, bm, bd] = birth.slice(1).map(Number);
+  const [y, m, d] = on.slice(1).map(Number);
+  let age = y - by;
+  if (m < bm || (m === bm && d < bd)) age -= 1;
+  return Math.max(0, age);
+}
+
+/** ¿Es una fecha real "AAAA-MM-DD"? (rechaza el 31 de abril o el 29 de febrero de un año común). */
+export function isValidDateOnly(value: string): boolean {
+  const match = DATE_ONLY.exec(value);
+  if (!match) return false;
+  const [year, month, day] = match.slice(1).map(Number);
+  const check = new Date(Date.UTC(year, month - 1, day));
+  return (
+    check.getUTCFullYear() === year &&
+    check.getUTCMonth() === month - 1 &&
+    check.getUTCDate() === day
+  );
+}

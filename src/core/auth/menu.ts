@@ -26,6 +26,14 @@ export interface MenuEntry {
 
 export const ADMIN_MENU: readonly MenuEntry[] = [
   {
+    href: "/admin/clientes",
+    icon: "Users",
+    label: "Clientes",
+    group: "Clientes",
+    permission: "customers.view",
+    position: 5,
+  },
+  {
     href: "/admin/personal",
     icon: "Users",
     label: "Personal",
