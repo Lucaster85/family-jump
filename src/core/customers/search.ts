@@ -2,7 +2,7 @@ import { and, asc, desc, eq, isNull, like, or, sql, type SQL } from "drizzle-orm
 import type { AnyMySqlColumn } from "drizzle-orm/mysql-core";
 import { ageOn } from "../dates";
 import type { DbExecutor } from "../db/client";
-import { customerParticipants, customers, participants } from "../db/schema";
+import { customerLinkRequests, customerParticipants, customers, participants } from "../db/schema";
 import { classifySearch, normalizeDocument, normalizeEmail, normalizePhone } from "./normalize";
 
 /**
@@ -48,6 +48,7 @@ export async function searchCustomers(
   db: DbExecutor,
   query: string,
   limit = SEARCH_LIMIT,
+  options: { pendingLink?: boolean } = {},
 ): Promise<CustomerSearchRow[]> {
   const search = classifySearch(query);
   let condition: SQL | undefined;
@@ -78,7 +79,15 @@ export async function searchCustomers(
       participantCount: sql<number>`(select count(*) from ${customerParticipants} cp inner join ${participants} p on p.id = cp.participant_id where cp.customer_id = customers.id and cp.relationship <> 'self' and p.archived_at is null)`,
     })
     .from(customers)
-    .where(and(vigente(), condition))
+    .where(
+      and(
+        vigente(),
+        condition,
+        options.pendingLink
+          ? sql`exists (select 1 from ${customerLinkRequests} lr where lr.customer_id = customers.id and lr.status = 'pending')`
+          : undefined,
+      ),
+    )
     .orderBy(
       ...(exactDocument
         ? [sql`case when ${customers.documentNormalized} = ${exactDocument} then 0 else 1 end`]

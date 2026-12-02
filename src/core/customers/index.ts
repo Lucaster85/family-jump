@@ -8,3 +8,4 @@ export * from "./organizations";
 export * from "./portal";
 export * from "./marketing";
 export * from "./merge";
+export * from "./link";

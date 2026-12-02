@@ -75,6 +75,15 @@ export const PERMISSIONS = {
     allowsPin: true,
     defaultRoles: ["admin", "manager", "reception"],
   }),
+  "customers.link_approve": permission({
+    group: "Clientes",
+    name: "Aprobar vínculos de cuenta",
+    description:
+      "Confirmar en recepción que una cuenta web es de la persona de una ficha (mostró su documento).",
+    hasValue: false,
+    allowsPin: true,
+    defaultRoles: ["admin", "manager", "reception"],
+  }),
   "customers.merge": permission({
     group: "Clientes",
     name: "Unir fichas duplicadas",

@@ -86,6 +86,22 @@ export const EMAIL_TEMPLATES = {
       };
     },
   }),
+  "link-code": template({
+    schema: z.object({
+      code: z.string().regex(/^\d{6}$/),
+      expiresMinutes: z.number().int().positive().default(10),
+    }),
+    render: ({ code, expiresMinutes }, brand) => ({
+      subject: `Tu código para traer tus datos a tu cuenta de ${brand.name}`,
+      html: frame(
+        brand,
+        `<p>Hola,</p><p>Alguien está creando una cuenta en la web de ${escapeHtml(brand.name)} con tu documento y pidió traer tus datos y los de tu familia. Si fuiste vos, escribí este código en la web:</p>` +
+          `<p style="font-size:32px;letter-spacing:6px;font-weight:bold;text-align:center">${code}</p>` +
+          `<p>Vale ${expiresMinutes} minutos. <strong>Si no fuiste vos, no se lo des a nadie</strong> e ignorá este mensaje: tus datos no se comparten.</p>`,
+      ),
+      text: `Hola,\n\nAlguien está creando una cuenta en la web de ${brand.name} con tu documento y pidió traer tus datos y los de tu familia. Si fuiste vos, escribí este código en la web: ${code}\nVale ${expiresMinutes} minutos. Si no fuiste vos, no se lo des a nadie e ignorá este mensaje: tus datos no se comparten.`,
+    }),
+  }),
   "consent-copy": template({
     schema: z.object({
       name: z.string().max(100).optional(),

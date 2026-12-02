@@ -6,6 +6,8 @@ import {
   MARKETING_CHANNELS,
   MAX_CHILDREN_PER_FORM,
   addParticipantTo,
+  approveLinkRequest,
+  rejectLinkRequest,
   childInputSchema,
   createCustomer,
   customerInputSchema,
@@ -22,6 +24,8 @@ import {
   updateCustomer,
   updateParticipant,
 } from "@/core/customers";
+import { auditActorOf } from "@/core/audit";
+import type { Transaction } from "@/core/db/client";
 import { getSetting } from "@/core/settings";
 import { defineAction } from "@/modules/_shared/action";
 import { asAction } from "../errors";
@@ -195,4 +199,39 @@ export const setMarketingChoiceAction = defineAction({
         }),
       };
     }),
+});
+
+/**
+ * Recepción aprueba un pedido de vínculo: la persona mostró su documento. **Siempre pide el PIN** de
+ * quien aprueba (queda a su nombre); solo se puede en un puesto del local.
+ */
+export const approveLinkRequestAction = defineAction({
+  name: "customers.approveLink",
+  access: { kind: "staff", permission: "customers.link_approve" },
+  approval: { mode: "always", permission: "customers.link_approve" },
+  transactional: true,
+  input: z.object({ requestId: id }),
+  handler: ({ requestId }, { db, staff }) =>
+    asAction(() =>
+      approveLinkRequest(db as Transaction, {
+        requestId,
+        actor: auditActorOf(staff!),
+        approvedBy: staff!.actorId,
+      }),
+    ),
+});
+
+export const rejectLinkRequestAction = defineAction({
+  name: "customers.rejectLink",
+  access: { kind: "staff", permission: "customers.link_approve" },
+  transactional: true,
+  input: z.object({ requestId: id }),
+  handler: ({ requestId }, { db, staff }) =>
+    asAction(() =>
+      rejectLinkRequest(db as Transaction, {
+        requestId,
+        actor: auditActorOf(staff!),
+        rejectedBy: staff!.actorId,
+      }),
+    ),
 });

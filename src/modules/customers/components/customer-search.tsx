@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
-import { SearchBar, useDebouncedValue } from "@/ui";
+import { FilterSelect, ListFilters, SearchBar, useDebouncedValue } from "@/ui";
 
 /**
  * Buscador de la lista de clientes: el texto vive en la dirección (`?buscar=`), así la lista la arma
@@ -37,5 +37,29 @@ export function CustomerSearch({ initial }: { initial: string }) {
         placeholder="Buscar por nombre, documento, teléfono o email"
       />
     </div>
+  );
+}
+
+/** Filtros de la lista de clientes (en la dirección, como el buscador). */
+export function CustomerFilters({ pendingLink }: { pendingLink: boolean }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const update = (value: string | null) => {
+    const next = new URLSearchParams(params.toString());
+    if (value) next.set("vinculo", value);
+    else next.delete("vinculo");
+    router.replace(`${pathname}${next.size ? `?${next}` : ""}`);
+  };
+  return (
+    <ListFilters activeCount={pendingLink ? 1 : 0} onClear={() => update(null)}>
+      <FilterSelect
+        id="customers-link"
+        label="Cuenta web"
+        value={pendingLink ? "pendiente" : ""}
+        onChange={(value) => update(value || null)}
+        options={[{ value: "pendiente", label: "Con vínculo pendiente" }]}
+      />
+    </ListFilters>
   );
 }

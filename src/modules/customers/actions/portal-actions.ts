@@ -4,8 +4,12 @@ import { z } from "zod";
 import { pendingAcceptances, publishedAcceptanceVersions, recordSignature } from "@/core/consents";
 import {
   CHILD_RELATIONSHIPS,
+  LINK_GENERIC_MESSAGE,
   MARKETING_CHANNELS,
   accountOf,
+  claimByEmail,
+  startLinkByDocument,
+  verifyLinkCode,
   addParticipantTo,
   archiveBillingProfile,
   billingProfileInputSchema,
@@ -22,7 +26,10 @@ import {
   updateCustomer,
   updateParticipant,
 } from "@/core/customers";
-import type { DbExecutor } from "@/core/db/client";
+import type { DbExecutor, Transaction } from "@/core/db/client";
+import { DOCUMENT_TYPES } from "@/core/customers/normalize";
+import { isEmailEnabled } from "@/core/email";
+import { rateLimit as checkRateLimit, rateLimitKey } from "@/core/rate-limit";
 import { getSetting } from "@/core/settings";
 import { defineAction } from "@/modules/_shared/action";
 import { ActionError } from "@/modules/_shared/errors";
@@ -115,6 +122,14 @@ export const completeProfileAction = defineAction({
             source: "signup",
             businessName,
           });
+      // ¿Ya era cliente? Si hay otra ficha con ese documento, se arma el pedido de vínculo (con código al
+      // email de esa ficha, o para confirmar en recepción). La respuesta no dice si la encontró.
+      await startLinkByDocument(db as Transaction, {
+        userId,
+        requesterCustomerId: customerId,
+        documentNumber: customer.documentNumber,
+        emailEnabled: isEmailEnabled(),
+      });
       return { id: customerId, created: true };
     }),
 });
@@ -267,5 +282,90 @@ export const acceptMyLegalTextsAction = defineAction({
         accepted += 1;
       }
       return { accepted, remaining: pending.length - accepted };
+    }),
+});
+
+/** El email de la cuenta coincide con el de una ficha sin cuenta: se vincula sola. */
+export const claimByEmailAction = defineAction({
+  name: "portal.claimByEmail",
+  access,
+  rateLimit,
+  transactional: true,
+  input: z.object({}),
+  handler: (_input, { db, actorId }) =>
+    asAction(() =>
+      claimByEmail(db as Transaction, {
+        userId: actorId!,
+        actor: { type: "customer", userId: actorId! },
+      }),
+    ),
+});
+
+/**
+ * "Ya era cliente": prueba con un documento. Hasta 3 documentos por cuenta cada 24 horas. La respuesta
+ * es siempre la misma, haya o no una ficha con ese documento.
+ */
+export const requestLinkByDocumentAction = defineAction({
+  name: "portal.requestLink",
+  access,
+  rateLimit,
+  transactional: true,
+  input: z.object({
+    documentType: z.enum(DOCUMENT_TYPES).default("dni"),
+    documentNumber: z.string().trim().min(4).max(30),
+  }),
+  handler: ({ documentNumber }, { db, actorId }) =>
+    asAction(async () => {
+      const me = await mine(db, actorId);
+      // El contador va afuera de la transacción: un intento cuenta aunque después algo falle.
+      const limit = await checkRateLimit(
+        getActionRuntime().getDb(),
+        rateLimitKey("link-document", actorId!),
+        {
+          limit: 3,
+          windowSeconds: 24 * 3600,
+        },
+      );
+      if (!limit.allowed)
+        throw new ActionError(
+          "rate_limited",
+          "Ya probaste varias veces hoy. Pedí en recepción que vinculen tu cuenta.",
+        );
+      await startLinkByDocument(db as Transaction, {
+        userId: actorId!,
+        requesterCustomerId: me.id,
+        documentNumber,
+        emailEnabled: isEmailEnabled(),
+      });
+      return { sent: true };
+    }),
+});
+
+/**
+ * El código que llegó al email de la ficha. Con el correcto, la cuenta trae sus datos y los de sus
+ * chicos (las fichas se unen). Ante cualquier error, el mismo mensaje.
+ */
+export const verifyLinkCodeAction = defineAction({
+  name: "portal.verifyLinkCode",
+  access,
+  rateLimit: { limit: 20, windowSeconds: 15 * 60 },
+  transactional: true,
+  input: z.object({
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, LINK_GENERIC_MESSAGE),
+  }),
+  handler: ({ code }, { db, actorId }) =>
+    asAction(async () => {
+      // No se lanza un error ante un código equivocado: se tiene que guardar el intento.
+      const outcome = await verifyLinkCode(db as Transaction, {
+        userId: actorId!,
+        code,
+        actor: { type: "customer", userId: actorId! },
+      });
+      return outcome.kind === "linked"
+        ? { linked: true as const }
+        : { linked: false as const, message: LINK_GENERIC_MESSAGE };
     }),
 });

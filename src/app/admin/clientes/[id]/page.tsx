@@ -15,9 +15,11 @@ import {
   listBillingProfiles,
   marketingHistory,
   marketingText,
+  pendingLinkRequestsFor,
   possibleDuplicateParticipants,
   type MarketingSource,
 } from "@/core/customers";
+import { LinkRequestsSection } from "@/modules/customers/components/link-requests";
 import { MergeCustomerButton, MergeParticipantsPanel } from "@/modules/customers/components/merge";
 import { getSetting } from "@/core/settings";
 import { MarketingSection } from "@/modules/customers/components/marketing-section";
@@ -58,15 +60,28 @@ export default async function CustomerDetailPage({
   if ("mergedIntoId" in detail) redirect(`/admin/clientes/${detail.mergedIntoId}?unida=1`);
   const merged = (await searchParams).unida === "1";
   const { customer, family } = detail;
-  const [canEdit, canMerge, billing, consentsOn, choices, history, identity] = await Promise.all([
+  const [
+    canEdit,
+    canMerge,
+    canApproveLinks,
+    billing,
+    consentsOn,
+    choices,
+    history,
+    identity,
+    currentStaff,
+  ] = await Promise.all([
     hasPermission("customers.edit"),
     hasPermission("customers.merge"),
+    hasPermission("customers.link_approve"),
     listBillingProfiles(db, { customerId: customer.id }),
     isModuleEnabled("consents"),
     currentMarketingChoices(db, customer.id),
     marketingHistory(db, customer.id),
     getSetting("business.identity"),
+    getCurrentStaff(),
   ]);
+  const linkRequests = canApproveLinks ? await pendingLinkRequestsFor(db, customer.id) : [];
 
   // Consentimientos (módulo propio): estado de cada uno y firmas del responsable.
   let badges: Record<string, { text: string; tone: "success" | "warning" | "danger" }> = {};
@@ -81,10 +96,10 @@ export default async function CustomerDetailPage({
         .map(([participantId, value]) => [participantId, coverageBadge(value, timeZone)] as const)
         .filter((entry): entry is [string, NonNullable<(typeof entry)[1]>] => entry[1] !== null),
     );
-    const [signatures, canCollect, staff, waiver] = await Promise.all([
+    const staff = currentStaff;
+    const [signatures, canCollect, waiver] = await Promise.all([
       listCustomerSignatures(db, customer.id),
       hasPermission("consents.collect"),
-      getCurrentStaff(),
       getLegalDocumentByKind(db, "jump_waiver"),
     ]);
     const published = waiver ? await getPublishedVersion(db, waiver.id) : null;
@@ -134,6 +149,16 @@ export default async function CustomerDetailPage({
         </p>
       ) : null}
       <div className="flex flex-col gap-6">
+        <LinkRequestsSection
+          atStation={
+            currentStaff?.session.method === "pin" && Boolean(currentStaff.session.deviceId)
+          }
+          requests={linkRequests.map((request) => ({
+            id: request.id,
+            accountEmail: request.accountEmail,
+            whenText: formatDateTime(request.createdAt, timeZone),
+          }))}
+        />
         <CustomerSummary
           canEdit={canEdit}
           customer={{

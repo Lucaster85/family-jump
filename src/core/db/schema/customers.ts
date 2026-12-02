@@ -197,3 +197,38 @@ export const marketingConsents = mysqlTable(
     index("marketing_consents_customer_idx").on(table.customerId, table.channel, table.createdAt),
   ],
 );
+
+/**
+ * Pedidos para vincular una cuenta web nueva con una ficha que ya existía (`docs/14`, sección 2.2).
+ * Hasta que el pedido no está `verified`, la cuenta no ve nada de la ficha encontrada.
+ */
+export const customerLinkRequests = mysqlTable(
+  "customer_link_requests",
+  {
+    id: primaryKeyColumn(),
+    userId: idColumn("user_id")
+      .notNull()
+      .references(() => users.id),
+    /** La ficha que ya existía (la que se encontró). */
+    customerId: idColumn("customer_id")
+      .notNull()
+      .references(() => customers.id),
+    /** La ficha que creó la cuenta al completar sus datos (se une a la encontrada al verificar). */
+    requesterCustomerId: idColumn("requester_customer_id").references(() => customers.id),
+    /** `email_match`, `email_code` o `reception`. */
+    method: varchar("method", { length: 30 }).notNull(),
+    /** `pending`, `verified`, `rejected` o `expired`. */
+    status: varchar("status", { length: 30 }).notNull(),
+    /** Hash del código (como el del PIN): el código nunca se guarda. */
+    codeHash: varchar("code_hash", { length: 200 }),
+    codeExpiresAt: dateTimeColumn("code_expires_at"),
+    attempts: int("attempts").notNull().default(0),
+    resolvedAt: dateTimeColumn("resolved_at"),
+    resolvedBy: idColumn("resolved_by"),
+    ...auditColumns(),
+  },
+  (table) => [
+    index("customer_link_requests_customer_idx").on(table.customerId, table.status),
+    index("customer_link_requests_user_idx").on(table.userId, table.status),
+  ],
+);
