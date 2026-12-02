@@ -1,6 +1,6 @@
 # Plan por etapas y estimación (etapa 3, segunda versión)
 
-> Estado: **plan a nivel de tareas completo y con la estimación verificada** (2026-11-14), rehecho después de la revisión general de ese día. El plan de ejecución detallado se escribe antes de ejecutar cada etapa (sección 1.c). **El de la etapa 0 ya está escrito, aprobado y ejecutado** (`etapas/etapa-0-base.md`); el de la etapa 1 está **aprobado y ejecutado** (`etapas/etapa-1-web-y-cms.md`, con su revisión de seguridad); el de la etapa 2 está **aprobado y listo para ejecutar** (`etapas/etapa-2-clientes-y-consentimientos.md`, aprobado el 2026-12-02); los de las demás etapas todavía no existen. Las etapas, el orden y los tamaños son **propuesta de Claude**. Las horas por tamaño son **hipótesis** que se calibran con datos reales al terminar la etapa 0 (ver `06`, sección 0).
+> Estado: **plan a nivel de tareas completo y con la estimación verificada** (2026-11-14), rehecho después de la revisión general de ese día. El plan de ejecución detallado se escribe antes de ejecutar cada etapa (sección 1.c). **El de la etapa 0 ya está escrito, aprobado y ejecutado** (`etapas/etapa-0-base.md`); el de la etapa 1 está **aprobado y ejecutado** (`etapas/etapa-1-web-y-cms.md`, con su revisión de seguridad); el de la etapa 2 está **aprobado y ejecutado** (`etapas/etapa-2-clientes-y-consentimientos.md`, con su revisión de seguridad; 2026-12-02); los de las demás etapas todavía no existen. Las etapas, el orden y los tamaños son **propuesta de Claude**. Las horas por tamaño son **hipótesis** que se calibran con datos reales al terminar la etapa 0 (ver `06`, sección 0).
 >
 > Decidido por el usuario: se planifica todo el proyecto; la **entrega 1** es la web (con CMS) y la gestión de reservas; la **entrega 2** es la gastronomía. Dentro de la entrega 1, **lo más importante son las reservas**; la web con CMS se entrega junto si llega a tiempo (sección 5.3).
 >
@@ -139,7 +139,7 @@ Las tareas 1.1 y 1.2 (**diseño y tema**) las necesita la reserva web, así que 
 | 2.5 | Opt-in de marketing con historial y consentimiento de datos | S |
 | 2.6 | **Vincular una cuenta nueva con una ficha existente** (por email verificado, por DNI con código, o aprobación en recepción) y **fusión de fichas duplicadas** | M |
 
-**Plan de ejecución:** `etapas/etapa-2-clientes-y-consentimientos.md` (aprobado el 2026-12-02; diez pasos, C1 a C10).
+**Plan de ejecución:** `etapas/etapa-2-clientes-y-consentimientos.md` (aprobado y ejecutado el 2026-12-02; diez pasos, C1 a C10; revisión de seguridad en `etapas/etapa-2-revision-de-seguridad.md`).
 
 ### Etapa 3. Catálogo, precios y promociones
 

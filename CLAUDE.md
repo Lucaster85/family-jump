@@ -1,6 +1,6 @@
 # family-jump
 
-Plataforma de gestión para un local de camas elásticas (con patio de comidas), pensada para replicarse a otros clientes. **Estado: etapa 0 (base) y etapa 1 (web pública y gestor de contenidos) ejecutadas; falta que el usuario corra la suite completa, rote las claves y apruebe el cierre.** Empezá por `README.md` y `docs/`. Planes de ejecución: `docs/etapas/etapa-0-base.md` y `docs/etapas/etapa-1-web-y-cms.md` (con sus revisiones de seguridad). La etapa 2 tiene su plan de ejecución **aprobado** (`docs/etapas/etapa-2-clientes-y-consentimientos.md`, 2026-12-02) y está lista para ejecutar, paso por paso (C1 a C10).
+Plataforma de gestión para un local de camas elásticas (con patio de comidas), pensada para replicarse a otros clientes. **Estado: etapas 0 (base), 1 (web pública y gestor de contenidos) y 2 (clientes, familias y consentimientos) ejecutadas; falta que el usuario corra la suite completa, rote las claves y apruebe los cierres.** Empezá por `README.md` y `docs/`. Planes de ejecución: `docs/etapas/etapa-0-base.md` y `docs/etapas/etapa-1-web-y-cms.md` (con sus revisiones de seguridad). La etapa 2 está ejecutada (`docs/etapas/etapa-2-clientes-y-consentimientos.md`, con su registro del cierre y `etapa-2-revision-de-seguridad.md`). La etapa 3 todavía no tiene plan de ejecución: sin ese plan, no se ejecuta.
 
 ## Cómo trabajamos
 

@@ -64,6 +64,8 @@ test("una cuenta nueva con un documento existente se vincula en recepción con P
   await expect(page).toHaveURL(/\/cuenta\/completar/);
   await ready(page);
   await fillFields(page, { Documento: dni, Teléfono: "11 3333 4444" });
+  const accept = page.getByRole("checkbox", { name: /^Acepto/ });
+  if (await accept.isVisible()) await accept.click();
   await page.getByRole("button", { name: "Guardar y seguir" }).click();
   // Siempre la misma pantalla: no dice si encontró datos.
   await expect(page).toHaveURL(/\/cuenta\/vincular/);

@@ -386,7 +386,9 @@ test("se arma una página con bloques, se previsualiza, se publica y se ve en la
   await ready(admin);
   await admin.getByRole("button", { name: "Sacar de la web" }).click();
   await admin.getByRole("dialog").getByRole("button", { name: "Sacar" }).click();
-  await expect(admin.getByText("Sin publicar").first()).toBeVisible();
+  // Exacto: "Con cambios sin publicar" (que ya estaba en pantalla) también contiene "sin publicar", y sin
+  // `exact` la prueba seguía antes de que la página saliera de la web (falla intermitente de la etapa 1).
+  await expect(admin.getByText("Sin publicar", { exact: true }).first()).toBeVisible();
   await page.goto(`/${slug}`);
   await expect(page.getByText("This page could not be found.")).toBeVisible();
   await visitor.close();
@@ -831,6 +833,13 @@ const SCREENS = [
   "/admin/ayuda/entrar-al-sistema",
   "/admin/permisos/staff.manage",
   "/preguntas-frecuentes",
+  // Etapa 2: clientes, instituciones, textos legales y la pantalla cerrada de firma.
+  "/admin/clientes",
+  "/admin/clientes/nuevo",
+  "/admin/clientes/instituciones",
+  "/admin/legales",
+  "/admin/permisos/customers.view",
+  "/firma",
 ];
 
 test("todas las pantallas del sistema se ven bien, sin desborde horizontal", async () => {
@@ -846,5 +855,11 @@ test("todas las pantallas del sistema se ven bien, sin desborde horizontal", asy
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(overflow, `${screen} tiene scroll horizontal`).toBe(false);
+    // Un elemento fijo más ancho que la pantalla (por ejemplo, la barra de abajo con una etiqueta larga)
+    // no suma al documento pero agranda la ventana: pasó en la etapa 2 con "Instituciones".
+    const widened = await admin.evaluate(
+      () => window.innerWidth > document.documentElement.clientWidth + 1,
+    );
+    expect(widened, `${screen} queda más ancha que la pantalla`).toBe(false);
   }
 });

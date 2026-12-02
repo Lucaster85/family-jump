@@ -135,3 +135,16 @@ export async function logout(page: Page) {
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL(/\/admin\/ingresar/);
 }
+
+/**
+ * Termina la primera entrada al portal: si hay términos o privacidad publicados (otra prueba de la misma
+ * corrida pudo publicarlos), los acepta; guarda y pasa la pantalla "¿Ya eras cliente?".
+ */
+export async function finishProfile(page: Page) {
+  const accept = page.getByRole("checkbox", { name: /^Acepto/ });
+  if (await accept.isVisible()) await accept.click();
+  await page.getByRole("button", { name: "Guardar y seguir" }).click();
+  await expect(page).toHaveURL(/\/cuenta\/vincular/);
+  await page.getByRole("link", { name: "Seguir a mi cuenta" }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+}
