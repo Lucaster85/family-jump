@@ -1,9 +1,10 @@
 "use server";
 
 import { z } from "zod";
-import { publishedAcceptanceVersions, recordSignature } from "@/core/consents";
+import { pendingAcceptances, publishedAcceptanceVersions, recordSignature } from "@/core/consents";
 import {
   CHILD_RELATIONSHIPS,
+  MARKETING_CHANNELS,
   accountOf,
   addParticipantTo,
   archiveBillingProfile,
@@ -13,6 +14,7 @@ import {
   customerInputSchema,
   findMyCustomer,
   participantInputSchema,
+  recordMarketingChoice,
   saveBillingProfile,
   setSelfJumper,
   todayInArgentina,
@@ -21,6 +23,7 @@ import {
   updateParticipant,
 } from "@/core/customers";
 import type { DbExecutor } from "@/core/db/client";
+import { getSetting } from "@/core/settings";
 import { defineAction } from "@/modules/_shared/action";
 import { ActionError } from "@/modules/_shared/errors";
 import { getActionRuntime } from "@/modules/_shared/runtime";
@@ -64,8 +67,12 @@ export const completeProfileAction = defineAction({
     customer: portalCustomerSchema,
     selfJumper: z.boolean().default(false),
     acceptLegal: z.boolean().default(false),
+    /** Opt-in de marketing: casillas sin tildar por defecto (K17). */
+    marketing: z
+      .object({ email: z.boolean(), whatsapp: z.boolean() })
+      .default({ email: false, whatsapp: false }),
   }),
-  handler: ({ customer, selfJumper, acceptLegal }, { db, actorId, clientIp }) =>
+  handler: ({ customer, selfJumper, acceptLegal, marketing }, { db, actorId, clientIp }) =>
     asAction(async () => {
       const userId = actorId!;
       const existing = await findMyCustomer(db, userId);
@@ -98,6 +105,16 @@ export const completeProfileAction = defineAction({
           ip: clientIp,
           userAgent,
         });
+      const businessName = (await getSetting("business.identity")).name;
+      for (const channel of MARKETING_CHANNELS)
+        if (marketing[channel])
+          await recordMarketingChoice(db, {
+            customerId,
+            channel,
+            optIn: true,
+            source: "signup",
+            businessName,
+          });
       return { id: customerId, created: true };
     }),
 });
@@ -195,5 +212,60 @@ export const archiveMyBillingProfileAction = defineAction({
     asAction(async () => {
       const me = await mine(db, actorId);
       await archiveBillingProfile(db, { customerId: me.id }, profileId);
+    }),
+});
+
+/** Prender o apagar las comunicaciones de un canal. Solo deja registro si el estado cambia. */
+export const setMyMarketingChoiceAction = defineAction({
+  name: "portal.setMarketing",
+  access,
+  rateLimit,
+  transactional: true,
+  input: z.object({ channel: z.enum(MARKETING_CHANNELS), optIn: z.boolean() }),
+  handler: ({ channel, optIn }, { db, actorId }) =>
+    asAction(async () => {
+      const me = await mine(db, actorId);
+      const businessName = (await getSetting("business.identity")).name;
+      return {
+        changed: await recordMarketingChoice(db, {
+          customerId: me.id,
+          channel,
+          optIn,
+          source: "portal",
+          businessName,
+        }),
+      };
+    }),
+});
+
+/** Aceptar los textos nuevos (términos o privacidad) que la cuenta tiene pendientes. */
+export const acceptMyLegalTextsAction = defineAction({
+  name: "portal.acceptLegal",
+  access,
+  module: "consents",
+  rateLimit,
+  transactional: true,
+  idempotent: true,
+  input: z.object({ versionIds: z.array(id).min(1).max(4) }),
+  handler: ({ versionIds }, { db, actorId, clientIp }) =>
+    asAction(async () => {
+      const me = await mine(db, actorId);
+      const pending = await pendingAcceptances(db, me.id);
+      const userAgent = (await getActionRuntime().getUserAgent?.()) ?? "";
+      let accepted = 0;
+      for (const version of pending) {
+        if (!versionIds.includes(version.versionId)) continue;
+        await recordSignature(db, {
+          customerId: me.id,
+          versionId: version.versionId,
+          participantIds: [],
+          channel: "web",
+          imagePng: null,
+          ip: clientIp,
+          userAgent,
+        });
+        accepted += 1;
+      }
+      return { accepted, remaining: pending.length - accepted };
     }),
 });

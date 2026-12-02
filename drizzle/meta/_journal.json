@@ -176,6 +176,13 @@
       "when": 1796231468197,
       "tag": "0024_consent_signatures",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "5",
+      "when": 1796232608680,
+      "tag": "0025_marketing_consents",
+      "breakpoints": true
     }
   ]
 }

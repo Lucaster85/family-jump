@@ -87,6 +87,7 @@ export const NO_DELETE_TABLES: readonly string[] = [
   "legal_document_versions",
   "consent_signatures",
   "consent_signature_participants",
+  "marketing_consents",
 ];
 
 /** Permisos de la app sobre una tabla, según su lista. */

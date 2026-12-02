@@ -70,7 +70,7 @@ test("alta con email: crear la cuenta, verificar el código y completar los dato
   await expect(page.getByRole("heading", { name: "Completá tus datos" })).toBeVisible();
   await expect(page.getByLabel("Nombre")).toHaveValue("Ana");
   await expect(page.getByLabel("Apellido")).toHaveValue("Prueba");
-  await expect(page.getByLabel("Email")).toHaveValue(email);
+  await expect(page.getByLabel("Email", { exact: true })).toHaveValue(email);
 });
 
 test("ingreso con email y contraseña, y cerrar sesión", async ({ page }) => {
@@ -84,7 +84,7 @@ test("ingreso con email y contraseña, y cerrar sesión", async ({ page }) => {
   await fillFields(page, { Email: email, Contraseña: PASSWORD });
   await page.getByRole("button", { name: "Ingresar" }).click();
   await expect(page).toHaveURL(/\/cuenta/);
-  await expect(page.getByLabel("Email")).toHaveValue(email);
+  await expect(page.getByLabel("Email", { exact: true })).toHaveValue(email);
 });
 
 test("una cuenta sin verificar no entra a /cuenta", async ({ page }) => {
@@ -184,4 +184,30 @@ test("portal: completa sus datos, agrega a su hijo y carga datos para factura", 
   await billing.getByLabel("Domicilio fiscal").fill("Calle 123");
   await billing.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByText("CUIT 20-12345678-6 · Responsable Inscripto")).toBeVisible();
+});
+
+test("portal: acepta WhatsApp al crear la cuenta y prende el email desde Comunicaciones", async ({
+  page,
+}) => {
+  const email = uniqueEmail();
+  await signUp(page, email);
+  await verify(page, email);
+  await expect(page).toHaveURL(/\/cuenta\/completar/);
+  const dni = String(20_000_000 + Math.floor(Math.random() * 9_000_000));
+  await fillFields(page, { Documento: dni, Teléfono: "11 2345 6789" });
+  // Las casillas de promociones vienen sin tildar.
+  const whatsapp = page.getByRole("checkbox", { name: /por WhatsApp/ });
+  await expect(whatsapp).not.toBeChecked();
+  await whatsapp.click();
+  await page.getByRole("button", { name: "Guardar y seguir" }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+
+  await page.getByRole("link", { name: "Comunicaciones" }).click();
+  await ready(page);
+  await expect(page.getByRole("switch", { name: /por WhatsApp/ })).toBeChecked();
+  const emailSwitch = page.getByRole("switch", { name: /por email/ });
+  await expect(emailSwitch).not.toBeChecked();
+  await emailSwitch.click();
+  await expect(page.getByText("Listo, te vamos a escribir")).toBeVisible();
+  await expect(emailSwitch).toBeChecked();
 });

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { audit, type AuditActor } from "../audit";
 import { nowUtc } from "../dates";
 import type { DbExecutor, Transaction } from "../db/client";
-import { legalDocumentVersions, legalDocuments } from "../db/schema";
+import { consentSignatures, legalDocumentVersions, legalDocuments } from "../db/schema";
 import { newId } from "../ids";
 import { enqueue } from "../jobs/enqueue";
 import { richTextSchema } from "../web/richtext";
@@ -348,4 +348,38 @@ export async function publishedAcceptanceVersions(db: DbExecutor) {
       });
   }
   return result.sort((a, b) => LEGAL_KINDS.indexOf(a.kind) - LEGAL_KINDS.indexOf(b.kind));
+}
+
+/**
+ * Los textos que se aceptan en la web (términos y privacidad) que el cliente todavía no aceptó en su
+ * versión mínima (la última que exige volver a aceptar). Se le piden al entrar a su cuenta.
+ */
+export async function pendingAcceptances(db: DbExecutor, customerId: string) {
+  const published = await publishedAcceptanceVersions(db);
+  const pending: typeof published = [];
+  for (const entry of published) {
+    const [document] = await db
+      .select({ id: legalDocuments.id })
+      .from(legalDocuments)
+      .where(eq(legalDocuments.kind, entry.kind))
+      .limit(1);
+    const versions = await listPublishedVersions(db, document.id);
+    const required = versions.filter((v) => v.requiresResign).map((v) => v.versionNumber);
+    const minimum = required.length ? Math.max(...required) : 1;
+    const accepted = await db
+      .select({ versionNumber: legalDocumentVersions.versionNumber })
+      .from(consentSignatures)
+      .innerJoin(
+        legalDocumentVersions,
+        eq(legalDocumentVersions.id, consentSignatures.legalDocumentVersionId),
+      )
+      .where(
+        and(
+          eq(consentSignatures.customerId, customerId),
+          eq(consentSignatures.legalDocumentId, document.id),
+        ),
+      );
+    if (!accepted.some((row) => row.versionNumber >= minimum)) pending.push(entry);
+  }
+  return pending;
 }

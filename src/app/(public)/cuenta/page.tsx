@@ -30,6 +30,7 @@ export default async function AccountPage() {
       ? [{ href: "/cuenta/consentimientos", label: "Consentimientos", icon: icons.ShieldCheck }]
       : []),
     { href: "/cuenta/datos", label: "Mis datos", icon: icons.UserCog },
+    { href: "/cuenta/comunicaciones", label: "Comunicaciones", icon: icons.Mail },
     { href: "/cuenta/facturacion", label: "Facturación", icon: icons.FileText },
   ];
   return (

@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 import { Button, CheckboxField, SwitchField, useToast } from "@/ui";
 import {
+  acceptMyLegalTextsAction,
   addMyParticipantAction,
   archiveMyBillingProfileAction,
   completeProfileAction,
   saveMyBillingProfileAction,
+  setMyMarketingChoiceAction,
   setMySelfJumperAction,
   unlinkMyParticipantAction,
   updateMyParticipantAction,
@@ -36,12 +38,12 @@ export interface LegalLink {
 export function CompleteProfileForm({
   initial,
   legal,
-  extra,
+  marketingTexts,
 }: {
   initial: { firstName: string; lastName: string; email: string };
   legal: LegalLink[];
-  /** Lo que agregan otros pasos al formulario (por ejemplo, las comunicaciones). */
-  extra?: (state: { pending: boolean }) => React.ReactNode;
+  /** El texto exacto de cada casilla de comunicaciones (con el nombre del negocio). */
+  marketingTexts: { email: string; whatsapp: string };
 }) {
   const router = useRouter();
   const uid = React.useId();
@@ -51,6 +53,7 @@ export function CompleteProfileForm({
   });
   const [selfJumper, setSelfJumper] = React.useState(false);
   const [accepted, setAccepted] = React.useState(false);
+  const [marketing, setMarketing] = React.useState({ email: false, whatsapp: false });
   const [errors, setErrors] = React.useState<FieldErrors>();
   const [message, setMessage] = React.useState<string>();
   const [pending, setPending] = React.useState(false);
@@ -62,7 +65,7 @@ export function CompleteProfileForm({
     setErrors(undefined);
     setMessage(undefined);
     const result = await completeProfileAction(
-      { customer: value, selfJumper, acceptLegal: accepted },
+      { customer: value, selfJumper, acceptLegal: accepted, marketing },
       { idempotencyKey },
     );
     setPending(false);
@@ -99,7 +102,21 @@ export function CompleteProfileForm({
         checked={selfJumper}
         onCheckedChange={setSelfJumper}
       />
-      {extra?.({ pending })}
+      <fieldset className="flex flex-col gap-2">
+        <legend className="pb-1 text-base font-semibold">Novedades y promociones</legend>
+        <CheckboxField
+          id={`${uid}-mk-email`}
+          label={marketingTexts.email}
+          checked={marketing.email}
+          onCheckedChange={(email) => setMarketing((current) => ({ ...current, email }))}
+        />
+        <CheckboxField
+          id={`${uid}-mk-wa`}
+          label={marketingTexts.whatsapp}
+          checked={marketing.whatsapp}
+          onCheckedChange={(whatsapp) => setMarketing((current) => ({ ...current, whatsapp }))}
+        />
+      </fieldset>
       {legal.length > 0 ? (
         <div className="flex flex-col gap-1">
           <CheckboxField
@@ -225,4 +242,104 @@ const portalBillingApi: BillingApi = {
 /** Mis datos de facturación (para pedir factura A). */
 export function PortalBilling({ profiles }: { profiles: BillingProfileView[] }) {
   return <BillingSection api={portalBillingApi} profiles={profiles} canEdit />;
+}
+
+/** Comunicaciones: prender o apagar cada canal. Cada cambio queda registrado. */
+export function MyMarketing({
+  choices,
+  texts,
+}: {
+  choices: { email: boolean; whatsapp: boolean };
+  texts: { email: string; whatsapp: string };
+}) {
+  const router = useRouter();
+  const toast = useToast();
+  const uid = React.useId();
+  const [pending, setPending] = React.useState(false);
+  async function change(channel: "email" | "whatsapp", optIn: boolean) {
+    setPending(true);
+    const result = await setMyMarketingChoiceAction({ channel, optIn });
+    setPending(false);
+    if (!result.ok) {
+      toast.show(result.message, "error");
+      return;
+    }
+    toast.show(optIn ? "Listo, te vamos a escribir" : "Listo, no te escribimos más", "success");
+    router.refresh();
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <SwitchField
+        id={`${uid}-email`}
+        label={texts.email}
+        checked={choices.email}
+        disabled={pending}
+        onCheckedChange={(optIn) => void change("email", optIn)}
+      />
+      <SwitchField
+        id={`${uid}-wa`}
+        label={texts.whatsapp}
+        checked={choices.whatsapp}
+        disabled={pending}
+        onCheckedChange={(optIn) => void change("whatsapp", optIn)}
+      />
+    </div>
+  );
+}
+
+/** "Actualizamos…": aceptar los textos nuevos antes de seguir. */
+export function AcceptLegal({ items }: { items: (LegalLink & { versionId: string })[] }) {
+  const router = useRouter();
+  const uid = React.useId();
+  const [accepted, setAccepted] = React.useState(false);
+  const [pending, setPending] = React.useState(false);
+  const [message, setMessage] = React.useState<string>();
+  const [idempotencyKey] = React.useState(() => crypto.randomUUID());
+  async function accept() {
+    setPending(true);
+    setMessage(undefined);
+    const result = await acceptMyLegalTextsAction(
+      { versionIds: items.map((item) => item.versionId) },
+      { idempotencyKey },
+    );
+    setPending(false);
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
+    router.push("/cuenta");
+    router.refresh();
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <ul className="flex flex-col gap-1">
+        {items.map((item) => (
+          <li key={item.versionId}>
+            <Link href={item.href} target="_blank" className="font-medium text-brand underline">
+              {item.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <CheckboxField
+        id={`${uid}-accept`}
+        label="Los leí y los acepto"
+        checked={accepted}
+        onCheckedChange={setAccepted}
+      />
+      {message ? (
+        <p role="alert" className="text-base font-medium text-danger">
+          {message}
+        </p>
+      ) : null}
+      <Button
+        size="large"
+        className="sm:self-start"
+        disabled={!accepted || pending}
+        onClick={() => void accept()}
+      >
+        Acepto
+      </Button>
+    </div>
+  );
 }

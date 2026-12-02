@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { publishedAcceptanceVersions } from "@/core/consents";
-import { accountOf, findMyCustomer, splitFullName } from "@/core/customers";
+import { accountOf, findMyCustomer, marketingText, splitFullName } from "@/core/customers";
 import { getDb } from "@/core/db/client";
 import { isModuleEnabled } from "@/core/modules";
+import { getSetting } from "@/core/settings";
 import { SignOutButton } from "@/modules/customer-auth/components/sign-out-button";
 import { getCustomerSession } from "@/modules/customer-auth/queries/session";
 import { CompleteProfileForm } from "@/modules/customers/components/portal";
@@ -18,6 +19,7 @@ export default async function CompleteProfilePage() {
   if (await findMyCustomer(db, session.userId)) redirect("/cuenta");
   const account = await accountOf(db, session.userId);
   const legal = (await isModuleEnabled("consents")) ? await publishedAcceptanceVersions(db) : [];
+  const identity = await getSetting("business.identity");
   return (
     <>
       <PageHeader
@@ -28,6 +30,10 @@ export default async function CompleteProfilePage() {
       <CompleteProfileForm
         initial={{ ...splitFullName(account?.name ?? session.name), email: session.email }}
         legal={legal.map((version) => ({ name: version.name, href: version.href }))}
+        marketingTexts={{
+          email: marketingText("email", identity.name),
+          whatsapp: marketingText("whatsapp", identity.name),
+        }}
       />
     </>
   );
