@@ -34,11 +34,12 @@ El DNI no es un dato secreto: si alcanzara con escribirlo, cualquiera podría ve
 | Caso | Qué pasa |
 |---|---|
 | El email verificado de la cuenta nueva **coincide** con el de una ficha existente | Se vincula solo, sin preguntar nada |
-| No coincide, y el cliente ingresa su **DNI** y hay una ficha con ese DNI | Se manda un **código al email que figura en la ficha** (mostrado enmascarado: `ma•••@gmail.com`). Con el código, se vincula |
+| No coincide, y el cliente ingresa su **DNI** y hay una ficha con ese DNI | Se manda un **código al email que figura en la ficha**, **sin mostrar ese email, ni siquiera enmascarado**. Con el código, se vincula |
 | Hay ficha con ese DNI pero no tiene email, o el cliente ya no lo usa | El vínculo queda **pendiente** y se confirma **en recepción** en la próxima visita, mostrando el DNI: el personal lo aprueba con un toque. Mientras tanto, el cliente reserva normalmente con su cuenta nueva |
 | No hay ficha con ese DNI | Sigue como cliente nuevo |
 
-- El mensaje al cliente es siempre el mismo ("si encontramos tus datos, te enviamos un código"), para no confirmar si un DNI existe.
+- El mensaje al cliente es siempre el mismo, haya o no una ficha con ese DNI, para no confirmar si un DNI existe: "Si tenemos datos con ese documento, te mandamos un código al email que figura en ellos", con el campo para escribir el código y la salida "Pedilo en recepción" para quien no lo recibe o ya no usa ese email.
+- **No se muestra el email de la ficha, ni siquiera enmascarado** (`ma•••@gmail.com`), **decidido por el usuario el 2026-12-02**. Mostrarlo confirmaría que el DNI existe y dejaría ver a quién pertenece la ficha. Esto corrige la versión anterior de esta sección, que pedía mostrarlo enmascarado y se contradecía con el punto anterior (`etapas/etapa-2-clientes-y-consentimientos.md`, sección 2.3, punto 3).
 - Hasta que el vínculo no está verificado, **no se muestra ningún dato** de la ficha existente.
 - Al vincular, se fusionan las fichas (ver `09`, sección 5.1) y queda registrado en la auditoría.
 - El mismo mecanismo sirve para quien fue cargado en recepción sin cuenta y después se registra en la web.
