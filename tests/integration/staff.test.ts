@@ -101,7 +101,7 @@ describe("datos iniciales", () => {
     });
   });
 
-  it("los permisos por defecto se asignan una sola vez: el admin recibe todos y el encargado, solo dispositivos (D7)", async () => {
+  it("los permisos por defecto se asignan una sola vez: el admin recibe todos; el encargado y recepción, los suyos (D7 y K2 de la etapa 2)", async () => {
     const byRole = async (key: string) =>
       (
         await db
@@ -113,15 +113,35 @@ describe("datos iniciales", () => {
         .sort();
     expect(await byRole("admin")).toEqual([
       "audit.view",
+      "consents.collect",
+      "customers.edit",
+      "customers.link_approve",
+      "customers.merge",
+      "customers.view",
       "devices.manage",
       "faq.manage",
+      "legal.edit",
+      "legal.publish",
       "media.manage",
       "settings.manage",
       "staff.manage",
       "web.manage",
     ]);
-    expect(await byRole("manager")).toEqual(["devices.manage"]);
-    expect(await byRole("reception")).toEqual([]);
+    // Etapa 2 (K2): el encargado suma clientes, firmas y fusión; recepción, clientes, firmas y vínculos.
+    expect(await byRole("manager")).toEqual([
+      "consents.collect",
+      "customers.edit",
+      "customers.link_approve",
+      "customers.merge",
+      "customers.view",
+      "devices.manage",
+    ]);
+    expect(await byRole("reception")).toEqual([
+      "consents.collect",
+      "customers.edit",
+      "customers.link_approve",
+      "customers.view",
+    ]);
     expect(
       (await db.select().from(permissionDefaultsApplied)).map((r) => r.permission).sort(),
     ).toEqual(Object.keys(PERMISSIONS).sort());
@@ -170,7 +190,15 @@ describe("datos iniciales", () => {
 describe("permiso efectivo", () => {
   it("es el del rol más los extras; en los que llevan valor, el mayor", async () => {
     const id = await makeStaff("manager");
-    expect([...(await getEffectivePermissions(db, id)).keys()]).toEqual(["devices.manage"]);
+    const own = [
+      "consents.collect",
+      "customers.edit",
+      "customers.link_approve",
+      "customers.merge",
+      "customers.view",
+      "devices.manage",
+    ];
+    expect([...(await getEffectivePermissions(db, id)).keys()].sort()).toEqual(own);
 
     await db.insert(staffPermissionGrants).values({
       id: newId(),
@@ -178,10 +206,9 @@ describe("permiso efectivo", () => {
       permission: "audit.view",
       reason: "Revisar cierres",
     });
-    expect([...(await getEffectivePermissions(db, id)).keys()].sort()).toEqual([
-      "audit.view",
-      "devices.manage",
-    ]);
+    expect([...(await getEffectivePermissions(db, id)).keys()].sort()).toEqual(
+      ["audit.view", ...own].sort(),
+    );
 
     // Con valor: vale el mayor entre el rol y el extra (permiso de prueba).
     (PERMISSIONS as Record<string, unknown>)["test.tope"] = {
