@@ -320,6 +320,8 @@ Revisión de seguridad **del código nuevo** (`14`, secciones 2.1, 2.2, 3 y 4), 
 > - **Node:** los chequeos de C1 a C3 corrieron con la Node 22 que tenía la terminal por defecto; desde C4, con Node 26 (la del proyecto). Las de punta a punta completas de C4 ya cubrieron C1 a C3 con Node 26.
 > - **Tiempos (calibración):** commits de los pasos de 11:53 (C1) a 12:44 (C9), más el cierre; incluye esperas de compilación de las pruebas de punta a punta. Como en las etapas anteriores, no se abre por tamaño sin las horas del usuario.
 >
+> - **Corrección después del cierre (2026-12-02):** al correr el usuario la suite completa de integración fallaron las pruebas de `tests/integration/staff.test.ts` que tenían escrita a mano la lista de permisos por defecto de las etapas 0 y 1 (no se habían actualizado con los siete permisos de la etapa 2). Se actualizaron; después, dos corridas completas seguidas dieron 456 de 456.
+>
 > **Lo que cambió respecto del plan al ejecutar (todo dentro de lo aprobado, salvo lo marcado "a confirmar"):**
 >
 > - **C1:** `businessTimeZone` pasó al núcleo (la usan clientes y web). `LookupSelect` suma la búsqueda propia y un dato extra para reconocer cada opción (K20). La lista de clientes es un buscador en la dirección (`?buscar=`), armada en el servidor con permiso.
