@@ -311,13 +311,13 @@ No requiere tablas nuevas: sale de `time_slots`, `booking_slot_allocations` y `b
 
 | Tabla | Qué es | Campos clave |
 |---|---|---|
-| `price_rules` (reglas de precio) | Precio por día, franja o feriado, y por **modalidad** | `product_id`, **`product_variant_id`** (opcional: la modalidad, por ejemplo sala abierta o sala cerrada), días de la semana, horario, rango de fechas, aplica en feriados, precio |
-| `promotions` (promociones) | 2x1, 3x2, Family Pack, porcentaje, monto | tipo (`percent`, `amount`, `n_for_m`, `fixed_price`), valores, productos alcanzados, **para qué franjas vale** (días, horario y fechas de la visita, excluye feriados), **cuándo se puede comprar** (fechas de venta), canal (`web`, `pos`), automática o con cupón, **combinable** con otras (sí/no) y prioridad, activa |
+| `price_rules` (reglas de precio) | Precio por día, franja o feriado, y por **modalidad** | `product_id`, **`location_id`** (opcional: vacío vale para todas las sedes; decidido el 2026-12-05), **`product_variant_id`** (opcional: la modalidad, por ejemplo sala abierta o sala cerrada), días de la semana, horario, rango de fechas, aplica en feriados, precio |
+| `promotions` (promociones) | 2x1, 3x2, Family Pack, porcentaje, monto | tipo (`percent`, `amount`, `n_for_m`, `fixed_price`), valores, productos alcanzados, **para qué franjas vale** (días, horario y fechas de la visita, excluye feriados), **cuándo se puede comprar** (fechas de venta), canal (`web`, `pos`), **sede** (opcional: vacía vale para todas; decidido el 2026-12-05), automática o con cupón (en la entrega 1, **solo automáticas**), **combinable** con otras (sí/no) y prioridad, activa |
 | `coupons` (cupones) [Luego] | Códigos de descuento o vouchers personales | código, `promotion_id`, usos máximos, usos por cliente, vigencia, `customer_id` (si es personal) |
 
 **Dos ventanas distintas** (corrección del 2026-11-14): un "2x1 hasta las 15 hs" depende de **la franja en la que se salta**, no de la hora en que se compra. Quien compra el martes a la noche para el miércoles a las 11 tiene la promo; quien compra a las 10 para las 17, no. La promo se evalúa contra el inicio de cada ítem de la reserva; aparte, puede tener un período en el que está a la venta.
 
-- Si aplican varias promos y no son combinables, gana la de mayor prioridad (o la que más le conviene al cliente, **a confirmar**).
+- Si aplican varias promos y no son combinables, gana la de más arriba en la lista; "la que más le conviene al cliente" no se construye (decidido el 2026-12-05, `etapas/etapa-3-catalogo-precios-y-promociones.md`, punto 4 de 2.3; el detalle del cálculo está en la sección 4.3 de ese plan).
 - **Reprogramar** a una franja donde la promo no vale: se recalcula y se cobra la diferencia (**a confirmar con el cliente**).
 
 ---

@@ -42,12 +42,13 @@ Los marcados con **(semana 1)** son trámites que tardan: conviene iniciarlos ap
 | 2.5 | **Cancelación y reprogramación:** plazos y qué se devuelve | No frena (configuración) | Reprogramar hasta 24 horas antes; sin devolución automática |
 | 2.6 | **Reprogramar a una franja donde la promo no vale:** ¿se cobra la diferencia? | Etapa 4 (tarea 4.7) | Se recalcula y se cobra la diferencia |
 | 2.7 | **Seña:** porcentaje y plazo para pagar el saldo | No frena (configuración) | Pago total en la reserva común; seña solo en cumpleaños |
-| 2.8 | **Promos:** si se combinan entre sí; si hay conflicto, cuál gana | Etapa 3 (tarea 3.4) | No se combinan; gana la de mayor prioridad |
+| 2.8 | **Promos:** si se combinan entre sí; si hay conflicto, cuál gana | No frena (configuración) | No se combinan; gana la de más arriba en la lista. Cada promo tiene "Se puede sumar con otras" (decidido el 2026-12-05, `etapas/etapa-3-catalogo-precios-y-promociones.md`, punto 4 de 2.3) |
 | 2.9 | **Descuentos en recepción:** topes por rol, y si son por reserva completa o por ítem | No frena (configuración) | Por ítem y por reserva; tope configurable por rol |
 | 2.10 | **Pases de varias visitas** (por ejemplo, 10 horas): ¿los vende? | Bloque G | No se venden |
 | 2.11 | **Medias:** talles y precios | No frena (configuración) | Producto con talles de ejemplo. Si un cumpleaños las incluye o no **ya no se pregunta**: el cliente arma sus paquetes (decidido el 2026-11-14) |
 | 2.12 | **Saltadores sin datos:** cómo quedan cubiertos por el consentimiento (también es pregunta para el abogado, 6.3) | Etapa 2 | El adulto que paga firma una vez por "N saltadores sin identificar" |
 | 2.13 | **Con cuánta anticipación** se puede reservar (define hasta cuándo se generan las franjas) | No frena (configuración) | 90 días |
+| 2.14 | **2x1 y 3x2 con productos distintos:** con un 2x1 en "1 hora" y "2 horas", ¿una de cada una forma un grupo y la más barata sale gratis? | No frena | Sí: se arman grupos de mayor a menor precio y en cada grupo sale gratis la más barata (decidido el 2026-12-05, etapa 3, punto 5 de 2.3) |
 
 ## 3. Preguntas al cliente sobre cumpleaños, grupos y gift cards
 
@@ -85,6 +86,7 @@ Los marcados con **(semana 1)** son trámites que tardan: conviene iniciarlos ap
 | 5.7 | **IVA discriminado en la factura a consumidor final** (transparencia fiscal): si el ticket tiene que mostrar el IVA contenido y cómo | Bloque C | Se muestra |
 | 5.8 | Si los comprobantes llevan **percepciones u otros tributos** además del IVA | Bloque C | No llevan |
 | 5.9 | **Concepto de los comprobantes:** la hora de salto como servicio y las medias como producto | Bloque C | Así |
+| 5.10 | **Alícuotas de IVA** de lo que vende el local: ¿alcanza con 21 % y 10,5 %? | Bloque C | Solo 21 % (por defecto) y 10,5 %; se suma otra si hace falta (decidido el 2026-12-05, etapa 3, punto 8 de 2.3) |
 
 ## 6. Preguntas al abogado
 

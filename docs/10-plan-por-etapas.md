@@ -1,6 +1,6 @@
 # Plan por etapas y estimación (etapa 3, segunda versión)
 
-> Estado: **plan a nivel de tareas completo y con la estimación verificada** (2026-11-14), rehecho después de la revisión general de ese día. El plan de ejecución detallado se escribe antes de ejecutar cada etapa (sección 1.c). **El de la etapa 0 ya está escrito, aprobado y ejecutado** (`etapas/etapa-0-base.md`); el de la etapa 1 está **aprobado y ejecutado** (`etapas/etapa-1-web-y-cms.md`, con su revisión de seguridad); el de la etapa 2 está **aprobado y ejecutado** (`etapas/etapa-2-clientes-y-consentimientos.md`, con su revisión de seguridad; 2026-12-02); el de la etapa 3 está **escrito como borrador, pendiente de revisión del usuario** (`etapas/etapa-3-catalogo-precios-y-promociones.md`, 2026-12-02); los de las demás etapas todavía no existen. Las etapas, el orden y los tamaños son **propuesta de Claude**. Las horas por tamaño son **hipótesis** que se calibran con datos reales al terminar la etapa 0 (ver `06`, sección 0).
+> Estado: **plan a nivel de tareas completo y con la estimación verificada** (2026-11-14), rehecho después de la revisión general de ese día. El plan de ejecución detallado se escribe antes de ejecutar cada etapa (sección 1.c). **El de la etapa 0 ya está escrito, aprobado y ejecutado** (`etapas/etapa-0-base.md`); el de la etapa 1 está **aprobado y ejecutado** (`etapas/etapa-1-web-y-cms.md`, con su revisión de seguridad); el de la etapa 2 está **aprobado y ejecutado** (`etapas/etapa-2-clientes-y-consentimientos.md`, con su revisión de seguridad; 2026-12-02); el de la etapa 3 está **aprobado, listo para ejecutar** (`etapas/etapa-3-catalogo-precios-y-promociones.md`, 2026-12-05); los de las demás etapas todavía no existen. Las etapas, el orden y los tamaños son **propuesta de Claude**. Las horas por tamaño son **hipótesis** que se calibran con datos reales al terminar la etapa 0 (ver `06`, sección 0).
 >
 > Decidido por el usuario: se planifica todo el proyecto; la **entrega 1** es la web (con CMS) y la gestión de reservas; la **entrega 2** es la gastronomía. Dentro de la entrega 1, **lo más importante son las reservas**; la web con CMS se entrega junto si llega a tiempo (sección 5.3).
 >
@@ -150,7 +150,7 @@ Las tareas 1.1 y 1.2 (**diseño y tema**) las necesita la reserva web, así que 
 | 3.3 | Reglas de precio por día, franja y feriado, y **por modalidad** (variante del producto) | M |
 | 3.4 | Promociones (2x1, 3x2, porcentaje, monto, canal) con **dos ventanas** (para qué franjas vale y cuándo se puede comprar) y su motor de cálculo | L |
 
-**Plan de ejecución:** `etapas/etapa-3-catalogo-precios-y-promociones.md` (**borrador del 2026-12-02, sin aprobar**; ocho pasos, CA1 a CA8; suma los bloques de precios y promociones de la web que la etapa 1 dejó pendientes).
+**Plan de ejecución:** `etapas/etapa-3-catalogo-precios-y-promociones.md` (**aprobado el 2026-12-05**; ocho pasos, CA1 a CA8; suma los bloques de precios y promociones de la web que la etapa 1 dejó pendientes).
 
 ### Etapa 4. Reservas y aforo (la pieza crítica)
 
@@ -166,6 +166,8 @@ Las tareas 1.1 y 1.2 (**diseño y tema**) las necesita la reserva web, así que 
 | 4.8 | **Tablero visual de franjas y aforo** (día, semana, ahora). Es la primera pantalla en vivo: incluye la pieza común de actualización y el aviso de "sin conexión" (`02`, sección 5.d) | L |
 | 4.9 | Avisos: confirmación, recordatorio, "llegá 15 minutos antes" | M |
 | 4.10 | **Cierre de un día con reservas**: aviso a los clientes y reprogramación o devolución en bloque | M |
+
+**Heredado de la etapa 3** (decidido por el usuario el 2026-12-05, `etapas/etapa-3-catalogo-precios-y-promociones.md`, punto 3 de la sección 2.3): la **pantalla rápida del encargado para pausar la venta web de un producto o apagar un talle**, con permiso propio y PIN, se construye con la reserva web (tarea 4.4). En la etapa 3 lo hace el admin desde el producto.
 
 **Heredado de la etapa 2** (decidido por el usuario el 2026-12-02, `etapas/etapa-2-clientes-y-consentimientos.md`, sección 2.3, punto 1): la migración que crea `bookings` agrega la **clave foránea de `consent_signatures.booking_id`**, que en la etapa 2 queda sin ella. Las firmas con reserva cubren solo esa reserva; la regla de cobertura ya lo contempla.
 
