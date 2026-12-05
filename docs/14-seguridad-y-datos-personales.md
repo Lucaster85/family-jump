@@ -136,6 +136,15 @@ Lo de las secciones 2.1, 2.2, 3 y 4 que toca a clientes, familias y consentimien
 - **Pendiente de infraestructura (viene de la etapa 0):** el usuario de base de la app no ve las tablas que agrega una migración posterior hasta repetir su paso del alta (`operacion/despliegue.md`, paso 6). Hay que decidir cómo resolverlo de fondo.
 - **Baja y anonimización** de un cliente (sección 4) sigue sin construir: espera los plazos del abogado.
 
+### 7.d. Estado de la etapa 3 (2026-12-05)
+
+Lo de las secciones 3, 5 y 7 que toca al catálogo, los precios, las promociones y sus bloques de la web está implementado y probado; el detalle está en `etapas/etapa-3-revision-de-seguridad.md`. Precisiones:
+
+- **Precios en el servidor (sección 5):** todo precio y todo descuento sale de un único punto de entrada (`quoteCart`), que usan "Probar precios" y, desde la etapa 4, la reserva y la caja. Una prueba estructural impide que otro código use el motor.
+- **Bloques públicos:** muestran solo datos públicos (nombre, descripción corta, imagen, precios, nombres de reglas y la etiqueta de la promo); nunca código interno, IVA, canales ni identificadores.
+- **Evidencia que no se borra:** el historial de precios (`product_price_history`) se suma a `NO_DELETE_TABLES`. Las promociones dejan cada cambio en `audit_log`.
+- **Pendiente de infraestructura (viene de la etapa 0):** las diez tablas nuevas necesitan repetir el paso del usuario de la app después del despliegue.
+
 ## 8. Infraestructura
 
 - **Backups:** copia automática diaria de la base fuera de Railway (cifrada, en almacenamiento privado), con **prueba de restauración** periódica. Copia previa a cada despliegue a producción con migraciones.

@@ -48,7 +48,7 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
     label: "Productos",
     group: "Catálogo",
     permission: "catalog.manage",
-    position: 7,
+    position: 41,
   },
   {
     href: "/admin/catalogo/categorias",
@@ -56,7 +56,7 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
     label: "Categorías",
     group: "Catálogo",
     permission: "catalog.manage",
-    position: 8,
+    position: 42,
   },
   {
     href: "/admin/catalogo/promociones",
@@ -64,7 +64,7 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
     label: "Promociones",
     group: "Catálogo",
     permission: "promotions.manage",
-    position: 9,
+    position: 43,
   },
   {
     href: "/admin/catalogo/probar-precios",
@@ -72,7 +72,7 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
     label: "Probar precios",
     group: "Catálogo",
     permission: "catalog.manage",
-    position: 10,
+    position: 44,
   },
   {
     href: "/admin/legales",

@@ -92,6 +92,7 @@ Cada paso que cambia algo que hace el cliente anota acá su pregunta. Se cargan 
 
 - **Cargadas (tarea 1.9, 2026-11-30):** las dos de P9, como preguntas nuestras en `src/content/faq/index.ts` ("¿Cómo entro con Google?" y "¿Cómo creo un usuario con mi email?", esta última solo si hay ingreso con email). Cada paso nuevo que cambia algo del cliente agrega ahí su pregunta.
 - **Cargadas en la etapa 2 (2026-12-02):** sección **Cuenta**: "¿Qué datos me piden y para qué?", "¿Cómo agrego a mis hijos?", "Ya era cliente: ¿cómo recupero mis datos y los de mis hijos?" y "¿Cómo dejo de recibir promociones?"; sección **Consentimiento** (módulo de consentimientos): "¿Qué es el consentimiento y quién lo firma?", "¿Cómo lo firmo desde el celular?", "¿Cada cuánto hay que volver a firmarlo?" (con el marcador `{{consentValidity}}`, que sale de la vigencia del deslinde) y "¿Dónde veo lo que firmé?".
+- **Cargadas en la etapa 3 (2026-12-05):** sección nueva **Precios y promociones** (sin módulo): "¿Los precios incluyen IVA?" y "¿Cómo se aplican las promociones?".
 - **P9 (ingreso de clientes), ya cargadas:** "¿Cómo entro con Google?" (un toque en «Continuar con Google»; si ya tenías una cuenta con ese email, es la misma cuenta) y "¿Cómo creo un usuario?" (nombre, email y contraseña de al menos 10 caracteres; te llega un código de 6 dígitos al email, que vale 10 minutos; hasta verificarlo la cuenta no accede a nada). Sin servicio de email contratado, en producción solo se ofrece Google.
 
 ## 4. La regla, en la definición de terminado
