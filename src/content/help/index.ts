@@ -18,6 +18,32 @@ export interface HelpTopic {
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
+    id: "cargar-un-producto-y-sus-variantes",
+    category: "Catálogo",
+    title: "Cargar un producto y sus variantes",
+    keywords: [
+      "producto",
+      "nuevo producto",
+      "precio",
+      "iva",
+      "variante",
+      "talle",
+      "sabor",
+      "modalidad",
+      "medias",
+      "combo",
+      "salto",
+      "paquete",
+      "historial",
+      "archivar",
+      "restaurar",
+      "web",
+      "codigo",
+    ],
+    file: "cargar-un-producto-y-sus-variantes.md",
+    screens: ["/admin/catalogo", "/admin/catalogo/nuevo", "/admin/catalogo/[id]"],
+  },
+  {
     id: "unidades-de-negocio-y-categorias",
     category: "Catálogo",
     title: "Unidades de negocio y categorías",

@@ -81,13 +81,16 @@ export const APPEND_ONLY_TABLES = ["audit_log"] as const;
 /**
  * Tablas de evidencia que NO se borran pero sí se modifican (K15 de la etapa 2): versiones de textos
  * legales, firmas, a quiénes cubren y el historial de opt-in. La tarea del PDF y la fusión de fichas
- * las tocan; lo firmado lo protege su huella. Cada paso que suma una la agrega acá.
+ * las tocan; lo firmado lo protege su huella. También el historial de precios de los productos (etapa
+ * 3, R11). Cada paso que suma una la agrega acá.
  */
 export const NO_DELETE_TABLES: readonly string[] = [
   "legal_document_versions",
   "consent_signatures",
   "consent_signature_participants",
   "marketing_consents",
+  // Etapa 3 (CA2, R11): historial de precios de los productos.
+  "product_price_history",
 ];
 
 /** Permisos de la app sobre una tabla, según su lista. */

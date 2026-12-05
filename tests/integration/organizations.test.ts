@@ -250,7 +250,12 @@ describe("instituciones", () => {
     });
     const lookup = getLookup("organizations");
     expect(lookup?.module).toBe("groups");
-    const rows = await lookup!.query({ db, session: session!, limit: 10 });
+    const rows = await lookup!.query({
+      db,
+      session: session!,
+      limit: 10,
+      isModuleEnabled: async () => true,
+    });
     expect(rows).toEqual([{ id: expect.any(String), name: "Escuela N° 1" }]);
   });
 });

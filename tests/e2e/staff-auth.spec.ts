@@ -842,6 +842,8 @@ const SCREENS = [
   "/firma",
   // Etapa 3: catálogo.
   "/admin/catalogo/categorias",
+  "/admin/catalogo",
+  "/admin/catalogo/nuevo",
 ];
 
 test("todas las pantallas del sistema se ven bien, sin desborde horizontal", async () => {

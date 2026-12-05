@@ -15,6 +15,8 @@ export interface LookupQueryParams {
   /** Texto de búsqueda (ya recortado), si lo hay. */
   q?: string;
   limit: number;
+  /** Para los lookups que filtran según los módulos prendidos (por ejemplo, los tipos de producto). */
+  isModuleEnabled: (module: ModuleKey) => Promise<boolean>;
 }
 
 export interface LookupDefinition {
@@ -105,7 +107,13 @@ export async function runLookup(
     MAX_LOOKUP_LIMIT,
   );
   const q = params.q?.trim().slice(0, MAX_LOOKUP_QUERY_LENGTH) || undefined;
-  const rows = await definition.query({ db: params.db, session: params.session, q, limit });
+  const rows = await definition.query({
+    db: params.db,
+    session: params.session,
+    q,
+    limit,
+    isModuleEnabled: params.isModuleEnabled,
+  });
 
   const items = rows.slice(0, limit).map((row) => {
     const picked: Record<string, unknown> = {};

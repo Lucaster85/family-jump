@@ -26,6 +26,7 @@ export {
   Megaphone,
   Menu,
   MessageCircle,
+  Package,
   Phone,
   Plus,
   ShieldCheck,

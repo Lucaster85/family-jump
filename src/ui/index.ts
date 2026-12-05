@@ -18,6 +18,7 @@ export { PageHeader, helpHref } from "./page-header";
 export { PinPad } from "./pin-pad";
 export { QrCode } from "./qr-code";
 export { StatusBadge } from "./status-badge";
+export { FoldSection } from "./fold-section";
 export {
   ReorderButtons,
   moveItem,
