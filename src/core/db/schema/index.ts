@@ -17,3 +17,4 @@ export * from "./media";
 export * from "./customers";
 export * from "./consents";
 export * from "./catalog";
+export * from "./pricing";

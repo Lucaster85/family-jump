@@ -2,14 +2,17 @@ import { notFound } from "next/navigation";
 import {
   getProductDetail,
   isBundleType,
+  listActiveLocations,
   listBundleGroups,
+  listPriceRules,
+  loadWeekMap,
   listOptionVariants,
   listPriceHistory,
   optionProductTypes,
   PRODUCT_TYPE_LABELS,
 } from "@/core/catalog";
 import { businessTimeZone } from "@/core/hours";
-import { formatDateTime } from "@/core/dates";
+import { businessDate, formatDateTime, nowUtc } from "@/core/dates";
 import { ProductDetail } from "@/modules/catalog/components/product-detail";
 import { productFormOptions } from "@/modules/catalog/queries";
 import { productScope } from "@/modules/catalog/scope";
@@ -38,6 +41,15 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       bundleType ? listBundleGroups(db, id) : Promise.resolve([]),
       bundleType ? listOptionVariants(db) : Promise.resolve({}),
     ]);
+  const archived = product.archivedAt !== null;
+  const today = businessDate(nowUtc(), timeZone);
+  const [rules, activeLocations, map] = archived
+    ? [[], [], null]
+    : await Promise.all([
+        listPriceRules(db, id),
+        listActiveLocations(db),
+        loadWeekMap(db, id, { date: today, variantId: null, locationId: null }, scope),
+      ]);
   return (
     <>
       <PageHeader
@@ -48,7 +60,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       <ProductDetail
         id={product.id}
         type={product.type}
-        archived={product.archivedAt !== null}
+        archived={archived}
         value={{
           name: product.name,
           categoryId: product.categoryId,
@@ -82,6 +94,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               }
             : undefined
         }
+        pricing={map ? { rules, locations: activeLocations, map, today } : undefined}
       />
     </>
   );

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import * as React from "react";
-import { BottomSheet, Button, Card, CardText, CardTitle, TextField, useToast } from "@/ui";
+import { BottomSheet, Button, Card, CardText, CardTitle, TimeRangeField, useToast } from "@/ui";
 import { saveDayHoursAction } from "../actions/schedule-actions";
 import type { DaySchedule } from "../queries/schedule";
 
@@ -74,27 +74,15 @@ export function WeekEditor({ locationId, week }: { locationId: string; week: Day
       >
         <div className="flex flex-col gap-3">
           {ranges.map((range, index) => (
-            <div key={index} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
-              <TextField
-                id={`${uid}-o${index}`}
-                label="Abre"
-                type="time"
-                value={range.opensAt}
-                onChange={(e) =>
-                  setRanges((r) =>
-                    r.map((x, i) => (i === index ? { ...x, opensAt: e.target.value } : x)),
-                  )
-                }
-              />
-              <TextField
-                id={`${uid}-c${index}`}
-                label="Cierra"
-                type="time"
-                value={range.closesAt}
-                onChange={(e) =>
-                  setRanges((r) =>
-                    r.map((x, i) => (i === index ? { ...x, closesAt: e.target.value } : x)),
-                  )
+            <div key={index} className="grid grid-cols-[1fr_auto] items-end gap-2">
+              <TimeRangeField
+                id={`${uid}-r${index}`}
+                fromLabel="Abre"
+                toLabel="Cierra"
+                from={range.opensAt}
+                to={range.closesAt}
+                onChange={(opensAt, closesAt) =>
+                  setRanges((r) => r.map((x, i) => (i === index ? { opensAt, closesAt } : x)))
                 }
               />
               <Button

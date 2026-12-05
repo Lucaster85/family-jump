@@ -110,12 +110,16 @@ async function resolveImage(
   return requested;
 }
 
-async function addHistory(
+export type PriceChange = "base" | "variant" | "rule_created" | "rule_updated" | "rule_archived";
+
+/** Agrega una fila al historial de precios (R11), en la transacción de quien llama. */
+export async function addHistory(
   db: DbExecutor,
   entry: {
     productId: string;
     productVariantId?: string | null;
-    change: "base" | "variant";
+    priceRuleId?: string | null;
+    change: PriceChange;
     price: string | null;
     summary: string;
   },
@@ -124,6 +128,7 @@ async function addHistory(
     id: newId(),
     productId: entry.productId,
     productVariantId: entry.productVariantId ?? null,
+    priceRuleId: entry.priceRuleId ?? null,
     change: entry.change,
     price: entry.price,
     summary: entry.summary.slice(0, 250),

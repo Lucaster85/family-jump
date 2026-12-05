@@ -14,6 +14,7 @@ import {
   Select,
   StatusBadge,
   TextField,
+  TimeRangeField,
   useToast,
 } from "@/ui";
 import {
@@ -234,22 +235,17 @@ export function CalendarManager({
             ]}
           />
           {mode === "special_hours" ? (
-            <div className="grid grid-cols-2 gap-3">
-              <TextField
-                id={`${uid}-o`}
-                label="Abre"
-                type="time"
-                value={opensAt}
-                onChange={(e) => setOpensAt(e.target.value)}
-              />
-              <TextField
-                id={`${uid}-c`}
-                label="Cierra"
-                type="time"
-                value={closesAt}
-                onChange={(e) => setClosesAt(e.target.value)}
-              />
-            </div>
+            <TimeRangeField
+              id={`${uid}-hours`}
+              fromLabel="Abre"
+              toLabel="Cierra"
+              from={opensAt}
+              to={closesAt}
+              onChange={(from, to) => {
+                setOpensAt(from);
+                setClosesAt(to);
+              }}
+            />
           ) : null}
           {mode !== "habitual" ? (
             <TextField
