@@ -26,10 +26,10 @@
 - **Medios.** Una foto que usa un producto o una promoción (también archivados) no se borra de la biblioteca (probado); la imagen solo se elige de la biblioteca y tiene que ser una foto.
 - **Caché.** Toda acción que cambia lo que se muestra vacía la caché de contenido (probado por acción). El estado de una promoción se calcula al dibujar.
 
-## Riesgos aceptados o pendientes (a confirmar con el usuario)
+## Riesgos aceptados o pendientes
 
 1. **El usuario de base de la app no ve las tablas nuevas** (viene de la etapa 0; la etapa 3 suma `business_units`, `product_categories`, `products`, `product_variants`, `product_price_history`, `bundle_groups`, `bundle_group_options`, `price_rules`, `promotions` y `promotion_products`). Después del despliegue hay que repetir el paso del usuario de la app (`npm run instance:setup` con `--app-user`), como en la etapa 2. La salida de fondo sigue a decidir.
 2. **El buscador del lookup toma `%` y `_` como comodines** (igual que los demás lookups). No es una inyección (la consulta va con parámetros); solo amplía la búsqueda de quien ya tiene sesión.
 3. **Un producto que no se vende por la web igual puede mostrarse en "Precios y packs".** El bloque muestra lo que el local eligió; el plan no pide filtrarlo por canal. Si al reservar no se puede comprar por la web, lo dice el cálculo con el error claro.
-4. **Archivar solo las promociones vencidas** (como dice el plan): una promoción en pausa que nunca se usó queda en la lista con el filtro "Pausadas". A confirmar si se quiere poder archivar también las pausadas.
+4. **Archivar solo las promociones vencidas** (como dice el plan): una promoción en pausa que nunca se usó queda en la lista con el filtro "Pausadas". **Confirmado por el usuario el 2026-12-05:** se mantiene así.
 5. **Datos de prueba.** Los precios y las promociones de las pruebas son inventados; los reales son configuración del cliente (`18`, 2.2).
