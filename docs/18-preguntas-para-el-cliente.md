@@ -35,19 +35,19 @@ Los marcados con **(semana 1)** son trámites que tardan: conviene iniciarlos ap
 
 | # | Pregunta | Qué frena | Valor inicial si no hay respuesta |
 |---|---|---|---|
-| 2.1 | **Zonas y aforo:** cuántas zonas hay, capacidad de cada una, si un ticket vale para todas, si el acompañante de Kids Zone cuenta en el aforo, y si hay un tope total del local | Etapa 4: define cómo se calcula el aforo | Ninguno: **hay que tenerla antes de la etapa 4** |
+| 2.1 | **Zonas y aforo:** cuántas zonas hay, capacidad de cada una, si un ticket vale para todas, si el acompañante de Kids Zone cuenta en el aforo, y si hay un tope total del local | No frena (configuración) | **Diseño genérico** (decidido el 2026-12-05, `etapas/etapa-4-reservas-y-aforo.md`, punto 1 de 2.3): zonas con capacidad propia que carga el admin, cada salto ocupa una zona, sin tope total del local; el acompañante es un producto que ocupa o no lugar. Conviene igual pedirle los datos para cargarlos |
 | 2.2 | **Productos y precios:** qué vende (hora, packs de 2 o 3 horas), precios por día, franja y feriado | No frena (configuración) | Datos de ejemplo |
 | 2.3 | **Días y horarios de apertura**, feriados y días especiales | No frena (configuración) | Datos de ejemplo |
-| 2.4 | **Venta en el momento:** si alguien llega a las y 20, ¿se le vende la franja en curso o la siguiente? | No frena (configuración) | Se puede vender la franja en curso hasta un límite de minutos configurable |
-| 2.5 | **Cancelación y reprogramación:** plazos y qué se devuelve | No frena (configuración) | Reprogramar hasta 24 horas antes; sin devolución automática |
-| 2.6 | **Reprogramar a una franja donde la promo no vale:** ¿se cobra la diferencia? | Etapa 4 (tarea 4.7) | Se recalcula y se cobra la diferencia |
+| 2.4 | **Venta en el momento:** si alguien llega a las y 20, ¿se le vende la franja en curso o la siguiente? | No frena (configuración) | Recepción vende la franja en curso hasta 20 minutos después de empezar; la web, solo franjas que no empezaron (decidido el 2026-12-05, etapa 4, punto 8 de 2.3) |
+| 2.5 | **Cancelación y reprogramación:** plazos y qué se devuelve | No frena (configuración) | Reprogramar hasta 24 horas antes; sin devolución automática. El cliente reprograma desde "Mis reservas" si no sube el precio y no cancela desde el portal (adoptado el 2026-12-05, etapa 4, 2.4) |
+| 2.6 | **Reprogramar a una franja donde la promo no vale:** ¿se cobra la diferencia? | No frena | Se recalcula y se cobra la diferencia: en la etapa 4, en el local (lo registra recepción); desde la etapa 5, también por la web (decidido el 2026-12-05, etapa 4, punto 4 de 2.3) |
 | 2.7 | **Seña:** porcentaje y plazo para pagar el saldo | No frena (configuración) | Pago total en la reserva común; seña solo en cumpleaños |
 | 2.8 | **Promos:** si se combinan entre sí; si hay conflicto, cuál gana | No frena (configuración) | No se combinan; gana la de más arriba en la lista. Cada promo tiene "Se puede sumar con otras" (decidido el 2026-12-05, `etapas/etapa-3-catalogo-precios-y-promociones.md`, punto 4 de 2.3) |
-| 2.9 | **Descuentos en recepción:** topes por rol, y si son por reserva completa o por ítem | No frena (configuración) | Por ítem y por reserva; tope configurable por rol |
+| 2.9 | **Descuentos en recepción:** topes por rol, y si son por reserva completa o por ítem | No frena (configuración) | Por ítem y por reserva; topes por defecto: recepción 10 %, encargado 30 %, admin 100 % (decidido el 2026-12-05, etapa 4, punto 7 de 2.3) |
 | 2.10 | **Pases de varias visitas** (por ejemplo, 10 horas): ¿los vende? | Bloque G | No se venden |
 | 2.11 | **Medias:** talles y precios | No frena (configuración) | Producto con talles de ejemplo. Si un cumpleaños las incluye o no **ya no se pregunta**: el cliente arma sus paquetes (decidido el 2026-11-14) |
 | 2.12 | **Saltadores sin datos:** cómo quedan cubiertos por el consentimiento (también es pregunta para el abogado, 6.3) | Etapa 2 | El adulto que paga firma una vez por "N saltadores sin identificar" |
-| 2.13 | **Con cuánta anticipación** se puede reservar (define hasta cuándo se generan las franjas) | No frena (configuración) | 90 días |
+| 2.13 | **Con cuánta anticipación** se puede reservar (define hasta cuándo se generan las franjas) | No frena (configuración) | 90 días (adoptado en la etapa 4) |
 | 2.14 | **2x1 y 3x2 con productos distintos:** con un 2x1 en "1 hora" y "2 horas", ¿una de cada una forma un grupo y la más barata sale gratis? | No frena | Sí: se arman grupos de mayor a menor precio y en cada grupo sale gratis la más barata (decidido el 2026-12-05, etapa 3, punto 5 de 2.3) |
 
 ## 3. Preguntas al cliente sobre cumpleaños, grupos y gift cards
@@ -135,7 +135,7 @@ Detalle de los puntos legales en `14`, sección 11.
 |---|---|
 | Diseño (tarea 1.1) | 1.7 |
 | Etapa 2 | 1.6 (texto de prueba alcanza para construir), 2.12 |
-| Etapa 4 | **2.1** |
+| Etapa 4 | Nada (2.1 se resolvió con el diseño genérico) |
 | Etapa 5 | 1.1 |
 | Bloque A | 1.3 |
 | Bloque C | 1.4, 5.1, 5.2, 5.6 a 5.9 (el bloque se desarrolla y se prueba con el certificado de homologación, que ya está) |

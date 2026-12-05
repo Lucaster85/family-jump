@@ -1,6 +1,6 @@
 # Plan por etapas y estimación (etapa 3, segunda versión)
 
-> Estado: **plan a nivel de tareas completo y con la estimación verificada** (2026-11-14), rehecho después de la revisión general de ese día. El plan de ejecución detallado se escribe antes de ejecutar cada etapa (sección 1.c). **El de la etapa 0 ya está escrito, aprobado y ejecutado** (`etapas/etapa-0-base.md`); el de la etapa 1 está **aprobado y ejecutado** (`etapas/etapa-1-web-y-cms.md`, con su revisión de seguridad); el de la etapa 2 está **aprobado y ejecutado** (`etapas/etapa-2-clientes-y-consentimientos.md`, con su revisión de seguridad; 2026-12-02); el de la etapa 3 está **aprobado y ejecutado** (`etapas/etapa-3-catalogo-precios-y-promociones.md`, con su revisión de seguridad; 2026-12-05; falta que el usuario corra la suite completa); los de las demás etapas todavía no existen. Las etapas, el orden y los tamaños son **propuesta de Claude**. Las horas por tamaño son **hipótesis** que se calibran con datos reales al terminar la etapa 0 (ver `06`, sección 0).
+> Estado: **plan a nivel de tareas completo y con la estimación verificada** (2026-11-14), rehecho después de la revisión general de ese día. El plan de ejecución detallado se escribe antes de ejecutar cada etapa (sección 1.c). **El de la etapa 0 ya está escrito, aprobado y ejecutado** (`etapas/etapa-0-base.md`); el de la etapa 1 está **aprobado y ejecutado** (`etapas/etapa-1-web-y-cms.md`, con su revisión de seguridad); el de la etapa 2 está **aprobado y ejecutado** (`etapas/etapa-2-clientes-y-consentimientos.md`, con su revisión de seguridad; 2026-12-02); el de la etapa 3 está **aprobado y ejecutado** (`etapas/etapa-3-catalogo-precios-y-promociones.md`, con su revisión de seguridad; 2026-12-05; la suite completa pasó ese día); el de la etapa 4 está **aprobado** (`etapas/etapa-4-reservas-y-aforo.md`, 2026-12-05; suma la tarea 5.1); los de las demás etapas todavía no existen. Las etapas, el orden y los tamaños son **propuesta de Claude**. Las horas por tamaño son **hipótesis** que se calibran con datos reales al terminar la etapa 0 (ver `06`, sección 0).
 >
 > Decidido por el usuario: se planifica todo el proyecto; la **entrega 1** es la web (con CMS) y la gestión de reservas; la **entrega 2** es la gastronomía. Dentro de la entrega 1, **lo más importante son las reservas**; la web con CMS se entrega junto si llega a tiempo (sección 5.3).
 >
@@ -167,6 +167,8 @@ Las tareas 1.1 y 1.2 (**diseño y tema**) las necesita la reserva web, así que 
 | 4.9 | Avisos: confirmación, recordatorio, "llegá 15 minutos antes" | M |
 | 4.10 | **Cierre de un día con reservas**: aviso a los clientes y reprogramación o devolución en bloque | M |
 
+**Plan de ejecución:** `etapas/etapa-4-reservas-y-aforo.md` (**aprobado el 2026-12-05**; trece pasos, RS1 a RS13). **Suma la tarea 5.1** (ventas, líneas y descuentos, L), que se adelanta de la etapa 5 porque la reserva crea su venta en la misma transacción; el pago web usa un proveedor simulado hasta que la etapa 5 conecte Mercado Pago. Las ventas se registran **como en un sistema contable** (nunca se modifican; se corrigen con notas de crédito). Calendario: ≈ 3,8 semanas para la etapa 4 y ≈ 1,1 para la 5; el total no cambia.
+
 **Heredado de la etapa 3** (decidido por el usuario el 2026-12-05, `etapas/etapa-3-catalogo-precios-y-promociones.md`, punto 3 de la sección 2.3): la **pantalla rápida del encargado para pausar la venta web de un producto o apagar un talle**, con permiso propio y PIN, se construye con la reserva web (tarea 4.4). En la etapa 3 lo hace el admin desde el producto.
 
 **Heredado de la etapa 2** (decidido por el usuario el 2026-12-02, `etapas/etapa-2-clientes-y-consentimientos.md`, sección 2.3, punto 1): la migración que crea `bookings` agrega la **clave foránea de `consent_signatures.booking_id`**, que en la etapa 2 queda sin ella. Las firmas con reserva cubren solo esa reserva; la regla de cobertura ya lo contempla.
@@ -175,7 +177,7 @@ Las tareas 1.1 y 1.2 (**diseño y tema**) las necesita la reserva web, así que 
 
 | # | Tarea | Tamaño |
 |---|---|---|
-| 5.1 | Ventas, líneas y descuentos (base del núcleo), fecha de negocio y numeración | L |
+| 5.1 | Ventas, líneas y descuentos (base del núcleo), fecha de negocio y numeración. **Se adelanta a la etapa 4** (paso RS3 de su plan, decidido el 2026-12-05) | L |
 | 5.2 | **Mercado Pago**: checkout, avisos con firma validada e idempotentes, seña y saldo, pago tardío, devoluciones, contracargos y conciliación diaria | XL |
 | 5.3 | Reportes básicos: reservas, ocupación, ventas por unidad de negocio | M |
 
@@ -286,8 +288,8 @@ Con **30 h por semana** del usuario (decidido) y el **escenario realista** (deci
 | Diseño, tema y preguntas frecuentes (1.1, 1.2 y 1.9) | ≈ 1,4 | 5,1 |
 | Etapa 2 (clientes y consentimientos) | ≈ 1,7 | 6,8 |
 | Etapa 3 (catálogo y promos) | ≈ 1,3 | 8,0 |
-| Etapa 4 (reservas y aforo) | ≈ 3,4 | 11,4 |
-| Etapa 5 (ventas y pagos) → **hito 2: reservas online con pago** | ≈ 1,5 | **≈ 12,9** |
+| Etapa 4 (reservas y aforo, con la tarea 5.1) | ≈ 3,8 | 11,8 |
+| Etapa 5 (pagos y reportes) → **hito 2: reservas online con pago** | ≈ 1,1 | **≈ 12,9** |
 | Bloques A, B, C, E, F, G, H e I → **hito 3: operación en el local** | ≈ 5,2 | **≈ 18,1** |
 | CMS (1.3 a 1.8) → **hito 4: web completa** | ≈ 2,0 | ≈ 20,1 |
 | Salida a producción | ≈ 0,4 | **≈ 20,5** |
