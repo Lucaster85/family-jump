@@ -110,14 +110,14 @@ test("una subcategoría no puede tener subcategorías", async () => {
   await admin.keyboard.press("Escape");
 });
 
-test("no se archiva una unidad que usa una categoría", async () => {
+test("no se archiva una unidad en uso (por una categoría o un producto)", async () => {
   await admin.goto("/admin/catalogo/categorias");
   await ready(admin);
   await tap(admin.getByRole("tab", { name: "Unidades de negocio" }));
   await tap(admin.getByRole("button", { name: "Archivar Tienda", exact: true }));
   const dialog = admin.getByRole("dialog", { name: "Archivar «Tienda»" });
   await dialog.getByRole("button", { name: "Archivar" }).click();
-  await expect(dialog.getByRole("alert")).toContainText(/La usan \d+ categor/);
+  await expect(dialog.getByRole("alert")).toContainText(/La usan \d+ (categor|producto)/);
   await dialog.getByRole("button", { name: "Cancelar" }).click();
 });
 

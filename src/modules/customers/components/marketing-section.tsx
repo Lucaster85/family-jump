@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { MARKETING_SOURCE_LABELS, type MarketingSource } from "@/core/customers/marketing-text";
-import { Card, CardList, CardText, SwitchField, useToast } from "@/ui";
+import { Card, CardList, CardText, FoldSection, SwitchField, useToast } from "@/ui";
 import { setMarketingChoiceAction } from "../actions/customer-actions";
 
 export interface MarketingHistoryView {
@@ -68,30 +68,25 @@ export function MarketingSection({
         onCheckedChange={(optIn) => void change("whatsapp", optIn)}
       />
       {history.length > 0 ? (
-        <details className="rounded-ui border border-border p-3">
-          <summary className="min-h-11 cursor-pointer content-center font-medium">
-            Historial ({history.length})
-          </summary>
-          <div className="pt-2">
-            <CardList
-              items={history}
-              getKey={(item) => item.id}
-              empty={{ title: "Sin cambios" }}
-              renderItem={(item) => (
-                <Card className="flex flex-col gap-1">
-                  <CardText>
-                    <strong>{CHANNEL[item.channel]}:</strong>{" "}
-                    {item.action === "opt_in" ? "aceptó" : "se dio de baja"}
-                  </CardText>
-                  <CardText className="text-sm">
-                    {item.whenText} · {MARKETING_SOURCE_LABELS[item.source]}
-                    {item.who ? ` (${item.who})` : ""}
-                  </CardText>
-                </Card>
-              )}
-            />
-          </div>
-        </details>
+        <FoldSection title={`Historial (${history.length})`}>
+          <CardList
+            items={history}
+            getKey={(item) => item.id}
+            empty={{ title: "Sin cambios" }}
+            renderItem={(item) => (
+              <Card className="flex flex-col gap-1">
+                <CardText>
+                  <strong>{CHANNEL[item.channel]}:</strong>{" "}
+                  {item.action === "opt_in" ? "aceptó" : "se dio de baja"}
+                </CardText>
+                <CardText className="text-sm">
+                  {item.whenText} · {MARKETING_SOURCE_LABELS[item.source]}
+                  {item.who ? ` (${item.who})` : ""}
+                </CardText>
+              </Card>
+            )}
+          />
+        </FoldSection>
       ) : null}
     </section>
   );

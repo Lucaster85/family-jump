@@ -1,0 +1,67 @@
+import { notFound } from "next/navigation";
+import { getProductDetail, listPriceHistory, PRODUCT_TYPE_LABELS } from "@/core/catalog";
+import { businessTimeZone } from "@/core/hours";
+import { formatDateTime } from "@/core/dates";
+import { ProductDetail } from "@/modules/catalog/components/product-detail";
+import { productFormOptions } from "@/modules/catalog/queries";
+import { productScope } from "@/modules/catalog/scope";
+import { listMedia } from "@/modules/web/media";
+import { requirePermission } from "@/modules/_shared/guard";
+import { getActionRuntime } from "@/modules/_shared/runtime";
+import { PageHeader } from "@/ui";
+
+export const metadata = { title: "Producto" };
+
+export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+  await requirePermission("catalog.manage");
+  const { id } = await params;
+  const db = getActionRuntime().getDb();
+  const scope = await productScope();
+  const detail = await getProductDetail(db, id, scope);
+  if (!detail) notFound();
+  const { product, variants } = detail;
+  const [{ categories, units }, media, history, timeZone] = await Promise.all([
+    productFormOptions(db),
+    scope.cms ? listMedia(db) : Promise.resolve(null),
+    listPriceHistory(db, id),
+    businessTimeZone(db),
+  ]);
+  return (
+    <>
+      <PageHeader
+        title={product.name}
+        description={PRODUCT_TYPE_LABELS[product.type]}
+        helpTopic="cargar-un-producto-y-sus-variantes"
+      />
+      <ProductDetail
+        id={product.id}
+        type={product.type}
+        archived={product.archivedAt !== null}
+        value={{
+          name: product.name,
+          categoryId: product.categoryId,
+          businessUnitId: product.businessUnitId,
+          basePrice: product.basePrice,
+          vatRate: product.vatRate === "10_5" ? "10_5" : "21",
+          sku: product.sku ?? "",
+          shortDescription: product.shortDescription ?? "",
+          description: product.description ?? "",
+          imageMediaId: product.imageMediaId,
+          sellWeb: product.sellWeb,
+          sellPos: product.sellPos,
+        }}
+        variants={variants}
+        history={history.map((entry) => ({
+          id: entry.id,
+          whenText: formatDateTime(entry.createdAt, timeZone),
+          summary: entry.summary,
+          price: entry.price,
+          by: entry.by,
+        }))}
+        categories={categories}
+        units={units}
+        media={media}
+      />
+    </>
+  );
+}

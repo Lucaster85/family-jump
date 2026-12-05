@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatMoney,
   MoneyError,
   addMoney,
   compareMoney,
@@ -66,5 +67,16 @@ describe("money", () => {
     expect(compareMoney("3.00", "2.00")).toBe(1);
     expect(isZeroMoney("0.00")).toBe(true);
     expect(isZeroMoney("0.01")).toBe(false);
+  });
+});
+
+describe("monto para mostrar", () => {
+  it("usa punto de miles y coma decimal, sin decimales si son cero", () => {
+    expect(formatMoney("3500.00")).toBe("$ 3.500");
+    expect(formatMoney("1234.5")).toBe("$ 1.234,50");
+    expect(formatMoney("0")).toBe("$ 0");
+    expect(formatMoney("99999999.99")).toBe("$ 99.999.999,99");
+    expect(formatMoney("999")).toBe("$ 999");
+    expect(formatMoney("-1500.25")).toBe("-$ 1.500,25");
   });
 });

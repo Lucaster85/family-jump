@@ -43,6 +43,14 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
     position: 6,
   },
   {
+    href: "/admin/catalogo",
+    icon: "Package",
+    label: "Productos",
+    group: "Catálogo",
+    permission: "catalog.manage",
+    position: 7,
+  },
+  {
     href: "/admin/catalogo/categorias",
     icon: "Tags",
     label: "Categorías",

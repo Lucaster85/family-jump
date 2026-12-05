@@ -1,7 +1,7 @@
 import { and, asc, count, eq, isNull } from "drizzle-orm";
 import { nowUtc } from "../dates";
 import type { DbExecutor } from "../db/client";
-import { businessUnits, productCategories } from "../db/schema";
+import { businessUnits, productCategories, products } from "../db/schema";
 import { newId } from "../ids";
 import {
   buildCategoryTree,
@@ -65,8 +65,8 @@ export async function saveBusinessUnit(
 }
 
 /**
- * Archiva una unidad. Falla si la usa una categoría no archivada (desde el paso CA2, también un
- * producto) o si es la última que queda.
+ * Archiva una unidad. Falla si la usa un producto o una categoría no archivados, o si es la última que
+ * queda.
  */
 export async function archiveBusinessUnit(db: DbExecutor, id: string): Promise<void> {
   const units = await activeUnitsLocked(db);
@@ -76,6 +76,15 @@ export async function archiveBusinessUnit(db: DbExecutor, id: string): Promise<v
     throw new CatalogError(
       "last_unit",
       "Es la única unidad de negocio: tiene que quedar al menos una.",
+    );
+  const [{ value: inProducts }] = await db
+    .select({ value: count() })
+    .from(products)
+    .where(and(eq(products.businessUnitId, id), isNull(products.archivedAt)));
+  if (inProducts > 0)
+    throw new CatalogError(
+      "unit_in_use",
+      `La usan ${countLabel(inProducts, "producto", "productos")}. Pasalos a otra unidad antes de archivarla.`,
     );
   const [{ value: categories }] = await db
     .select({ value: count() })
@@ -226,7 +235,7 @@ export async function saveCategory(
   return categoryId;
 }
 
-/** Archiva una categoría. Falla si tiene subcategorías no archivadas (desde CA2, también productos). */
+/** Archiva una categoría. Falla si tiene subcategorías o productos no archivados. */
 export async function archiveCategory(db: DbExecutor, id: string): Promise<void> {
   const current = await requireActiveCategory(db, id);
   if (!current) throw new CatalogError("category_not_found", "Esa categoría ya no existe.");
@@ -235,6 +244,15 @@ export async function archiveCategory(db: DbExecutor, id: string): Promise<void>
     throw new CatalogError(
       "category_in_use",
       `Tiene ${countLabel(children, "subcategoría", "subcategorías")}. Archivalas o pasalas a otra categoría antes de archivarla.`,
+    );
+  const [{ value: inProducts }] = await db
+    .select({ value: count() })
+    .from(products)
+    .where(and(eq(products.categoryId, id), isNull(products.archivedAt)));
+  if (inProducts > 0)
+    throw new CatalogError(
+      "category_in_use",
+      `Tiene ${countLabel(inProducts, "producto", "productos")}. Pasalos a otra categoría o archivalos antes de archivarla.`,
     );
   await db
     .update(productCategories)

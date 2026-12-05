@@ -1,10 +1,12 @@
 // Los lookups se definen acá, con `defineLookup`, a medida que existen sus tablas.
 // Importar este archivo los registra. Etapa 0: locations y holidays (P13); roles y staff-members (P14).
 import { and, asc, eq, inArray, isNull, like, lt, or } from "drizzle-orm";
+import { availableProductTypes } from "../catalog/products";
 import {
   holidays,
   locations,
   organizations,
+  products,
   roles,
   staffMemberLocations,
   staffMembers,
@@ -130,4 +132,30 @@ defineLookup({
       )
       .orderBy(asc(organizations.name))
       .limit(limit),
+});
+
+/**
+ * Productos no archivados (etapa 3, R23): identificador, nombre y el tipo como código. **Nunca precios**.
+ * Solo los tipos que existen con los módulos prendidos. Busca por nombre o por código interno.
+ */
+defineLookup({
+  key: "products",
+  fields: ["id", "name", "code"],
+  query: async ({ db, q, limit, isModuleEnabled }) => {
+    const types = await availableProductTypes(isModuleEnabled);
+    if (types.length === 0) return [];
+    const rows = await db
+      .select({ id: products.id, name: products.name, type: products.type })
+      .from(products)
+      .where(
+        and(
+          isNull(products.archivedAt),
+          inArray(products.type, types),
+          q ? or(like(products.name, `%${q}%`), like(products.sku, `${q}%`)) : undefined,
+        ),
+      )
+      .orderBy(asc(products.name))
+      .limit(limit);
+    return rows.map((row) => ({ id: row.id, name: row.name, code: row.type }));
+  },
 });

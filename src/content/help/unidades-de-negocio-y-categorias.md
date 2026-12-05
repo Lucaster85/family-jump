@@ -10,7 +10,7 @@ Son los **rubros** del local: sirven para ver las ventas por rubro y para el com
 2. Escribí el **nombre** (hasta 60 letras) y tocá **Guardar**.
 
 - No puede haber dos unidades con el mismo nombre: "Gastronomía" y "gastronomia" cuentan como el mismo.
-- **Archivar** saca la unidad de la lista. No se puede archivar una unidad que usa una categoría (por ejemplo: "La usan 2 categorías. Pasalas a otra unidad antes de archivarla"), y siempre tiene que quedar al menos una.
+- **Archivar** saca la unidad de la lista. No se puede archivar una unidad que usa un producto o una categoría (por ejemplo: "La usan 3 productos. Pasalos a otra unidad antes de archivarla"), y siempre tiene que quedar al menos una.
 
 ## Categorías y subcategorías
 
@@ -25,7 +25,7 @@ Por ejemplo, "Salto → Entradas" con la unidad **Salto** y "Tienda → Medias" 
 
 - **Editar** abre la categoría: podés cambiarle el nombre, la unidad o pasarla adentro de otra categoría (**Adentro de**). Una categoría que ya tiene subcategorías no puede ir adentro de otra.
 - Dos categorías del mismo nivel no pueden llamarse igual (sin importar mayúsculas ni acentos). Dos subcategorías de categorías distintas sí: "Salto → Promos" y "Tienda → Promos".
-- **Archivar** está adentro de **Editar**. Una categoría con subcategorías no se archiva: primero archivá o mové sus subcategorías.
+- **Archivar** está adentro de **Editar**. Una categoría con subcategorías o con productos no se archiva: primero archivá o mové sus subcategorías y sus productos.
 
 ## Ordenar
 

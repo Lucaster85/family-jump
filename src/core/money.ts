@@ -80,3 +80,15 @@ export function compareMoney(a: MoneyInput, b: MoneyInput): -1 | 0 | 1 {
 export function isZeroMoney(input: MoneyInput): boolean {
   return toDecimal(input).isZero();
 }
+
+/**
+ * Monto para mostrar, como se escribe en Argentina: punto de miles y coma decimal, sin decimales si
+ * son cero. `formatMoney("3500.00")` da "$ 3.500"; `formatMoney("1234.5")`, "$ 1.234,50".
+ */
+export function formatMoney(input: MoneyInput): string {
+  const rounded = roundMoney(input);
+  const sign = rounded.isNegative() && !rounded.isZero() ? "-" : "";
+  const [whole, cents] = rounded.abs().toFixed(2).split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${sign}$ ${grouped}${cents === "00" ? "" : `,${cents}`}`;
+}
