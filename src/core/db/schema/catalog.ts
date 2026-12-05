@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm/mysql-core";
 import { archivedColumn, auditColumns, idColumn, primaryKeyColumn } from "../columns";
 import { mediaAssets } from "./media";
+import { priceRules } from "./pricing";
 
 /**
  * Catálogo (núcleo, sin módulo; plan de la etapa 3, R1). Paso CA1: unidades de negocio y categorías;
@@ -140,8 +141,7 @@ export const productPriceHistory = mysqlTable(
       .notNull()
       .references(() => products.id),
     productVariantId: idColumn("product_variant_id").references(() => productVariants.id),
-    /** La clave foránea la agrega CA4, cuando existe `price_rules`. */
-    priceRuleId: idColumn("price_rule_id"),
+    priceRuleId: idColumn("price_rule_id").references((): AnyMySqlColumn => priceRules.id),
     /** `base`, `variant`, `rule_created`, `rule_updated` o `rule_archived`. */
     change: varchar("change", { length: 30 }).notNull(),
     /** Vacío: la variante pasó a usar el precio del producto (o se archivó una regla). */
@@ -153,6 +153,7 @@ export const productPriceHistory = mysqlTable(
   (table) => [
     index("product_price_history_product_idx").on(table.productId, table.createdAt),
     index("product_price_history_variant_idx").on(table.productVariantId),
+    index("product_price_history_rule_idx").on(table.priceRuleId),
   ],
 );
 

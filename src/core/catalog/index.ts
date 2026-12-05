@@ -5,3 +5,5 @@ export * from "./products";
 export * from "./product-service";
 export * from "./bundles";
 export * from "./bundle-service";
+export * from "./price-rules";
+export * from "./price-rule-service";

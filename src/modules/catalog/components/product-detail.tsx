@@ -42,6 +42,7 @@ import {
   type UnitOption,
 } from "./product-fields";
 import { BundleContent, type BundleGroupView } from "./bundle-content";
+import { PriceRules, type PriceRuleView, type WeekMapView } from "./price-rules";
 
 export interface VariantView {
   id: string;
@@ -72,6 +73,7 @@ export function ProductDetail({
   units,
   media,
   bundle,
+  pricing,
 }: {
   id: string;
   type: ProductType;
@@ -81,6 +83,13 @@ export function ProductDetail({
     groups: BundleGroupView[];
     variantsByProduct: Record<string, { id: string; name: string }[]>;
     optionCodes: string[];
+  };
+  /** Reglas de precio y mapa de la semana (CA4). */
+  pricing?: {
+    rules: PriceRuleView[];
+    locations: { id: string; name: string }[];
+    map: WeekMapView;
+    today: string;
   };
   value: ProductFormValue;
   variants: VariantView[];
@@ -135,6 +144,26 @@ export function ProductDetail({
                 groups={bundle.groups}
                 variantsByProduct={bundle.variantsByProduct}
                 optionCodes={bundle.optionCodes}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(pricing && !archived
+      ? [
+          {
+            value: "prices",
+            label: "Precios",
+            content: (
+              <PriceRules
+                productId={id}
+                basePrice={value.basePrice}
+                variants={variants.map((v) => ({ id: v.id, name: v.name }))}
+                variantsLabel={label.singular}
+                locations={pricing.locations}
+                rules={pricing.rules}
+                initialMap={pricing.map}
+                today={pricing.today}
               />
             ),
           },
