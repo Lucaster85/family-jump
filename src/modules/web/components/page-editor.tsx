@@ -28,6 +28,9 @@ import {
   TextField,
   icons,
   useToast,
+  ReorderButtons,
+  moveItem,
+  type ReorderDirection,
 } from "@/ui";
 import {
   deletePageAction,
@@ -124,12 +127,8 @@ export function PageEditor({ page, initialBlocks, media, faqSections, versions }
     setError(undefined);
   }
 
-  function move(index: number, delta: -1 | 1) {
-    const target = index + delta;
-    if (target < 0 || target >= blocks.length) return;
-    const next = [...blocks];
-    [next[index], next[target]] = [next[target], next[index]];
-    update(next);
+  function move(index: number, direction: ReorderDirection) {
+    update(moveItem(blocks, index, direction));
   }
 
   async function run(task: () => Promise<Result>, done?: string, after?: () => void) {
@@ -303,24 +302,13 @@ export function PageEditor({ page, initialBlocks, media, faqSections, versions }
                     {!block.visible ? <StatusBadge tone="warning">Oculto</StatusBadge> : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      aria-label={`Subir el bloque ${index + 1}`}
-                      disabled={pending || index === 0}
-                      onClick={() => move(index, -1)}
-                    >
-                      <icons.ChevronUp className="size-5" aria-hidden />
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      aria-label={`Bajar el bloque ${index + 1}`}
-                      disabled={pending || index === blocks.length - 1}
-                      onClick={() => move(index, 1)}
-                    >
-                      <icons.ChevronDown className="size-5" aria-hidden />
-                    </Button>
+                    <ReorderButtons
+                      name={`el bloque ${index + 1}`}
+                      index={index}
+                      count={blocks.length}
+                      disabled={pending}
+                      onMove={(direction) => move(index, direction)}
+                    />
                     <Button
                       variant="outline"
                       aria-label={`Editar el bloque ${index + 1}`}

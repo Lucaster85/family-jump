@@ -32,6 +32,7 @@ export {
   Search,
   Settings,
   Tablet,
+  Tags,
   UserCog,
   Upload,
   Users,

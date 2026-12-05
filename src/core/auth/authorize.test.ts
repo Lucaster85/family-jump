@@ -142,9 +142,10 @@ describe("authorize", () => {
 });
 
 describe("catálogo de permisos", () => {
-  it("tiene los cuatro de D7 con sus roles por defecto, más los de la web y los de clientes", () => {
+  it("tiene los cuatro de D7 con sus roles por defecto, más los de la web, los de clientes y los del catálogo", () => {
     expect(Object.keys(PERMISSIONS).sort()).toEqual([
       "audit.view",
+      "catalog.manage",
       "consents.collect",
       "customers.edit",
       "customers.link_approve",
@@ -186,6 +187,13 @@ describe("catálogo de permisos", () => {
       expect(PERMISSIONS[key].allowsPin).toBe(false);
       expect(PERMISSIONS[key].module).toBe("consents");
     }
+    // Catálogo (etapa 3, R3): solo el admin, con ingreso personal y sin módulo (es núcleo).
+    expect(PERMISSIONS["catalog.manage"]).toMatchObject({
+      group: "Catálogo",
+      allowsPin: false,
+      defaultRoles: ["admin"],
+    });
+    expect(PERMISSIONS["catalog.manage"].module).toBeUndefined();
   });
 
   it("cada permiso tiene nombre, descripción y grupo en español", () => {

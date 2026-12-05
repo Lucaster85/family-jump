@@ -190,6 +190,20 @@
       "when": 1796233156982,
       "tag": "0026_customer_link_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "5",
+      "when": 1796492376991,
+      "tag": "0027_catalog_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "5",
+      "when": 1796492380313,
+      "tag": "0028_seed_business_units",
+      "breakpoints": true
     }
   ]
 }

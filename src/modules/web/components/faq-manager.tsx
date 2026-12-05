@@ -17,6 +17,7 @@ import {
   TextField,
   icons,
   useToast,
+  ReorderButtons,
 } from "@/ui";
 import {
   createFaqItemAction,
@@ -130,24 +131,13 @@ export function FaqManager({ sections }: { sections: FaqSection[] }) {
             {!section.visible ? <StatusBadge tone="warning">Oculta</StatusBadge> : null}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={`Subir la sección ${section.name}`}
-              disabled={pending || sectionIndex === 0}
-              onClick={() => run(() => moveFaqSectionAction({ id: section.id, direction: "up" }))}
-            >
-              <icons.ChevronUp className="size-5" aria-hidden />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={`Bajar la sección ${section.name}`}
-              disabled={pending || sectionIndex === sections.length - 1}
-              onClick={() => run(() => moveFaqSectionAction({ id: section.id, direction: "down" }))}
-            >
-              <icons.ChevronDown className="size-5" aria-hidden />
-            </Button>
+            <ReorderButtons
+              name={`la sección ${section.name}`}
+              index={sectionIndex}
+              count={sections.length}
+              disabled={pending}
+              onMove={(direction) => run(() => moveFaqSectionAction({ id: section.id, direction }))}
+            />
             <Button variant="outline" onClick={() => open({ kind: "section", section })}>
               Renombrar
             </Button>
@@ -179,26 +169,15 @@ export function FaqManager({ sections }: { sections: FaqSection[] }) {
                   {!entry.visible ? <StatusBadge tone="warning">Oculta</StatusBadge> : null}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label={`Subir ${entry.question}`}
-                    disabled={pending || index === 0}
-                    onClick={() => run(() => moveFaqItemAction({ id: entry.id, direction: "up" }))}
-                  >
-                    <icons.ChevronUp className="size-5" aria-hidden />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label={`Bajar ${entry.question}`}
-                    disabled={pending || index === section.entries.length - 1}
-                    onClick={() =>
-                      run(() => moveFaqItemAction({ id: entry.id, direction: "down" }))
+                  <ReorderButtons
+                    name={entry.question}
+                    index={index}
+                    count={section.entries.length}
+                    disabled={pending}
+                    onMove={(direction) =>
+                      run(() => moveFaqItemAction({ id: entry.id, direction }))
                     }
-                  >
-                    <icons.ChevronDown className="size-5" aria-hidden />
-                  </Button>
+                  />
                   {entry.source === "local" ? (
                     <>
                       <Button

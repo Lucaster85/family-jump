@@ -16,6 +16,7 @@ import {
   TextField,
   icons,
   useToast,
+  ReorderButtons,
 } from "@/ui";
 import {
   deleteNavItemAction,
@@ -144,28 +145,15 @@ export function NavigationManager({ items, pages }: { items: NavItemView[]; page
                         : `Dirección: ${item.url}`}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        aria-label={`Subir ${item.label}`}
-                        disabled={pending || index === 0}
-                        onClick={() =>
-                          void run(() => moveNavItemAction({ id: item.id, direction: "up" }))
+                      <ReorderButtons
+                        name={item.label}
+                        index={index}
+                        count={own.length}
+                        disabled={pending}
+                        onMove={(direction) =>
+                          void run(() => moveNavItemAction({ id: item.id, direction }))
                         }
-                      >
-                        <icons.ChevronUp className="size-5" aria-hidden />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        aria-label={`Bajar ${item.label}`}
-                        disabled={pending || index === own.length - 1}
-                        onClick={() =>
-                          void run(() => moveNavItemAction({ id: item.id, direction: "down" }))
-                        }
-                      >
-                        <icons.ChevronDown className="size-5" aria-hidden />
-                      </Button>
+                      />
                       <Button
                         variant="outline"
                         onClick={() => {
