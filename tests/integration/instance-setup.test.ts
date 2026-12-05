@@ -131,6 +131,7 @@ describe("alta de una instancia sobre una base vacía", () => {
         "legal.edit",
         "legal.publish",
         "media.manage",
+        "promotions.manage",
         "settings.manage",
         "staff.manage",
         "web.manage",

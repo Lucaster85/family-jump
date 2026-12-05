@@ -225,6 +225,13 @@
       "when": 1796494446983,
       "tag": "0031_price_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "5",
+      "when": 1796494937210,
+      "tag": "0032_promotions",
+      "breakpoints": true
     }
   ]
 }

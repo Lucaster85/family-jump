@@ -27,6 +27,7 @@ export {
   Menu,
   MessageCircle,
   Package,
+  Percent,
   Phone,
   Plus,
   ShieldCheck,

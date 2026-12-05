@@ -110,6 +110,15 @@ export const PERMISSIONS = {
     allowsPin: false,
     defaultRoles: ["admin"],
   }),
+  "promotions.manage": permission({
+    group: "Catálogo",
+    name: "Promociones",
+    description:
+      "Cargar, pausar, ordenar y archivar las promociones (2x1, porcentaje, monto, precio especial).",
+    hasValue: false,
+    allowsPin: false,
+    defaultRoles: ["admin"],
+  }),
   "legal.edit": permission({
     group: "Legales",
     name: "Editar textos legales",

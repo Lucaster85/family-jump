@@ -844,6 +844,8 @@ const SCREENS = [
   "/admin/catalogo/categorias",
   "/admin/catalogo",
   "/admin/catalogo/nuevo",
+  "/admin/catalogo/promociones",
+  "/admin/catalogo/promociones/nueva",
 ];
 
 test("todas las pantallas del sistema se ven bien, sin desborde horizontal", async () => {
