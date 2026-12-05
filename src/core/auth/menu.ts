@@ -67,6 +67,14 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
     position: 9,
   },
   {
+    href: "/admin/catalogo/probar-precios",
+    icon: "Calculator",
+    label: "Probar precios",
+    group: "Catálogo",
+    permission: "catalog.manage",
+    position: 10,
+  },
+  {
     href: "/admin/legales",
     icon: "FileText",
     label: "Textos legales",
