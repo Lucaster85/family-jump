@@ -119,6 +119,16 @@ export const PERMISSIONS = {
     allowsPin: false,
     defaultRoles: ["admin"],
   }),
+  "bookings.setup": permission({
+    group: "Reservas",
+    name: "Zonas y aforo",
+    description:
+      "Cargar las zonas, su capacidad y su recambio, y las reglas de aforo por día, horario y fecha.",
+    module: "bookings",
+    hasValue: false,
+    allowsPin: false,
+    defaultRoles: ["admin"],
+  }),
   "legal.edit": permission({
     group: "Legales",
     name: "Editar textos legales",

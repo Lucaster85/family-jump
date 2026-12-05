@@ -43,6 +43,7 @@ import {
 } from "./product-fields";
 import { BundleContent, type BundleGroupView } from "./bundle-content";
 import { PriceRules, type PriceRuleView, type WeekMapView } from "./price-rules";
+import { JumpConfigTab, type JumpConfigView } from "@/modules/bookings/components/jump-config";
 
 export interface VariantView {
   id: string;
@@ -74,6 +75,7 @@ export function ProductDetail({
   media,
   bundle,
   pricing,
+  jump,
 }: {
   id: string;
   type: ProductType;
@@ -84,6 +86,8 @@ export function ProductDetail({
     variantsByProduct: Record<string, { id: string; name: string }[]>;
     optionCodes: string[];
   };
+  /** Saltos con el módulo de reservas: su configuración (etapa 4, RS1). */
+  jump?: { config: JumpConfigView | null; defaultArrivalMinutes: number; consentsEnabled: boolean };
   /** Reglas de precio y mapa de la semana (CA4). */
   pricing?: {
     rules: PriceRuleView[];
@@ -144,6 +148,23 @@ export function ProductDetail({
                 groups={bundle.groups}
                 variantsByProduct={bundle.variantsByProduct}
                 optionCodes={bundle.optionCodes}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(jump && !archived
+      ? [
+          {
+            value: "jump",
+            label: "Salto",
+            content: (
+              <JumpConfigTab
+                key={JSON.stringify(jump.config)}
+                productId={id}
+                config={jump.config}
+                defaultArrivalMinutes={jump.defaultArrivalMinutes}
+                consentsEnabled={jump.consentsEnabled}
               />
             ),
           },

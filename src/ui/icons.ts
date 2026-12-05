@@ -19,6 +19,7 @@ export {
   Home,
   Images,
   KeyRound,
+  LayoutGrid,
   LifeBuoy,
   LogOut,
   Loader2,

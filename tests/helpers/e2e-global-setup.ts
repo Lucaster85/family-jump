@@ -39,8 +39,9 @@ export default async function e2eSetup() {
       SUPERADMIN_EMAIL: E2E_SUPERADMIN.email,
       SUPERADMIN_PASSWORD: E2E_SUPERADMIN.password,
     });
-    // Módulos prendidos: la web (preguntas frecuentes), consentimientos (textos legales y firmas) y grupos.
-    await setSetting("platform.modules", ["cms", "consents", "groups"], "e2e", db);
+    // Módulos prendidos: la web (preguntas frecuentes), consentimientos (textos legales y firmas), grupos
+    // y, desde la etapa 4, reservas.
+    await setSetting("platform.modules", ["cms", "consents", "groups", "bookings"], "e2e", db);
     await (db as ReturnType<typeof drizzle>)
       .insert(locations)
       .values({ id: newId(), name: E2E_LOCATION_NAME });
