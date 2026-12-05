@@ -129,5 +129,6 @@ test("una cuenta nueva con un documento existente se vincula en recepción con P
 
   // 5. La cuenta ahora ve a su hijo.
   await page.goto("/cuenta");
-  await expect(page.getByText(new RegExp(kidName))).toBeVisible();
+  // El nombre exacto: si ya hay un deslinde publicado, también aparece "Falta firmar el consentimiento de…".
+  await expect(page.getByText(new RegExp(`^${kidName}`))).toBeVisible();
 });

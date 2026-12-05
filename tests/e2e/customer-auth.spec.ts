@@ -174,7 +174,8 @@ test("portal: completa sus datos, agrega a su hijo y carga datos para factura", 
   expect(overflow).toBe(false);
 
   await page.goto("/cuenta");
-  await expect(page.getByText("Lucía Prueba")).toBeVisible();
+  // Exacto: si ya hay un deslinde publicado, también aparece "Falta firmar el consentimiento de Lucía Prueba".
+  await expect(page.getByText("Lucía Prueba", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Facturación" }).click();
   await ready(page);
   await page.getByRole("button", { name: "Agregar datos para factura A" }).click();

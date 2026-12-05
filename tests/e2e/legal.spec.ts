@@ -27,11 +27,14 @@ test("edita y publica los términos, y la web los muestra con su enlace en el pi
   const text = admin.getByRole("textbox", { name: "Texto", exact: true });
   await text.fill(`**Condiciones** de uso.\n\n${marker}`);
   await tap(admin.getByRole("button", { name: "Guardar borrador" }));
-  await expect(admin.getByText(/Estás editando el borrador de la versión \d+/)).toBeVisible();
+  const draft = admin.getByText(/Estás editando el borrador de la versión \d+/);
+  await expect(draft).toBeVisible();
+  const version = /versión (\d+)/.exec((await draft.textContent()) ?? "")?.[1];
   await tap(admin.getByRole("button", { name: "Publicar" }));
   const sheet = admin.getByRole("dialog", { name: /Publicar la versión/ });
   await sheet.getByRole("button", { name: "Publicar" }).click();
-  await expect(admin.getByText(/vigente desde el/).first()).toBeVisible();
+  // La versión nueva: en la segunda corrida (escritorio) la anterior ya está publicada.
+  await expect(admin.getByText(`Versión ${version}, vigente desde el`).first()).toBeVisible();
 
   await page.goto("/terminos");
   await expect(

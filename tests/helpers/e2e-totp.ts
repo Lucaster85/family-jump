@@ -5,7 +5,9 @@ import { parseTestDatabaseUrl } from "./test-database";
 
 /**
  * Un código del segundo factor de una persona que todavía no se haya usado (un código no se reutiliza):
- * el primer paso de tiempo dentro de la tolerancia que sea mayor al último aceptado.
+ * el paso de tiempo actual o, si ya se usó, el siguiente. Nunca el anterior: si el reloj cruza el límite
+ * de 30 segundos antes de enviarlo, queda fuera de la tolerancia ("El código no es correcto"). Pasó al
+ * correr la suite completa al cerrar la etapa 3.
  */
 export async function freshTotpFor(email: string): Promise<string> {
   const { url } = parseTestDatabaseUrl(process.env.TEST_DATABASE_URL);
@@ -20,7 +22,7 @@ export async function freshTotpFor(email: string): Promise<string> {
     const secret = decryptSecret(row.secret, process.env.STAFF_SESSION_SECRET!);
     const last = row.last === null ? -Infinity : Number(row.last);
     const now = totpStep(new Date());
-    for (const step of [now - 1, now, now + 1]) {
+    for (const step of [now, now + 1]) {
       if (step > last) return totpCode(secret, step);
     }
     // Todos los pasos de la tolerancia ya se usaron: se espera al siguiente.
