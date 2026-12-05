@@ -7,3 +7,5 @@ export * from "./bundles";
 export * from "./bundle-service";
 export * from "./price-rules";
 export * from "./price-rule-service";
+export * from "./promotions";
+export * from "./promotion-service";

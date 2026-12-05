@@ -156,6 +156,7 @@ describe("catálogo de permisos", () => {
       "legal.edit",
       "legal.publish",
       "media.manage",
+      "promotions.manage",
       "settings.manage",
       "staff.manage",
       "web.manage",
@@ -194,6 +195,12 @@ describe("catálogo de permisos", () => {
       defaultRoles: ["admin"],
     });
     expect(PERMISSIONS["catalog.manage"].module).toBeUndefined();
+    expect(PERMISSIONS["promotions.manage"]).toMatchObject({
+      group: "Catálogo",
+      allowsPin: false,
+      defaultRoles: ["admin"],
+    });
+    expect(PERMISSIONS["promotions.manage"].module).toBeUndefined();
   });
 
   it("cada permiso tiene nombre, descripción y grupo en español", () => {

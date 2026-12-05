@@ -124,6 +124,7 @@ describe("datos iniciales", () => {
       "legal.edit",
       "legal.publish",
       "media.manage",
+      "promotions.manage",
       "settings.manage",
       "staff.manage",
       "web.manage",

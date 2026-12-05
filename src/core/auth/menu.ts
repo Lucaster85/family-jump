@@ -59,6 +59,14 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
     position: 8,
   },
   {
+    href: "/admin/catalogo/promociones",
+    icon: "Percent",
+    label: "Promociones",
+    group: "Catálogo",
+    permission: "promotions.manage",
+    position: 9,
+  },
+  {
     href: "/admin/legales",
     icon: "FileText",
     label: "Textos legales",
