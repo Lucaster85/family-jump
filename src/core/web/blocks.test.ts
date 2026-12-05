@@ -408,3 +408,45 @@ describe("dropMissingMedia", () => {
     expect(blocks[0]).not.toBe(original);
   });
 });
+
+describe("bloques del catálogo (etapa 3, CA7)", () => {
+  const products = (data: Record<string, unknown> = {}): Block => ({
+    ...createBlock("products"),
+    data: { ...BLOCK_TYPES.products.defaults(), productIds: [newId()], ...data },
+  });
+  const promotions = (data: Record<string, unknown> = {}): Block => ({
+    ...createBlock("promotions"),
+    data: { ...BLOCK_TYPES.promotions.defaults(), ...data },
+  });
+
+  it("precios y packs: de 1 a 8 productos al publicar, hasta 8 en borrador, «desde» o «detalle»", () => {
+    expect(parseBlocks([products()], "publish").ok).toBe(true);
+    expect(parseBlocks([products({ productIds: [] })], "draft").ok).toBe(true);
+    expect(parseBlocks([products({ productIds: [] })], "publish")).toMatchObject({
+      ok: false,
+      problems: [{ message: "Precios y packs: Elegí al menos un producto" }],
+    });
+    const nine = Array.from({ length: 9 }, () => newId());
+    expect(parseBlocks([products({ productIds: nine })], "draft").ok).toBe(false);
+    expect(parseBlocks([products({ priceDisplay: "detail" })], "publish").ok).toBe(true);
+    expect(parseBlocks([products({ priceDisplay: "otro" })], "draft").ok).toBe(false);
+    expect(parseBlocks([products({ productIds: ["no-es-un-id"] })], "draft").ok).toBe(false);
+  });
+
+  it("el botón va con su texto y su link juntos, y el link es seguro", () => {
+    expect(parseBlocks([products({ buttonText: "Reservar" })], "publish").ok).toBe(false);
+    expect(
+      parseBlocks([products({ buttonText: "Reservar", buttonTarget: "/reservar" })], "publish").ok,
+    ).toBe(true);
+    expect(
+      parseBlocks([promotions({ buttonText: "Ver", buttonTarget: "javascript:alert(1)" })], "draft")
+        .ok,
+    ).toBe(false);
+    expect(parseBlocks([promotions()], "publish").ok).toBe(true);
+    expect(parseBlocks([promotions({ intro: "x".repeat(161) })], "draft").ok).toBe(false);
+  });
+
+  it("no usan medios de la biblioteca (las fotos salen del catálogo)", () => {
+    expect(blocksMediaIds([products(), promotions()])).toEqual([]);
+  });
+});

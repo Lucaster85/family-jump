@@ -1,4 +1,7 @@
+import { inArray } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { listActiveLocations } from "@/core/catalog";
+import { products } from "@/core/db/schema";
 import { isBlockType, migrateBlock, type Block } from "@/core/web/blocks";
 import { getEditorState, listVersions } from "@/core/web/page-store";
 import { PageEditor } from "@/modules/web/components/page-editor";
@@ -25,6 +28,28 @@ export default async function EditPagePage({ params }: { params: Promise<{ id: s
       : [];
   });
 
+  // Nombres de los productos que usan los bloques de precios (y si ya no se venden), y las sedes activas.
+  const productIds = [
+    ...new Set(
+      blocks.flatMap((block) =>
+        block.type === "products" && Array.isArray(block.data.productIds)
+          ? (block.data.productIds as unknown[]).filter(
+              (id): id is string => typeof id === "string",
+            )
+          : [],
+      ),
+    ),
+  ];
+  const [productRows, locations] = await Promise.all([
+    productIds.length
+      ? db
+          .select({ id: products.id, name: products.name, archivedAt: products.archivedAt })
+          .from(products)
+          .where(inArray(products.id, productIds))
+      : Promise.resolve([]),
+    listActiveLocations(db),
+  ]);
+
   return (
     <>
       <PageHeader
@@ -49,6 +74,12 @@ export default async function EditPagePage({ params }: { params: Promise<{ id: s
         }))}
         initialBlocks={blocks}
         media={await listMedia(db)}
+        catalog={{
+          products: Object.fromEntries(
+            productRows.map((p) => [p.id, { name: p.name, archived: p.archivedAt !== null }]),
+          ),
+          locations,
+        }}
         faqSections={(await loadAdminFaq(db)).map((section) => ({
           ref: section.systemKey ? `system:${section.systemKey}` : section.id,
           name: section.name,

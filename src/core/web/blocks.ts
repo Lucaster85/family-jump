@@ -120,6 +120,35 @@ const inquiryDraft = z.object({
   intro: short("La introducción", 200),
 });
 
+const idRef = z.string().refine(isId, "La elección no es válida");
+const buttonFields = {
+  buttonText: short("El texto del botón", 30),
+  buttonTarget: link,
+};
+const buttonPair = {
+  check: (value: { buttonText: string; buttonTarget: string }) =>
+    value.buttonText.length > 0 === value.buttonTarget.length > 0,
+  message: "El botón necesita el texto y el link juntos (o ninguno de los dos)",
+};
+
+/** "Precios y packs" (etapa 3, CA7): lee el catálogo real; nunca muestra un precio distinto al que se cobra. */
+const productsDraft = z.object({
+  heading: short("El título", 80),
+  productIds: z.array(idRef).max(8, "Un bloque de precios tiene hasta 8 productos"),
+  priceDisplay: z.enum(["from", "detail"]),
+  /** Vacía: las reglas de todas las sedes. */
+  locationId: idRef.nullable(),
+  ...buttonFields,
+});
+
+/** "Promociones" (etapa 3, CA7): las promociones activas marcadas para la web, en el orden de la lista. */
+const promotionsDraft = z.object({
+  heading: short("El título", 80),
+  intro: short("La introducción", 160),
+  locationId: idRef.nullable(),
+  ...buttonFields,
+});
+
 export interface BlockTypeDefinition {
   label: string;
   description: string;
@@ -299,6 +328,51 @@ export const BLOCK_TYPES = {
     defaults: () => ({ heading: "", text: "", buttonText: "Reservar" }),
     migrations: {},
     summarize: (data) => str(data.heading) || str(data.buttonText) || "Botón de reserva",
+    mediaIds: () => [],
+  },
+  products: {
+    label: "Precios y packs",
+    description:
+      "Productos del catálogo con su precio real: «Desde $X» o el detalle por día. Cambian solos cuando cambia un precio.",
+    version: 1,
+    draft: productsDraft,
+    publish: productsDraft
+      .refine((value) => value.productIds.length > 0, {
+        message: "Elegí al menos un producto",
+        path: ["productIds"],
+      })
+      .refine(buttonPair.check, { message: buttonPair.message, path: ["buttonText"] }),
+    defaults: () => ({
+      heading: "Precios",
+      productIds: [],
+      priceDisplay: "from",
+      locationId: null,
+      buttonText: "",
+      buttonTarget: "",
+    }),
+    migrations: {},
+    summarize: (data) => str(data.heading) || `${arr(data.productIds).length} productos`,
+    mediaIds: () => [],
+  },
+  promotions: {
+    label: "Promociones",
+    description:
+      "Las promociones activas marcadas «Mostrar en la web», hasta 8. Aparecen y desaparecen solas.",
+    version: 1,
+    draft: promotionsDraft,
+    publish: promotionsDraft.refine(buttonPair.check, {
+      message: buttonPair.message,
+      path: ["buttonText"],
+    }),
+    defaults: () => ({
+      heading: "Promociones",
+      intro: "",
+      locationId: null,
+      buttonText: "",
+      buttonTarget: "",
+    }),
+    migrations: {},
+    summarize: (data) => str(data.heading) || "Promociones",
     mediaIds: () => [],
   },
   inquiry: {

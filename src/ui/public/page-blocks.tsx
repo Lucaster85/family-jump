@@ -2,6 +2,12 @@ import * as React from "react";
 import { embedUrl, type MediaItemView } from "@/core/web/media-view";
 import type { FaqSection } from "@/core/web/faq-view";
 import type { Block } from "@/core/web/blocks";
+import type {
+  CatalogBlockView,
+  ProductCardView,
+  PromotionCardView,
+  PublicImage,
+} from "@/core/catalog/web-view";
 import { safeLink } from "@/core/web/links-rich";
 import { RichText } from "../rich-text";
 import { FaqBrowser } from "./faq-browser";
@@ -22,6 +28,8 @@ export interface PageContext {
   faq: FaqSection[];
   /** El formulario de consulta ya armado, o `null` si no está habilitado. */
   inquiryForm: React.ReactNode | null;
+  /** Lo que muestran los bloques del catálogo, por identificador de bloque (solo datos públicos). */
+  catalog?: Record<string, CatalogBlockView>;
 }
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
@@ -406,6 +414,111 @@ function InquiryBlock({ data, context }: { data: Block["data"]; context?: PageCo
   );
 }
 
+function CardImage({ image }: { image: PublicImage | null }) {
+  if (!image?.fullUrl) return null;
+  const srcSet = image.sources.map((source) => `${source.url} ${source.width}w`).join(", ");
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={image.fullUrl}
+      srcSet={srcSet || undefined}
+      sizes="(min-width: 768px) 33vw, 100vw"
+      alt={image.altText}
+      width={image.width ?? undefined}
+      height={image.height ?? undefined}
+      loading="lazy"
+      className="aspect-[4/3] w-full rounded-t-2xl object-cover"
+    />
+  );
+}
+
+function BlockButton({ data }: { data: Block["data"] }) {
+  const target = safeLink(text(data.buttonTarget));
+  return text(data.buttonText) && target ? (
+    <div>
+      <PillLink href={target}>{text(data.buttonText)}</PillLink>
+    </div>
+  ) : null;
+}
+
+function ProductCard({ card }: { card: ProductCardView }) {
+  return (
+    <li className="flex flex-col overflow-hidden rounded-2xl border border-border bg-background">
+      <CardImage image={card.image} />
+      <div className="flex flex-col gap-2 p-4">
+        <h3 className="text-xl font-extrabold">{card.name}</h3>
+        {card.shortDescription ? <p className="text-base">{card.shortDescription}</p> : null}
+        {card.priceText ? <p className="text-2xl font-extrabold text-brand">{card.priceText}</p> : null}
+        {card.detail?.map((group) => (
+          <div key={group.modality ?? "-"} className="flex flex-col gap-1">
+            {group.modality ? <p className="font-semibold">{group.modality}</p> : null}
+            <ul className="flex flex-col gap-1">
+              {group.rows.map((row) => (
+                <li key={`${row.label}-${row.price}`} className="flex justify-between gap-3 text-base">
+                  <span>{row.label}</span>
+                  <span className="font-bold">{row.price}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {card.otherText ? <p className="text-base text-muted-foreground">{card.otherText}</p> : null}
+      </div>
+    </li>
+  );
+}
+
+function ProductsBlock({ block, context }: { block: Block; context?: PageContext }) {
+  const view = context?.catalog?.[block.id];
+  if (!view || view.kind !== "products" || view.cards.length === 0) return null;
+  return (
+    <section className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8">
+      <Heading>{text(block.data.heading)}</Heading>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {view.cards.map((card, index) => (
+          <ProductCard key={`${card.name}-${index}`} card={card} />
+        ))}
+      </ul>
+      <p className="text-sm text-muted-foreground">Precios finales con IVA incluido.</p>
+      <BlockButton data={block.data} />
+    </section>
+  );
+}
+
+function PromotionCard({ card }: { card: PromotionCardView }) {
+  return (
+    <li className="flex flex-col overflow-hidden rounded-2xl border border-border bg-background">
+      <CardImage image={card.image} />
+      <div className="flex flex-col gap-2 p-4">
+        <p className="text-3xl font-extrabold text-brand">{card.label}</p>
+        <h3 className="text-xl font-extrabold">{card.name}</h3>
+        {card.description ? <p className="text-base">{card.description}</p> : null}
+        <p className="text-base text-muted-foreground">{card.windowText}</p>
+      </div>
+    </li>
+  );
+}
+
+function PromotionsBlock({ block, context }: { block: Block; context?: PageContext }) {
+  const view = context?.catalog?.[block.id];
+  // Sin ninguna promoción activa para la web, el bloque no se muestra.
+  if (!view || view.kind !== "promotions" || view.cards.length === 0) return null;
+  return (
+    <section className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8">
+      <Heading>{text(block.data.heading)}</Heading>
+      {text(block.data.intro) ? (
+        <p className="text-lg text-muted-foreground">{text(block.data.intro)}</p>
+      ) : null}
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {view.cards.map((card, index) => (
+          <PromotionCard key={`${card.name}-${index}`} card={card} />
+        ))}
+      </ul>
+      <BlockButton data={block.data} />
+    </section>
+  );
+}
+
 /**
  * Dibuja los bloques de una página de la web. Recibe bloques ya validados y migrados, y los medios que usan
  * (resueltos en el servidor). Un bloque con un medio que ya no existe se omite sin romper la página.
@@ -445,6 +558,10 @@ export function PageBlocks({
             return <BookingBlock key={block.id} data={block.data} context={context} />;
           case "inquiry":
             return <InquiryBlock key={block.id} data={block.data} context={context} />;
+          case "products":
+            return <ProductsBlock key={block.id} block={block} context={context} />;
+          case "promotions":
+            return <PromotionsBlock key={block.id} block={block} context={context} />;
           default:
             return null;
         }

@@ -5,6 +5,7 @@ import type { Block } from "@/core/web/blocks";
 import type { MediaItemView } from "@/core/web/media-view";
 import {
   Button,
+  LookupSelect,
   MediaField,
   MediaPicker,
   MediaThumbnail,
@@ -25,11 +26,18 @@ export interface FaqSectionOption {
   name: string;
 }
 
+/** Lo que necesitan los bloques del catálogo: nombres de los productos ya elegidos y las sedes activas. */
+export interface CatalogOptions {
+  products: Record<string, { name: string; archived: boolean }>;
+  locations: { id: string; name: string }[];
+}
+
 interface FormProps {
   idPrefix: string;
   data: Data;
   media: MediaItemView[];
   faqSections: FaqSectionOption[];
+  catalog: CatalogOptions;
   onChange: (data: Data) => void;
 }
 
@@ -61,6 +69,10 @@ export function BlockForm({ type, ...props }: FormProps & { type: Block["type"] 
       return <BookingForm {...props} />;
     case "inquiry":
       return <InquiryBlockForm {...props} />;
+    case "products":
+      return <ProductsForm {...props} />;
+    case "promotions":
+      return <PromotionsForm {...props} />;
     default:
       return null;
   }
@@ -588,6 +600,163 @@ function InquiryBlockForm({ idPrefix, data, onChange }: FormProps) {
         Las consultas llegan a Web → Consultas. El formulario se muestra solo si está configurada la
         protección contra robots; si no, se ofrece el teléfono y el WhatsApp.
       </p>
+    </div>
+  );
+}
+
+const idList = (value: unknown) =>
+  Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
+
+/** El selector de sede de los bloques del catálogo: solo aparece con más de una sede activa (R2). */
+function LocationSelect({ idPrefix, data, catalog, onChange }: FormProps) {
+  if (catalog.locations.length < 2) return null;
+  return (
+    <Select
+      id={`${idPrefix}-location`}
+      label="Sede"
+      placeholder="Todas las sedes"
+      value={text(data.locationId)}
+      options={catalog.locations.map((l) => ({ value: l.id, label: l.name }))}
+      onChange={(event) => onChange({ ...data, locationId: event.target.value || null })}
+    />
+  );
+}
+
+function ButtonFields({ idPrefix, data, onChange }: FormProps) {
+  const set = (patch: Data) => onChange({ ...data, ...patch });
+  return (
+    <>
+      <TextField
+        id={`${idPrefix}-button-text`}
+        label="Texto del botón"
+        maxLength={30}
+        value={text(data.buttonText)}
+        onChange={(event) => set({ buttonText: event.target.value })}
+        hint="Opcional. Va con el link."
+      />
+      <TextField
+        id={`${idPrefix}-button-target`}
+        label="Link del botón"
+        maxLength={300}
+        value={text(data.buttonTarget)}
+        onChange={(event) => set({ buttonTarget: event.target.value })}
+        hint="Por ejemplo, /cumples o https://…"
+      />
+    </>
+  );
+}
+
+/** "Precios y packs": hasta 8 productos del catálogo, en el orden elegido, con "Desde" o el detalle. */
+function ProductsForm(props: FormProps) {
+  const { idPrefix, data, catalog, onChange } = props;
+  const [picked, setPicked] = React.useState<Record<string, string>>({});
+  const ids = idList(data.productIds);
+  const set = (patch: Data) => onChange({ ...data, ...patch });
+  const nameOf = (id: string) => picked[id] ?? catalog.products[id]?.name ?? "Producto";
+  return (
+    <div className="flex flex-col gap-3">
+      <TextField
+        id={`${idPrefix}-heading`}
+        label="Título"
+        maxLength={80}
+        value={text(data.heading)}
+        onChange={(event) => set({ heading: event.target.value })}
+        hint="Opcional."
+      />
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-base font-semibold">Productos</legend>
+        {ids.length === 0 ? (
+          <p className="text-base text-muted-foreground">Todavía no elegiste ninguno.</p>
+        ) : (
+          <ol className="flex flex-col gap-2">
+            {ids.map((id, index) => (
+              <li key={id} className="flex flex-col gap-2 rounded-ui border border-border p-3">
+                <p className="text-base font-semibold">{nameOf(id)}</p>
+                {catalog.products[id]?.archived ? (
+                  <p className="text-sm font-medium text-danger">
+                    Este producto ya no se vende: no aparece en la web.
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  <ReorderButtons
+                    name={nameOf(id)}
+                    index={index}
+                    count={ids.length}
+                    onMove={(direction) => set({ productIds: moveItem(ids, index, direction) })}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    aria-label={`Quitar ${nameOf(id)}`}
+                    onClick={() => set({ productIds: ids.filter((other) => other !== id) })}
+                  >
+                    Quitar
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+        <LookupSelect
+          id={`${idPrefix}-add-product`}
+          label="Agregar un producto"
+          lookupKey="products"
+          excludeIds={ids}
+          disabled={ids.length >= 8}
+          value={null}
+          placeholder={ids.length >= 8 ? "Ya hay 8: el máximo" : "Buscá un producto"}
+          onChange={(id, item) => {
+            if (!id || !item) return;
+            setPicked({ ...picked, [id]: item.name });
+            set({ productIds: [...ids, id] });
+          }}
+        />
+      </fieldset>
+      <Select
+        id={`${idPrefix}-display`}
+        label="Cómo se muestra el precio"
+        value={text(data.priceDisplay) || "from"}
+        options={[
+          { value: "from", label: "«Desde $X»: el precio más bajo" },
+          { value: "detail", label: "El detalle: un precio por día y horario" },
+        ]}
+        onChange={(event) => set({ priceDisplay: event.target.value })}
+        hint="Los precios salen del catálogo: si cambian, la web cambia sola."
+      />
+      <LocationSelect {...props} />
+      <ButtonFields {...props} />
+    </div>
+  );
+}
+
+/** "Promociones": las activas marcadas "Mostrar en la web", en el orden de la lista (hasta 8). */
+function PromotionsForm(props: FormProps) {
+  const { idPrefix, data, onChange } = props;
+  const set = (patch: Data) => onChange({ ...data, ...patch });
+  return (
+    <div className="flex flex-col gap-3">
+      <TextField
+        id={`${idPrefix}-heading`}
+        label="Título"
+        maxLength={80}
+        value={text(data.heading)}
+        onChange={(event) => set({ heading: event.target.value })}
+        hint="Opcional."
+      />
+      <TextField
+        id={`${idPrefix}-intro`}
+        label="Introducción"
+        maxLength={160}
+        value={text(data.intro)}
+        onChange={(event) => set({ intro: event.target.value })}
+        hint="Opcional."
+      />
+      <p className="text-sm text-muted-foreground">
+        Muestra las promociones activas marcadas «Mostrar en la web», en el orden de Catálogo →
+        Promociones. Si no hay ninguna, el bloque no aparece.
+      </p>
+      <LocationSelect {...props} />
+      <ButtonFields {...props} />
     </div>
   );
 }

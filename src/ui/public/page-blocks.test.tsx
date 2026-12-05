@@ -292,3 +292,54 @@ describe("PageBlocks: bloques de contenido", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe("PageBlocks: bloques del catálogo (etapa 3, CA7)", () => {
+  it("precios y packs: las tarjetas con su precio y el aviso del IVA; sin tarjetas, nada", () => {
+    const products = block("products", { heading: "Precios", productIds: [], priceDisplay: "from", locationId: null, buttonText: "", buttonTarget: "" });
+    const { container, rerender } = render(
+      <PageBlocks
+        media={media}
+        blocks={[products]}
+        context={context({
+          catalog: {
+            [products.id]: {
+              kind: "products",
+              cards: [
+                { name: "Cumple Jump", shortDescription: null, image: null, priceText: "Desde $ 22.000", detail: null, otherText: null },
+              ],
+            },
+          },
+        })}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Cumple Jump" })).toBeInTheDocument();
+    expect(screen.getByText("Desde $ 22.000")).toBeInTheDocument();
+    expect(screen.getByText("Precios finales con IVA incluido.")).toBeInTheDocument();
+    rerender(
+      <PageBlocks media={media} blocks={[products]} context={context({ catalog: { [products.id]: { kind: "products", cards: [] } } })} />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("promociones: etiqueta, nombre y cuándo valen; sin ninguna, el bloque no se muestra", () => {
+    const promos = block("promotions", { heading: "Promos", intro: "", locationId: null, buttonText: "", buttonTarget: "" });
+    const { container, rerender } = render(
+      <PageBlocks
+        media={media}
+        blocks={[promos]}
+        context={context({
+          catalog: {
+            [promos.id]: {
+              kind: "promotions",
+              cards: [{ label: "2x1", name: "2x1 de semana", description: null, image: null, windowText: "Lunes a viernes · de 10 a 15" }],
+            },
+          },
+        })}
+      />,
+    );
+    expect(screen.getByText("2x1")).toBeInTheDocument();
+    expect(screen.getByText("Lunes a viernes · de 10 a 15")).toBeInTheDocument();
+    rerender(<PageBlocks media={media} blocks={[promos]} context={context()} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

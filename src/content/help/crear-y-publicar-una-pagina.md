@@ -26,7 +26,14 @@ Tocá **Agregar bloque** y elegí:
 - **Botón de reserva:** una invitación a reservar. Lleva a la dirección de reserva de **Datos y marca → Web pública**; **si esa dirección no está cargada, el bloque no se muestra** (nunca queda un botón que no lleva a ningún lado).
 - **Formulario de consulta:** un formulario para que escriban (nombre, email o teléfono, y su consulta). Las consultas llegan a **Web → Consultas**. **Solo se muestra si está configurada la protección contra robots**; si no, en su lugar se ofrecen el teléfono y el WhatsApp del negocio. Ver el tema «Consultas de la web».
 
-Los **precios y las promociones** todavía no tienen bloque: llegan cuando esté el catálogo.
+- **Precios y packs:** hasta 8 productos del **catálogo**, con su foto, su descripción corta y su precio **real**: nunca muestra un precio distinto al que se cobra, y si cambiás un precio en el catálogo, la web cambia sola. Elegí cómo se muestra el precio:
+  - **«Desde $X»:** el más bajo entre el precio del producto, sus variantes y sus reglas vigentes (si son todos iguales, solo «$X»).
+  - **El detalle:** una línea por regla ("Lunes a jueves: $ 22.000"), agrupadas por modalidad, y «Otros días y horarios» con el precio base solo si se cobra en algún horario de la semana.
+
+  Abajo dice "Precios finales con IVA incluido". Un producto archivado no aparece en la web (el editor avisa "Este producto ya no se vende").
+- **Promociones:** las promociones **activas** marcadas **Mostrar en la web** (en **Catálogo → Promociones**), en el orden de la lista y hasta 8, con su etiqueta ("2x1"), nombre, descripción, imagen y cuándo valen. **Aparecen y desaparecen solas** cuando empieza o termina su venta. Si no hay ninguna, el bloque no se muestra.
+
+Con más de una sede, los dos bloques del catálogo tienen **Sede**: vacía muestra las reglas y promociones de todas las sedes.
 
 Cada bloque tiene **límites de caracteres** para que la página se vea bien en el celular. Las fotos y los videos se eligen de la **biblioteca** (**Web → Medios**): si todavía no subiste el que necesitás, subilo primero.
 
@@ -46,4 +53,4 @@ Una página **publicada con cambios sin guardar o sin publicar** se marca así e
 
 En **Datos de la página** podés activar **Es la página de inicio**: pasa a ser lo que se ve en la dirección principal de la web, en lugar de la portada provisoria. Solo una página puede ser la de inicio.
 
-<!-- ref: src/modules/web/components/block-forms.tsx, src/core/web/blocks.ts, src/core/web/pages.ts, src/core/web/page-store.ts, src/modules/web/actions/page-actions.ts, src/modules/web/components/page-editor.tsx, src/modules/web/components/pages-manager.tsx, src/modules/web/components/block-forms.tsx, src/ui/public/page-blocks.tsx, src/app/admin/web/paginas/page.tsx, src/app/admin/web/paginas/[id]/page.tsx, src/app/(public)/[slug]/page.tsx, src/app/(public)/vista-previa/[id]/page.tsx -->
+<!-- ref: src/modules/web/components/block-forms.tsx, src/core/web/blocks.ts, src/core/web/pages.ts, src/core/web/page-store.ts, src/modules/web/actions/page-actions.ts, src/modules/web/components/page-editor.tsx, src/modules/web/components/pages-manager.tsx, src/modules/web/components/block-forms.tsx, src/ui/public/page-blocks.tsx, src/app/admin/web/paginas/page.tsx, src/app/admin/web/paginas/[id]/page.tsx, src/app/(public)/[slug]/page.tsx, src/app/(public)/vista-previa/[id]/page.tsx, src/modules/web/catalog-blocks.ts, src/core/catalog/web-view.ts -->

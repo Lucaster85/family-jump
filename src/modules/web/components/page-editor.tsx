@@ -40,7 +40,7 @@ import {
   unpublishPageAction,
   updatePageAction,
 } from "../actions/page-actions";
-import { BlockForm, type FaqSectionOption } from "./block-forms";
+import { BlockForm, type CatalogOptions, type FaqSectionOption } from "./block-forms";
 
 type Result = { ok: boolean; message?: string; fieldErrors?: Record<string, string[]> };
 const errorText = (result: Result) =>
@@ -83,6 +83,7 @@ interface Props {
   initialBlocks: Block[];
   media: MediaItemView[];
   faqSections: FaqSectionOption[];
+  catalog: CatalogOptions;
   versions: VersionItem[];
 }
 
@@ -90,7 +91,7 @@ interface Props {
  * Editor de una página: sus datos y su lista de bloques (agregar, mover, ocultar, duplicar y borrar), con
  * guardar borrador, vista previa y publicar. Lo que se edita no cambia la web hasta publicar.
  */
-export function PageEditor({ page, initialBlocks, media, faqSections, versions }: Props) {
+export function PageEditor({ page, initialBlocks, media, faqSections, catalog, versions }: Props) {
   const router = useRouter();
   const toast = useToast();
   const uid = React.useId();
@@ -501,6 +502,7 @@ export function PageEditor({ page, initialBlocks, media, faqSections, versions }
               data={editing.data}
               media={media}
               faqSections={faqSections}
+              catalog={catalog}
               onChange={(data) => setEditing({ ...editing, data })}
             />
             {editingValidation && !editingValidation.success ? (
