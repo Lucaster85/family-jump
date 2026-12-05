@@ -1,6 +1,6 @@
 # Plan por etapas y estimación (etapa 3, segunda versión)
 
-> Estado: **plan a nivel de tareas completo y con la estimación verificada** (2026-11-14), rehecho después de la revisión general de ese día. El plan de ejecución detallado se escribe antes de ejecutar cada etapa (sección 1.c). **El de la etapa 0 ya está escrito, aprobado y ejecutado** (`etapas/etapa-0-base.md`); el de la etapa 1 está **aprobado y ejecutado** (`etapas/etapa-1-web-y-cms.md`, con su revisión de seguridad); el de la etapa 2 está **aprobado y ejecutado** (`etapas/etapa-2-clientes-y-consentimientos.md`, con su revisión de seguridad; 2026-12-02); los de las demás etapas todavía no existen. Las etapas, el orden y los tamaños son **propuesta de Claude**. Las horas por tamaño son **hipótesis** que se calibran con datos reales al terminar la etapa 0 (ver `06`, sección 0).
+> Estado: **plan a nivel de tareas completo y con la estimación verificada** (2026-11-14), rehecho después de la revisión general de ese día. El plan de ejecución detallado se escribe antes de ejecutar cada etapa (sección 1.c). **El de la etapa 0 ya está escrito, aprobado y ejecutado** (`etapas/etapa-0-base.md`); el de la etapa 1 está **aprobado y ejecutado** (`etapas/etapa-1-web-y-cms.md`, con su revisión de seguridad); el de la etapa 2 está **aprobado y ejecutado** (`etapas/etapa-2-clientes-y-consentimientos.md`, con su revisión de seguridad; 2026-12-02); el de la etapa 3 está **escrito como borrador, pendiente de revisión del usuario** (`etapas/etapa-3-catalogo-precios-y-promociones.md`, 2026-12-02); los de las demás etapas todavía no existen. Las etapas, el orden y los tamaños son **propuesta de Claude**. Las horas por tamaño son **hipótesis** que se calibran con datos reales al terminar la etapa 0 (ver `06`, sección 0).
 >
 > Decidido por el usuario: se planifica todo el proyecto; la **entrega 1** es la web (con CMS) y la gestión de reservas; la **entrega 2** es la gastronomía. Dentro de la entrega 1, **lo más importante son las reservas**; la web con CMS se entrega junto si llega a tiempo (sección 5.3).
 >
@@ -149,6 +149,8 @@ Las tareas 1.1 y 1.2 (**diseño y tema**) las necesita la reserva web, así que 
 | 3.2 | Combos y paquetes con grupos y opciones, con cantidad **por persona o por evento** | M |
 | 3.3 | Reglas de precio por día, franja y feriado, y **por modalidad** (variante del producto) | M |
 | 3.4 | Promociones (2x1, 3x2, porcentaje, monto, canal) con **dos ventanas** (para qué franjas vale y cuándo se puede comprar) y su motor de cálculo | L |
+
+**Plan de ejecución:** `etapas/etapa-3-catalogo-precios-y-promociones.md` (**borrador del 2026-12-02, sin aprobar**; ocho pasos, CA1 a CA8; suma los bloques de precios y promociones de la web que la etapa 1 dejó pendientes).
 
 ### Etapa 4. Reservas y aforo (la pieza crítica)
 
