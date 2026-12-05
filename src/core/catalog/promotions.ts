@@ -6,7 +6,7 @@ import { describeWindow, useWindowSchema, type UseWindow } from "../pricing/wind
 
 /**
  * Promociones (plan de la etapa 3, paso CA5): validación, estado y etiqueta. Puras. El cálculo del
- * descuento (`applyPromotions`) es del paso CA6.
+ * descuento es el motor de `src/core/pricing/promotions.ts` (paso CA6).
  */
 
 export const PROMOTION_TYPES = ["n_for_m", "percent", "amount", "fixed_price"] as const;
