@@ -40,7 +40,11 @@ export const quotePreviewAction = defineAction({
           variantId: id.nullable().default(null),
           quantity: z.number().int().min(1).max(500).optional(),
           persons: z.number().int().min(1).max(500).optional(),
-          selections: z.record(id, z.array(id).max(20)).optional(),
+          // Un producto tiene hasta 12 grupos: más claves es un pedido armado a mano.
+          selections: z
+            .record(id, z.array(id).max(20))
+            .refine((value) => Object.keys(value).length <= 12, "Demasiadas elecciones")
+            .optional(),
         }),
       )
       .min(1, "Agregá al menos un producto")

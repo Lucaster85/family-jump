@@ -125,6 +125,22 @@ describe("estructura: pantallas de administración de la web", () => {
     expect(unguarded, "Estas pantallas no llaman a requirePermission").toEqual([]);
   });
 
+  it("toda pantalla del Catálogo (etapa 3) exige catalog.manage o promotions.manage", () => {
+    const pages = walk(path.join(root, "src/app/admin/catalogo")).filter((file) =>
+      /page\.tsx$/.test(file),
+    );
+    expect(pages.length).toBeGreaterThan(6);
+    const unguarded = pages
+      .filter(
+        (file) =>
+          !/await requirePermission\(\s*["'](catalog|promotions)\.manage["']\s*\)/.test(
+            readFileSync(file, "utf8"),
+          ),
+      )
+      .map((file) => path.relative(root, file));
+    expect(unguarded, "Estas pantallas no llaman a requirePermission").toEqual([]);
+  });
+
   it("toda pantalla de la cuenta del cliente exige su sesión y no se indexa", () => {
     const pages = walk(path.join(root, "src/app/(public)/cuenta")).filter((file) =>
       /page\.tsx$/.test(file),

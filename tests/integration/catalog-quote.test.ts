@@ -202,6 +202,16 @@ describe("quoteCart y quotePreview", () => {
     });
   });
 
+  it("rechaza un pedido con más grupos elegidos de los que puede tener un producto", async () => {
+    const { oneHour } = await setup();
+    const selections = Object.fromEntries(Array.from({ length: 13 }, () => [newId(), []]));
+    // Lo frena la validación de la entrada, antes de leer nada (sin el tope, llegaba al cálculo).
+    expect(await preview({}, [{ productId: oneHour, quantity: 1, selections }])).toMatchObject({
+      ok: false,
+      code: "invalid_input",
+    });
+  });
+
   it("las opciones de un producto para armar la línea", async () => {
     const { oneHour } = await setup();
     expect(await quoteProductOptionsAction({ productId: oneHour })).toEqual({

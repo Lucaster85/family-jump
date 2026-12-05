@@ -15,7 +15,7 @@ El cliente edita todo, pero dentro de un diseño que no se puede romper: bloques
 **Páginas armadas con bloques**
 - Bloques posibles: portada (imagen o video), banners y promociones, **grilla de tarjetas** (accesos y promos), packs y precios, galería, **grilla de atracciones**, cumpleaños y eventos, **preguntas frecuentes por secciones**, **formulario de consulta**, contacto y mapa, botón de reserva. La estructura y la estética toman como referencia Altitude Belgrano, adaptadas a la marca del cliente (ver `11`).
 - Se pueden agregar, reordenar, ocultar y duplicar.
-- Los bloques de **packs, precios y promociones leen el catálogo real**: no se cargan a mano en la web, así nunca muestran un precio distinto al que se cobra.
+- Los bloques de **packs, precios y promociones leen el catálogo real**: no se cargan a mano en la web, así nunca muestran un precio distinto al que se cobra. **Construidos en la etapa 3 (2026-12-05):** "Precios y packs" (hasta 8 productos, «Desde $X» o el detalle por regla) y "Promociones" (las activas marcadas para la web, hasta 8, que aparecen y desaparecen solas); ver `etapas/etapa-3-catalogo-precios-y-promociones.md`, CA7.
 
 **Banners promocionales**
 - Imagen para escritorio y para celular, texto, botón con link (a un pack, a la reserva, a una promo).
