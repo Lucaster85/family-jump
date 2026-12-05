@@ -9,7 +9,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function stubFetch(items: { id: string; name: string }[], ok = true) {
+function stubFetch(items: { id: string; name: string; code?: string }[], ok = true) {
   const fetchMock = vi.fn(async () => ({ ok, json: async () => ({ items }) }));
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -33,6 +33,31 @@ describe("selector con datos de un lookup", () => {
     const [url] = fetchMock.mock.calls[0] as unknown as [string];
     expect(url).toContain("/api/lookups/roles?");
     expect(onChange).toHaveBeenCalledWith("r2", { id: "r2", name: "Recepción" });
+  });
+
+  it("ofrece solo los elementos de los códigos pedidos y no los excluidos", async () => {
+    stubFetch([
+      { id: "p1", name: "Medias", code: "resale" },
+      { id: "p2", name: "Cumple Jump", code: "event_package" },
+      { id: "p3", name: "Salto 1 hora", code: "timed_service" },
+      { id: "p4", name: "Combo merienda", code: "combo" },
+    ]);
+    render(
+      <LookupSelect
+        id="opcion"
+        label="Producto"
+        lookupKey="products"
+        codes={["resale", "timed_service", "combo"]}
+        excludeIds={["p4"]}
+        value={null}
+        onChange={() => {}}
+      />,
+    );
+    await userEvent.click(screen.getByLabelText("Producto"));
+    await screen.findByRole("button", { name: "Medias" });
+    expect(screen.getByRole("button", { name: "Salto 1 hora" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cumple Jump" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Combo merienda" })).toBeNull();
   });
 
   it("muestra el nombre de la selección inicial", () => {

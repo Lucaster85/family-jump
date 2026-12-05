@@ -15,6 +15,8 @@ export interface LookupItem {
   name: string;
   /** Un dato más para reconocerlo (documento, teléfono…). Solo en búsquedas propias. */
   detail?: string;
+  /** El código corto que devuelven algunos lookups (por ejemplo, el tipo de producto). */
+  code?: string;
 }
 
 /** Búsqueda propia (una acción del servidor con su permiso), para datos que un lookup no puede dar. */
@@ -36,6 +38,10 @@ type LookupSelectProps = Omit<FieldProps, "htmlFor" | "children"> & {
   placeholder?: string;
   disabled?: boolean;
   limit?: number;
+  /** Solo los elementos con uno de estos códigos (por ejemplo, ciertos tipos de producto). */
+  codes?: readonly string[];
+  /** Elementos que no se ofrecen (por ejemplo, el propio producto). */
+  excludeIds?: readonly string[];
 };
 
 type LoadState =
@@ -60,6 +66,8 @@ export function LookupSelect({
   placeholder = "Elegí una opción",
   disabled,
   limit = 20,
+  codes,
+  excludeIds,
 }: LookupSelectProps) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
@@ -108,6 +116,13 @@ export function LookupSelect({
     return () => controller.abort();
   }, [open, debouncedQuery, lookupKey, usesSearch, limit, attempt]);
 
+  const shown =
+    state.status === "ready"
+      ? state.items.filter(
+          (item) => (!codes || codes.includes(item.code ?? "")) && !excludeIds?.includes(item.id),
+        )
+      : [];
+
   function pick(item: LookupItem | null) {
     setSelectedLabel(item?.name ?? "");
     onChange(item?.id ?? null, item);
@@ -153,12 +168,12 @@ export function LookupSelect({
               }}
             />
           ) : null}
-          {state.status === "ready" && state.items.length === 0 ? (
+          {state.status === "ready" && shown.length === 0 ? (
             <EmptyState title="Sin resultados" description="Probá con otra búsqueda." />
           ) : null}
-          {state.status === "ready" && state.items.length > 0 ? (
+          {state.status === "ready" && shown.length > 0 ? (
             <ul role="listbox" aria-label={label} className="flex flex-col">
-              {state.items.map((item) => (
+              {shown.map((item) => (
                 <li key={item.id} role="option" aria-selected={item.id === value}>
                   <button
                     type="button"

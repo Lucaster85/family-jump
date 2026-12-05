@@ -155,3 +155,57 @@ export const productPriceHistory = mysqlTable(
     index("product_price_history_variant_idx").on(table.productVariantId),
   ],
 );
+
+/**
+ * Grupos de un combo o de un paquete de evento (paso CA3): "Principal", "Bebida", "Animación". Cada grupo
+ * pide elegir entre `min_choices` y `max_choices` de sus opciones; uno con una sola opción y 1 y 1 es
+ * algo **incluido**.
+ */
+export const bundleGroups = mysqlTable(
+  "bundle_groups",
+  {
+    id: primaryKeyColumn(),
+    bundleProductId: idColumn("bundle_product_id")
+      .notNull()
+      .references(() => products.id),
+    name: varchar("name", { length: 60 }).notNull(),
+    minChoices: int("min_choices").notNull(),
+    maxChoices: int("max_choices").notNull(),
+    position: int("position").notNull(),
+    archivedAt: archivedColumn(),
+    ...auditColumns(),
+  },
+  (table) => [index("bundle_groups_product_idx").on(table.bundleProductId, table.position)],
+);
+
+/**
+ * Opciones de un grupo: un producto del catálogo (y, si se fija, su variante; vacía, se elige al vender
+ * o al entregar, como el talle de las medias), con su cantidad **por unidad** (combo), **por persona** o
+ * **por evento** (paquete) y su recargo.
+ */
+export const bundleGroupOptions = mysqlTable(
+  "bundle_group_options",
+  {
+    id: primaryKeyColumn(),
+    bundleGroupId: idColumn("bundle_group_id")
+      .notNull()
+      .references(() => bundleGroups.id),
+    productId: idColumn("product_id")
+      .notNull()
+      .references(() => products.id),
+    productVariantId: idColumn("product_variant_id").references(() => productVariants.id),
+    quantity: decimal("quantity", { precision: 10, scale: 3 }).notNull(),
+    /** `per_unit`, `per_person` o `per_event`. */
+    quantityBasis: varchar("quantity_basis", { length: 30 }).notNull(),
+    surcharge: decimal("surcharge", { precision: 12, scale: 2 }).notNull().default("0.00"),
+    isDefault: boolean("is_default").notNull().default(false),
+    position: int("position").notNull(),
+    archivedAt: archivedColumn(),
+    ...auditColumns(),
+  },
+  (table) => [
+    index("bundle_group_options_group_idx").on(table.bundleGroupId, table.position),
+    index("bundle_group_options_product_idx").on(table.productId),
+    index("bundle_group_options_variant_idx").on(table.productVariantId),
+  ],
+);

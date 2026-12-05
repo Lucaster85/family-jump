@@ -1,5 +1,13 @@
 import { notFound } from "next/navigation";
-import { getProductDetail, listPriceHistory, PRODUCT_TYPE_LABELS } from "@/core/catalog";
+import {
+  getProductDetail,
+  isBundleType,
+  listBundleGroups,
+  listOptionVariants,
+  listPriceHistory,
+  optionProductTypes,
+  PRODUCT_TYPE_LABELS,
+} from "@/core/catalog";
 import { businessTimeZone } from "@/core/hours";
 import { formatDateTime } from "@/core/dates";
 import { ProductDetail } from "@/modules/catalog/components/product-detail";
@@ -20,12 +28,16 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const detail = await getProductDetail(db, id, scope);
   if (!detail) notFound();
   const { product, variants } = detail;
-  const [{ categories, units }, media, history, timeZone] = await Promise.all([
-    productFormOptions(db),
-    scope.cms ? listMedia(db) : Promise.resolve(null),
-    listPriceHistory(db, id),
-    businessTimeZone(db),
-  ]);
+  const bundleType = isBundleType(product.type) ? product.type : null;
+  const [{ categories, units }, media, history, timeZone, groups, variantsByProduct] =
+    await Promise.all([
+      productFormOptions(db),
+      scope.cms ? listMedia(db) : Promise.resolve(null),
+      listPriceHistory(db, id),
+      businessTimeZone(db),
+      bundleType ? listBundleGroups(db, id) : Promise.resolve([]),
+      bundleType ? listOptionVariants(db) : Promise.resolve({}),
+    ]);
   return (
     <>
       <PageHeader
@@ -61,6 +73,15 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         categories={categories}
         units={units}
         media={media}
+        bundle={
+          bundleType
+            ? {
+                groups,
+                variantsByProduct,
+                optionCodes: optionProductTypes(bundleType).filter((t) => scope.types.includes(t)),
+              }
+            : undefined
+        }
       />
     </>
   );

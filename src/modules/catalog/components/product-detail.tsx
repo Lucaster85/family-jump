@@ -5,6 +5,7 @@ import * as React from "react";
 import type { MediaItemView } from "@/core/web/media-view";
 import { formatMoney } from "@/core/money";
 import { allowsVariants, variantsLabel, type ProductType } from "@/core/catalog/products";
+import { isBundleType } from "@/core/catalog/bundles";
 import {
   BottomSheet,
   Button,
@@ -40,6 +41,7 @@ import {
   type ProductFormValue,
   type UnitOption,
 } from "./product-fields";
+import { BundleContent, type BundleGroupView } from "./bundle-content";
 
 export interface VariantView {
   id: string;
@@ -69,10 +71,17 @@ export function ProductDetail({
   categories,
   units,
   media,
+  bundle,
 }: {
   id: string;
   type: ProductType;
   archived: boolean;
+  /** Combos y paquetes: su contenido (CA3). */
+  bundle?: {
+    groups: BundleGroupView[];
+    variantsByProduct: Record<string, { id: string; name: string }[]>;
+    optionCodes: string[];
+  };
   value: ProductFormValue;
   variants: VariantView[];
   history: PriceHistoryView[];
@@ -109,6 +118,23 @@ export function ProductDetail({
                 archived={archived}
                 basePrice={value.basePrice}
                 variants={variants}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(isBundleType(type) && bundle && !archived
+      ? [
+          {
+            value: "content",
+            label: "Contenido",
+            content: (
+              <BundleContent
+                productId={id}
+                type={type}
+                groups={bundle.groups}
+                variantsByProduct={bundle.variantsByProduct}
+                optionCodes={bundle.optionCodes}
               />
             ),
           },

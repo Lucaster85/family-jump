@@ -58,8 +58,8 @@ async function findProduct(db: DbExecutor, id: string, scope: ProductScope) {
   return { ...row, type: row.type };
 }
 
-/** Producto no archivado, de un tipo que existe con los módulos prendidos. */
-async function requireActiveProduct(db: DbExecutor, id: string, scope: ProductScope) {
+/** Producto no archivado, de un tipo que existe con los módulos prendidos (con bloqueo de fila). */
+export async function requireActiveProduct(db: DbExecutor, id: string, scope: ProductScope) {
   const row = await findProduct(db, id, scope);
   if (!row || row.archivedAt) throw notFound();
   return row;
