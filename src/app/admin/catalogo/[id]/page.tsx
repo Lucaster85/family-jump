@@ -12,6 +12,8 @@ import {
   PRODUCT_TYPE_LABELS,
 } from "@/core/catalog";
 import { businessTimeZone } from "@/core/hours";
+import { DEFAULT_ARRIVAL_MINUTES, getJumpConfig, requireZone } from "@/core/bookings";
+import { isModuleEnabled } from "@/core/modules";
 import { businessDate, formatDateTime, nowUtc } from "@/core/dates";
 import { ProductDetail } from "@/modules/catalog/components/product-detail";
 import { productFormOptions } from "@/modules/catalog/queries";
@@ -42,6 +44,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       bundleType ? listOptionVariants(db) : Promise.resolve({}),
     ]);
   const archived = product.archivedAt !== null;
+  const jump = product.type === "timed_service" ? await loadJump(id) : undefined;
   const today = businessDate(nowUtc(), timeZone);
   const [rules, activeLocations, map] = archived
     ? [[], [], null]
@@ -95,7 +98,39 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             : undefined
         }
         pricing={map ? { rules, locations: activeLocations, map, today } : undefined}
+        jump={jump}
       />
     </>
   );
+}
+
+/** La configuración de salto (etapa 4, RS1): el tipo `timed_service` solo existe con `bookings` prendido. */
+async function loadJump(productId: string) {
+  const db = getActionRuntime().getDb();
+  const [row, consentsEnabled] = await Promise.all([
+    getJumpConfig(db, productId),
+    isModuleEnabled("consents"),
+  ]);
+  const zoneName = row
+    ? await requireZone(db, row.zoneId).then(
+        (z) => z.name,
+        () => "",
+      )
+    : "";
+  return {
+    config: row
+      ? {
+          zoneId: row.zoneId,
+          zoneName,
+          slotCount: row.slotCount,
+          personsPerUnit: row.personsPerUnit,
+          requiresConsent: row.requiresConsent,
+          arrivalMinutes: row.arrivalMinutes,
+          minAge: row.minAge,
+          maxAge: row.maxAge,
+        }
+      : null,
+    defaultArrivalMinutes: DEFAULT_ARRIVAL_MINUTES,
+    consentsEnabled,
+  };
 }

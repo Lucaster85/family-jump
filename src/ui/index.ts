@@ -34,6 +34,7 @@ export {
   type ReorderDirection,
 } from "./reorder-buttons";
 export { Tabs, type TabItem } from "./tabs";
+export { ZoneSwatch, zoneColorClass } from "./zone-swatch";
 export { AuditLine, formatAuditLine } from "./audit-line";
 export { SearchBar } from "./search-bar";
 export { ListFilters, FilterSelect } from "./list-filters";

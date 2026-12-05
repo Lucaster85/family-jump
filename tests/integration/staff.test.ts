@@ -113,6 +113,7 @@ describe("datos iniciales", () => {
         .sort();
     expect(await byRole("admin")).toEqual([
       "audit.view",
+      "bookings.setup",
       "catalog.manage",
       "consents.collect",
       "customers.edit",

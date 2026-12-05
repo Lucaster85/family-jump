@@ -30,6 +30,10 @@ Las **variantes** son las versiones de un mismo producto: los **talles** de las 
 - En la pestaña **Variantes** del producto podés agregarlas, editarlas, ordenarlas con las flechas y archivarlas.
 - **Se vende** apaga una variante sin borrarla: por ejemplo, un talle que se agotó. Cuando vuelve a haber, la prendés.
 
+## Saltos: la pestaña Salto
+
+Un producto de tipo **Salto** (con el módulo de reservas prendido) tiene la pestaña **Salto**: la **zona** donde ocupa lugar, cuántas **horas** dura, cuántas **personas por unidad** ocupa, los minutos para **llegar antes**, las **edades** (si tiene) y si **pide el consentimiento**. Sin esa configuración no se puede reservar, y la lista muestra **Falta configurar el salto**. El detalle está en el tema **Zonas, aforo y franjas**.
+
 ## Historial de precios
 
 Cada vez que cambia el **precio** del producto o el de una variante, queda una línea en la pestaña **Historial**: qué cambió, el precio nuevo, cuándo y quién. Si guardás sin cambiar el precio, no se agrega nada. El historial no se borra. Lo que ya se vendió guarda su propio precio: cambiar el precio no cambia ventas viejas.
@@ -42,4 +46,4 @@ Cada vez que cambia el **precio** del producto o el de una variante, queda una l
 
 La lista muestra los productos agrupados por categoría, con su precio ("Desde" si alguna variante cuesta menos), su tipo y dónde se vende. Buscá por nombre o por código, o filtrá por categoría, tipo o archivados. Sin buscar ni filtrar, cada producto tiene sus flechas para ordenarlo dentro de su categoría.
 
-<!-- ref: src/core/catalog/products.ts, src/core/catalog/product-service.ts, src/core/db/schema/catalog.ts, src/modules/catalog/actions/product-actions.ts, src/modules/catalog/components/product-fields.tsx, src/modules/catalog/components/new-product.tsx, src/modules/catalog/components/product-detail.tsx, src/modules/catalog/components/product-list.tsx, src/app/admin/catalogo/page.tsx, src/app/admin/catalogo/nuevo/page.tsx, src/app/admin/catalogo/[id]/page.tsx -->
+<!-- ref: src/core/catalog/products.ts, src/core/catalog/product-service.ts, src/core/db/schema/catalog.ts, src/modules/catalog/actions/product-actions.ts, src/modules/catalog/components/product-fields.tsx, src/modules/catalog/components/new-product.tsx, src/modules/catalog/components/product-detail.tsx, src/modules/catalog/components/product-list.tsx, src/app/admin/catalogo/page.tsx, src/app/admin/catalogo/nuevo/page.tsx, src/app/admin/catalogo/[id]/page.tsx, src/modules/bookings/components/jump-config.tsx -->

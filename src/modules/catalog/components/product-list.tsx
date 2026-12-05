@@ -37,6 +37,8 @@ export interface ProductListItem {
   sellWeb: boolean;
   sellPos: boolean;
   archived: boolean;
+  /** Un salto sin su zona y sus horas no se puede reservar (etapa 4, RS1). */
+  missingJumpConfig?: boolean;
 }
 
 /**
@@ -194,6 +196,9 @@ export function ProductList({
                         {item.sellWeb ? <StatusBadge tone="info">Web</StatusBadge> : null}
                         {item.sellPos ? <StatusBadge tone="info">Local</StatusBadge> : null}
                         {item.archived ? <StatusBadge tone="warning">Archivado</StatusBadge> : null}
+                        {item.missingJumpConfig && !item.archived ? (
+                          <StatusBadge tone="warning">Falta configurar el salto</StatusBadge>
+                        ) : null}
                       </div>
                     </div>
                   </Link>

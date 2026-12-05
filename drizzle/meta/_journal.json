@@ -232,6 +232,13 @@
       "when": 1796494937210,
       "tag": "0032_promotions",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "5",
+      "when": 1796514627359,
+      "tag": "0033_zones",
+      "breakpoints": true
     }
   ]
 }

@@ -92,7 +92,7 @@ describe("authorize", () => {
     const root = session({ isSuperadmin: true, staffMemberId: null, locationIds: [] });
     for (const key of Object.keys(PERMISSIONS)) {
       const actor = await authorize(
-        context({ session: root, permissions: [], modulesOn: ["cms", "consents"] }),
+        context({ session: root, permissions: [], modulesOn: ["cms", "consents", "bookings"] }),
         key as never,
       );
       expect(actor.actorId).toBe(root.userId);
@@ -145,6 +145,7 @@ describe("catálogo de permisos", () => {
   it("tiene los cuatro de D7 con sus roles por defecto, más los de la web, los de clientes y los del catálogo", () => {
     expect(Object.keys(PERMISSIONS).sort()).toEqual([
       "audit.view",
+      "bookings.setup",
       "catalog.manage",
       "consents.collect",
       "customers.edit",
@@ -195,6 +196,13 @@ describe("catálogo de permisos", () => {
       defaultRoles: ["admin"],
     });
     expect(PERMISSIONS["catalog.manage"].module).toBeUndefined();
+    // Reservas (etapa 4, sección 3.1): zonas y aforo, solo el admin y con ingreso personal.
+    expect(PERMISSIONS["bookings.setup"]).toMatchObject({
+      group: "Reservas",
+      module: "bookings",
+      allowsPin: false,
+      defaultRoles: ["admin"],
+    });
     expect(PERMISSIONS["promotions.manage"]).toMatchObject({
       group: "Catálogo",
       allowsPin: false,

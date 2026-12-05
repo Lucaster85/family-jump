@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listPrice, listProducts } from "@/core/catalog";
+import { configuredJumpIds } from "@/core/bookings";
 import { ProductList } from "@/modules/catalog/components/product-list";
 import { productFormOptions } from "@/modules/catalog/queries";
 import { productScope } from "@/modules/catalog/scope";
@@ -19,6 +20,10 @@ export default async function ProductsPage() {
     productFormOptions(db),
     scope.cms ? listMedia(db) : Promise.resolve(null),
   ]);
+  const configured = await configuredJumpIds(
+    db,
+    rows.filter((row) => row.type === "timed_service").map((row) => row.id),
+  );
   return (
     <>
       <PageHeader
@@ -49,6 +54,7 @@ export default async function ProductsPage() {
             sellWeb: row.sellWeb,
             sellPos: row.sellPos,
             archived: row.archived,
+            missingJumpConfig: row.type === "timed_service" && !configured.has(row.id),
           };
         })}
         categories={categories}

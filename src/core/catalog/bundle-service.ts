@@ -132,6 +132,40 @@ function optionColumns(input: BundleOptionInput, quantityBasis: QuantityBasis) {
   };
 }
 
+/**
+ * Un combo puede incluir **un solo salto** entre todas las opciones de todos sus grupos (etapa 4, RS1:
+ * la reserva lo hace ocupar el aforo de ese salto). `exceptOptionId`: la opción que se está editando.
+ */
+async function checkSingleJump(
+  db: DbExecutor,
+  bundle: { id: string; type: BundleType },
+  input: BundleOptionInput,
+  exceptOptionId?: string,
+): Promise<void> {
+  if (bundle.type !== "combo") return;
+  const [product] = await db
+    .select({ type: products.type })
+    .from(products)
+    .where(eq(products.id, input.productId))
+    .limit(1);
+  if (product?.type !== "timed_service") return;
+  const jumps = await db
+    .select({ id: bundleGroupOptions.id })
+    .from(bundleGroupOptions)
+    .innerJoin(bundleGroups, eq(bundleGroups.id, bundleGroupOptions.bundleGroupId))
+    .innerJoin(products, eq(products.id, bundleGroupOptions.productId))
+    .where(
+      and(
+        eq(bundleGroups.bundleProductId, bundle.id),
+        isNull(bundleGroups.archivedAt),
+        isNull(bundleGroupOptions.archivedAt),
+        eq(products.type, "timed_service"),
+      ),
+    );
+  if (jumps.some((option) => option.id !== exceptOptionId))
+    throw new CatalogError("one_jump_per_combo", "Un combo puede incluir un solo salto.");
+}
+
 // ── Grupos ──────────────────────────────────────────────────────────────────
 
 /** Crea un grupo (al final, con su primera opción) o lo edita. Devuelve su identificador. */
@@ -165,6 +199,7 @@ export async function saveBundleGroup(
     throw new CatalogError("missing_option", "Un grupo se crea con su primera opción.");
   const first = options.firstOption;
   const { quantityBasis } = await checkOption(db, bundle, first, scope);
+  await checkSingleJump(db, bundle, first);
   rule(() =>
     checkGroupChoices({ ...input, optionCount: 1, defaultCount: first.isDefault ? 1 : 0 }),
   );
@@ -233,6 +268,7 @@ export async function saveBundleOption(
   if (!optionId && current.length >= MAX_OPTIONS)
     throw new CatalogError("too_many_options", `Un grupo tiene hasta ${MAX_OPTIONS} opciones.`);
   const { quantityBasis } = await checkOption(db, bundle, input, scope);
+  await checkSingleJump(db, bundle, input, optionId);
   const after = [
     ...current.filter((o) => o.id !== optionId).map((o) => o.isDefault),
     input.isDefault,

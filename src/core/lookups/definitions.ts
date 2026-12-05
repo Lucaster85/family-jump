@@ -10,6 +10,7 @@ import {
   roles,
   staffMemberLocations,
   staffMembers,
+  zones,
 } from "../db/schema";
 import { loadActorFacts } from "../staff/actor";
 import { defineLookup } from "./lookups";
@@ -158,4 +159,21 @@ defineLookup({
       .limit(limit);
     return rows.map((row) => ({ id: row.id, name: row.name, code: row.type }));
   },
+});
+
+/**
+ * Zonas no archivadas (módulo `bookings`, etapa 4, RS1): identificador y nombre. Nunca capacidad ni
+ * ocupación.
+ */
+defineLookup({
+  key: "zones",
+  module: "bookings",
+  fields: ["id", "name"],
+  query: async ({ db, q, limit }) =>
+    db
+      .select({ id: zones.id, name: zones.name })
+      .from(zones)
+      .where(and(isNull(zones.archivedAt), q ? like(zones.name, `%${q}%`) : undefined))
+      .orderBy(asc(zones.position), asc(zones.name))
+      .limit(limit),
 });

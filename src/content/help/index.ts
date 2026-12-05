@@ -18,6 +18,30 @@ export interface HelpTopic {
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
+    id: "zonas-aforo-y-franjas",
+    category: "Reservas",
+    title: "Zonas, aforo y franjas",
+    keywords: [
+      "zona",
+      "aforo",
+      "capacidad",
+      "recambio",
+      "franja",
+      "turno",
+      "regla de aforo",
+      "plantilla",
+      "vacaciones",
+      "kids zone",
+      "salto",
+      "horas",
+      "personas por unidad",
+      "edad",
+      "llegar antes",
+    ],
+    file: "zonas-aforo-y-franjas.md",
+    screens: ["/admin/reservas/zonas"],
+  },
+  {
     id: "cargar-un-producto-y-sus-variantes",
     category: "Catálogo",
     title: "Cargar un producto y sus variantes",

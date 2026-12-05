@@ -26,6 +26,15 @@ export interface MenuEntry {
 
 export const ADMIN_MENU: readonly MenuEntry[] = [
   {
+    href: "/admin/reservas/zonas",
+    icon: "LayoutGrid",
+    label: "Zonas y aforo",
+    group: "Reservas",
+    permission: "bookings.setup",
+    module: "bookings",
+    position: 46,
+  },
+  {
     href: "/admin/clientes",
     icon: "Users",
     label: "Clientes",
