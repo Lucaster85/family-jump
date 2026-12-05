@@ -101,6 +101,15 @@ export const PERMISSIONS = {
     allowsPin: true,
     defaultRoles: ["admin", "manager", "reception"],
   }),
+  "catalog.manage": permission({
+    group: "Catálogo",
+    name: "Productos y precios",
+    description:
+      "Cargar productos, categorías, unidades de negocio, variantes, combos, paquetes y sus precios.",
+    hasValue: false,
+    allowsPin: false,
+    defaultRoles: ["admin"],
+  }),
   "legal.edit": permission({
     group: "Legales",
     name: "Editar textos legales",

@@ -13,6 +13,8 @@ import {
   SwitchField,
   TextField,
   icons,
+  ReorderButtons,
+  moveItem,
 } from "@/ui";
 
 type Data = Block["data"];
@@ -191,13 +193,6 @@ function ItemsEditor({
   render: (item: Data, set: (patch: Data) => void, id: string) => React.ReactNode;
   onChange: (value: Data[]) => void;
 }) {
-  const move = (index: number, delta: -1 | 1) => {
-    const target = index + delta;
-    if (target < 0 || target >= value.length) return;
-    const next = [...value];
-    [next[index], next[target]] = [next[target], next[index]];
-    onChange(next);
-  };
   return (
     <fieldset className="flex flex-col gap-3">
       <legend className="text-base font-semibold">{label}</legend>
@@ -217,26 +212,12 @@ function ItemsEditor({
               `${idPrefix}-${index}`,
             )}
             <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label={`Subir ${label.toLowerCase()} ${index + 1}`}
-                disabled={index === 0}
-                onClick={() => move(index, -1)}
-              >
-                <icons.ChevronUp className="size-5" aria-hidden />
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label={`Bajar ${label.toLowerCase()} ${index + 1}`}
-                disabled={index === value.length - 1}
-                onClick={() => move(index, 1)}
-              >
-                <icons.ChevronDown className="size-5" aria-hidden />
-              </Button>
+              <ReorderButtons
+                name={`${label.toLowerCase()} ${index + 1}`}
+                index={index}
+                count={value.length}
+                onMove={(direction) => onChange(moveItem(value, index, direction))}
+              />
               <Button
                 type="button"
                 variant="outline"
@@ -382,13 +363,6 @@ function GalleryForm({ idPrefix, data, media, onChange }: FormProps) {
     (id): id is string => typeof id === "string",
   );
   const set = (next: string[]) => onChange({ ...data, mediaIds: next });
-  const move = (index: number, delta: -1 | 1) => {
-    const target = index + delta;
-    if (target < 0 || target >= ids.length) return;
-    const next = [...ids];
-    [next[index], next[target]] = [next[target], next[index]];
-    set(next);
-  };
   return (
     <div className="flex flex-col gap-3">
       <TextField
@@ -410,26 +384,13 @@ function GalleryForm({ idPrefix, data, media, onChange }: FormProps) {
                 <p className="text-sm text-muted-foreground">La foto ya no existe.</p>
               )}
               <div className="flex gap-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label={`Subir la foto ${index + 1}`}
-                  disabled={index === 0}
-                  onClick={() => move(index, -1)}
-                >
-                  <icons.ChevronUp className="size-5" aria-hidden />
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label={`Bajar la foto ${index + 1}`}
-                  disabled={index === ids.length - 1}
-                  onClick={() => move(index, 1)}
-                >
-                  <icons.ChevronDown className="size-5" aria-hidden />
-                </Button>
+                <ReorderButtons
+                  name={`la foto ${index + 1}`}
+                  index={index}
+                  count={ids.length}
+                  className="gap-1"
+                  onMove={(direction) => set(moveItem(ids, index, direction))}
+                />
                 <Button
                   type="button"
                   variant="outline"

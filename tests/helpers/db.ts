@@ -1,3 +1,4 @@
+import { SEED_BUSINESS_UNITS } from "../../src/core/catalog/fixed-ids";
 import { createDb } from "../../src/core/db/client";
 import { parseTestDatabaseUrl } from "./test-database";
 
@@ -86,7 +87,7 @@ export async function truncateAll({ pool }: TestDb): Promise<void> {
     );
     await connection.query("SET FOREIGN_KEY_CHECKS = 0");
     for (const row of rows as { name: string }[]) {
-      if (row.name === "roles" || row.name === "legal_documents") continue;
+      if (["roles", "legal_documents", "business_units"].includes(row.name)) continue;
       await connection.query(`TRUNCATE TABLE \`${row.name}\``);
     }
     // Roles: se borran los que creó una prueba y se restauran los iniciales.
@@ -102,6 +103,16 @@ export async function truncateAll({ pool }: TestDb): Promise<void> {
       await connection.query(
         "UPDATE `legal_documents` SET `name` = ?, `validity_days` = ?, `created_by` = NULL, `updated_by` = NULL WHERE `kind` = ?",
         [document.name, document.validityDays, document.kind],
+      );
+    }
+    // Unidades de negocio (drizzle/0028_seed_business_units.sql): se borran las que creó una prueba y se
+    // restauran las cuatro iniciales.
+    const unitIds = SEED_BUSINESS_UNITS.map((unit) => unit.id);
+    await connection.query("DELETE FROM `business_units` WHERE `id` NOT IN (?)", [unitIds]);
+    for (const unit of SEED_BUSINESS_UNITS) {
+      await connection.query(
+        "UPDATE `business_units` SET `name` = ?, `position` = ?, `archived_at` = NULL, `created_by` = NULL, `updated_by` = NULL WHERE `id` = ?",
+        [unit.name, unit.position, unit.id],
       );
     }
     await connection.query("SET FOREIGN_KEY_CHECKS = 1");

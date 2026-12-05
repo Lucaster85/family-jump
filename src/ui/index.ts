@@ -18,6 +18,12 @@ export { PageHeader, helpHref } from "./page-header";
 export { PinPad } from "./pin-pad";
 export { QrCode } from "./qr-code";
 export { StatusBadge } from "./status-badge";
+export {
+  ReorderButtons,
+  moveItem,
+  type ReorderButtonsProps,
+  type ReorderDirection,
+} from "./reorder-buttons";
 export { Tabs, type TabItem } from "./tabs";
 export { AuditLine, formatAuditLine } from "./audit-line";
 export { SearchBar } from "./search-bar";

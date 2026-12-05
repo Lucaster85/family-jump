@@ -18,6 +18,26 @@ export interface HelpTopic {
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
+    id: "unidades-de-negocio-y-categorias",
+    category: "Catálogo",
+    title: "Unidades de negocio y categorías",
+    keywords: [
+      "catalogo",
+      "categoria",
+      "subcategoria",
+      "unidad de negocio",
+      "rubro",
+      "salto",
+      "tienda",
+      "eventos",
+      "gastronomia",
+      "ordenar",
+      "archivar",
+    ],
+    file: "unidades-de-negocio-y-categorias.md",
+    screens: ["/admin/catalogo/categorias"],
+  },
+  {
     id: "buscar-y-cargar-un-cliente",
     category: "Clientes",
     title: "Buscar y cargar un cliente",
