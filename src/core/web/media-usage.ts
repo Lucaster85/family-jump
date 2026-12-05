@@ -1,3 +1,4 @@
+import { catalogMediaUsage } from "../catalog/media-usage";
 import type { DbExecutor } from "../db/client";
 import { bannerMediaUsage } from "./banner-store";
 import { pageMediaUsage } from "./page-store";
@@ -10,7 +11,11 @@ import { pageMediaUsage } from "./page-store";
  */
 export type MediaUsageCheck = (db: DbExecutor, mediaId: string) => Promise<string[]>;
 
-export const MEDIA_USAGE_CHECKS: MediaUsageCheck[] = [pageMediaUsage, bannerMediaUsage];
+export const MEDIA_USAGE_CHECKS: MediaUsageCheck[] = [
+  pageMediaUsage,
+  bannerMediaUsage,
+  catalogMediaUsage,
+];
 
 /** Lista de lo que usa un medio, de todos los chequeos. Vacía: no está en uso. */
 export async function findMediaUsage(

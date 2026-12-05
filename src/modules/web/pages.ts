@@ -9,6 +9,7 @@ import { loadPublishedHome, loadPublishedPage, type PublishedPage } from "@/core
 import { toMediaView } from "./media";
 import type { MediaItemView } from "@/core/web";
 import type { MediaMap, PageContext } from "@/ui";
+import { loadCatalogBlocks } from "./catalog-blocks";
 import { loadPublicFaq } from "./faq";
 import { buildInquiryForm } from "./inquiry";
 import { getPublicSite } from "./public-site";
@@ -52,7 +53,10 @@ interface LoadedPage {
  */
 async function assemble(
   loaded: LoadedPage,
-  options: { faq: () => ReturnType<typeof loadPublicFaq> },
+  options: {
+    faq: () => ReturnType<typeof loadPublicFaq>;
+    catalog: () => ReturnType<typeof loadCatalogBlocks>;
+  },
 ): Promise<PageContent> {
   const site = await getPublicSite();
   const { content, media, seoImage } = loaded;
@@ -68,6 +72,8 @@ async function assemble(
       contact: site.footer,
       faq: usesFaq ? await options.faq() : [],
       inquiryForm: usesInquiry ? await buildInquiryForm() : null,
+      // Precios y promociones del catálogo real (etapa 3, CA7): nunca un precio distinto al que se cobra.
+      catalog: await options.catalog(),
     },
   };
 }
@@ -84,7 +90,10 @@ export async function withMedia(
       media: await resolveMedia(db, content.blocks),
       seoImage: await resolveSeoImage(db, content.page.seoImageId),
     },
-    { faq: () => loadPublicFaq(db) },
+    {
+      faq: () => loadPublicFaq(db),
+      catalog: () => loadCatalogBlocks(db, content.blocks, { cache: false }),
+    },
   );
 }
 
@@ -108,7 +117,12 @@ async function loadCached(
         : null,
     };
   });
-  return loaded ? assemble(loaded, { faq: publicFaq(db) }) : null;
+  return loaded
+    ? assemble(loaded, {
+        faq: publicFaq(db),
+        catalog: () => loadCatalogBlocks(db, loaded.content.blocks),
+      })
+    : null;
 }
 
 /** La página publicada de una dirección. Con el módulo de la web apagado, no hay páginas. */

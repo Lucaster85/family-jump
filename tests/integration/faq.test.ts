@@ -239,7 +239,8 @@ describe("preguntas frecuentes del sistema", () => {
 
     // Ocultar la sección la saca del público, pero sigue en el administrador.
     await setFaqSectionVisibleAction({ id: account.id, visible: false });
-    expect(await loadPublicFaq(db)).toEqual([]);
+    // (Desde la etapa 3 hay otra sección nuestra, "Precios y promociones": se mira que esta ya no esté.)
+    expect((await loadPublicFaq(db)).map((section) => section.id)).not.toContain(account.id);
     expect((await loadAdminFaq(db))[0].entries.length).toBeGreaterThan(0);
   });
 

@@ -9,3 +9,4 @@ export * from "./price-rules";
 export * from "./price-rule-service";
 export * from "./promotions";
 export * from "./promotion-service";
+export * from "./web-view";

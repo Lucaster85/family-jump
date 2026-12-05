@@ -31,6 +31,7 @@ export interface SystemFaqDefinition extends SystemFaq {
 export const SYSTEM_FAQ_SECTIONS: readonly SystemFaqSection[] = [
   { key: "account", name: "Cuenta" },
   { key: "consent", name: "Consentimiento" },
+  { key: "prices", name: "Precios y promociones" },
 ];
 
 export const SYSTEM_FAQ: readonly SystemFaqDefinition[] = [
@@ -108,5 +109,18 @@ export const SYSTEM_FAQ: readonly SystemFaqDefinition[] = [
     question: "¿Dónde veo lo que firmé?",
     answer:
       "En **Mi cuenta → Consentimientos** está todo lo que firmaste, con la versión del texto y a quiénes cubre. Desde ahí podés **descargar el PDF**, que tiene el texto completo y tu firma.",
+  },
+  {
+    key: "prices.vat",
+    section: "prices",
+    question: "¿Los precios incluyen IVA?",
+    answer: "Sí. Todos los precios que ves en la web son finales, con IVA incluido.",
+  },
+  {
+    key: "prices.promotions",
+    section: "prices",
+    question: "¿Cómo se aplican las promociones?",
+    answer:
+      "Se aplican solas cuando comprás para un día y un horario en que valen; no hace falta ningún código. Lo que cuenta es el día y la hora de la visita, no cuándo comprás. Antes de pagar ves el descuento.",
   },
 ];
