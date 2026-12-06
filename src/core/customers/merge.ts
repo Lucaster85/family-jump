@@ -64,8 +64,17 @@ export const PARTICIPANT_REFERENCES: readonly Reference[] = [
   ),
 ];
 
-/** Las claves foráneas que la fusión trata aparte (no se mueven: marcan la fusión). */
-export const MERGE_EXEMPT_REFERENCES = ["customers.merged_into_id", "participants.merged_into_id"];
+/**
+ * Las claves foráneas que la fusión trata aparte: las que marcan la fusión y las que **no se mueven**.
+ * `sales.customer_id`: las ventas guardan el cliente tal como era (foto del momento) y no se modifican
+ * (libro que solo se agrega; aprobado el 2026-12-05, etapa 4, nota de RS3). El historial de compras de
+ * un cliente se arma por sus reservas y por las fichas fusionadas en él (`merged_into_id`).
+ */
+export const MERGE_EXEMPT_REFERENCES = [
+  "customers.merged_into_id",
+  "participants.merged_into_id",
+  "sales.customer_id",
+];
 
 const joinNotes = (kept: string | null, other: string | null) =>
   other ? (kept ? `${kept}\n— de la ficha unida: ${other}` : other) : kept;

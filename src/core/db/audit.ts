@@ -24,6 +24,7 @@ export const AUDIT_EXCEPTIONS: Readonly<Record<string, string>> = {
   action_approvals: TECHNICAL,
   notifications_log: TECHNICAL,
   audit_log: TECHNICAL,
+  number_sequences: "Tabla técnica de numeración (etapa 4, RS3): solo su contador y updated_at.",
 };
 
 export interface AuditProblem {

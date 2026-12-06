@@ -19,3 +19,4 @@ export * from "./consents";
 export * from "./catalog";
 export * from "./pricing";
 export * from "./bookings";
+export * from "./sales";
