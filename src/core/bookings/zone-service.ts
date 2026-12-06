@@ -1,8 +1,8 @@
-import { and, asc, count, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNull } from "drizzle-orm";
 import { checkReorder, CatalogError } from "../catalog/categories";
-import { nowUtc } from "../dates";
+import { DEFAULT_TIME_ZONE, nowUtc } from "../dates";
 import type { DbExecutor } from "../db/client";
-import { jumpProducts, locations, products, slotTemplates, zones } from "../db/schema";
+import { jumpProducts, locations, products, slotTemplates, timeSlots, zones } from "../db/schema";
 import { newId } from "../ids";
 import { describeWindow, type HolidayMode } from "../pricing/window";
 import { type JumpConfigInput } from "./jump";
@@ -64,6 +64,16 @@ export async function requireZone(db: DbExecutor, zoneId: string) {
   return zone;
 }
 
+/** La zona horaria de una sede (define su fecha de negocio). */
+export async function locationTimeZone(db: DbExecutor, locationId: string): Promise<string> {
+  const [row] = await db
+    .select({ timezone: locations.timezone })
+    .from(locations)
+    .where(eq(locations.id, locationId))
+    .limit(1);
+  return row?.timezone ?? DEFAULT_TIME_ZONE;
+}
+
 // ── Zonas ───────────────────────────────────────────────────────────────────
 
 /** Crea una zona (al final de la lista de su sede) o la edita. Devuelve su identificador. */
@@ -106,9 +116,19 @@ async function jumpsOfZone(db: DbExecutor, zoneId: string): Promise<number> {
   return Number(row?.total ?? 0);
 }
 
-/** Franjas futuras con reservas de la zona. Las franjas llegan con el paso RS2. */
-async function bookedFutureSlotsOf(...[]: [DbExecutor, string]): Promise<number> {
-  return 0;
+/** Franjas futuras de la zona que tienen reservas (no se archiva la zona). */
+async function bookedFutureSlotsOf(db: DbExecutor, zoneId: string): Promise<number> {
+  const [row] = await db
+    .select({ total: count() })
+    .from(timeSlots)
+    .where(
+      and(
+        eq(timeSlots.zoneId, zoneId),
+        gt(timeSlots.startsAt, nowUtc()),
+        gt(timeSlots.occupied, 0),
+      ),
+    );
+  return Number(row?.total ?? 0);
 }
 
 export async function archiveZone(db: DbExecutor, zoneId: string) {

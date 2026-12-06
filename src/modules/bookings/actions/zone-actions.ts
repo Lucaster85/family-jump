@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   archiveSlotTemplate,
   archiveZone,
+  enqueueSlotSync,
   reorderSlotTemplates,
   reorderZones,
   saveSlotTemplate,
@@ -15,7 +16,8 @@ import { defineAction } from "@/modules/_shared/action";
 import { asAction } from "../errors";
 
 /**
- * Zonas y reglas de aforo (plan de la etapa 4, paso RS1). `bookings.setup`, transaccionales.
+ * Zonas y reglas de aforo (plan de la etapa 4, paso RS1). `bookings.setup`, transaccionales. Desde RS2,
+ * cada cambio encola la regeneración de las franjas de su sede en la misma transacción.
  */
 
 const setup = { kind: "staff", permission: "bookings.setup" } as const;
@@ -27,7 +29,11 @@ export const saveZoneAction = defineAction({
   ...common,
   input: z.object({ id: id.optional(), zone: zoneInputSchema }),
   handler: ({ id: zoneId, zone }, { db }) =>
-    asAction(async () => ({ id: await saveZone(db, zone, zoneId) })),
+    asAction(async () => {
+      const id = await saveZone(db, zone, zoneId);
+      await enqueueSlotSync(db, zone.locationId);
+      return { id };
+    }),
 });
 
 export const archiveZoneAction = defineAction({
@@ -36,7 +42,8 @@ export const archiveZoneAction = defineAction({
   input: z.object({ id }),
   handler: ({ id: zoneId }, { db }) =>
     asAction(async () => {
-      await archiveZone(db, zoneId);
+      const zone = await archiveZone(db, zoneId);
+      await enqueueSlotSync(db, zone.locationId);
     }),
 });
 
@@ -52,9 +59,11 @@ export const saveSlotTemplateAction = defineAction({
   ...common,
   input: z.object({ zoneId: id, id: id.optional(), template: slotTemplateInputSchema }),
   handler: ({ zoneId, id: templateId, template }, { db }) =>
-    asAction(async () => ({
-      id: (await saveSlotTemplate(db, zoneId, template, templateId)).id,
-    })),
+    asAction(async () => {
+      const saved = await saveSlotTemplate(db, zoneId, template, templateId);
+      await enqueueSlotSync(db, saved.zone.locationId);
+      return { id: saved.id };
+    }),
 });
 
 export const archiveSlotTemplateAction = defineAction({
@@ -63,7 +72,8 @@ export const archiveSlotTemplateAction = defineAction({
   input: z.object({ zoneId: id, id }),
   handler: ({ zoneId, id: templateId }, { db }) =>
     asAction(async () => {
-      await archiveSlotTemplate(db, zoneId, templateId);
+      const zone = await archiveSlotTemplate(db, zoneId, templateId);
+      await enqueueSlotSync(db, zone.locationId);
     }),
 });
 
@@ -73,6 +83,7 @@ export const reorderSlotTemplatesAction = defineAction({
   input: z.object({ zoneId: id, ids: z.array(id).max(20) }),
   handler: ({ zoneId, ids }, { db }) =>
     asAction(async () => {
-      await reorderSlotTemplates(db, zoneId, ids);
+      const zone = await reorderSlotTemplates(db, zoneId, ids);
+      await enqueueSlotSync(db, zone.locationId);
     }),
 });

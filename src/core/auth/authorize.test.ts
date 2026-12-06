@@ -145,6 +145,7 @@ describe("catálogo de permisos", () => {
   it("tiene los cuatro de D7 con sus roles por defecto, más los de la web, los de clientes y los del catálogo", () => {
     expect(Object.keys(PERMISSIONS).sort()).toEqual([
       "audit.view",
+      "bookings.capacity",
       "bookings.setup",
       "catalog.manage",
       "consents.collect",
@@ -196,7 +197,14 @@ describe("catálogo de permisos", () => {
       defaultRoles: ["admin"],
     });
     expect(PERMISSIONS["catalog.manage"].module).toBeUndefined();
-    // Reservas (etapa 4, sección 3.1): zonas y aforo, solo el admin y con ingreso personal.
+    // Reservas (etapa 4, sección 3.1): bloquear franjas, admin y encargado, con PIN.
+    expect(PERMISSIONS["bookings.capacity"]).toMatchObject({
+      group: "Reservas",
+      module: "bookings",
+      allowsPin: true,
+      defaultRoles: ["admin", "manager"],
+    });
+    // Zonas y aforo, solo el admin y con ingreso personal.
     expect(PERMISSIONS["bookings.setup"]).toMatchObject({
       group: "Reservas",
       module: "bookings",

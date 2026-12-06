@@ -38,4 +38,16 @@ Los **módulos prendidos** y el **tema** de la instalación los cambia únicamen
 
 Todos los cambios quedan en la **auditoría**, con el antes y el después.
 
-<!-- ref: src/modules/settings/actions/settings-actions.ts, src/modules/settings/components/business-forms.tsx, src/modules/settings/components/security-form.tsx, src/modules/settings/components/platform-form.tsx, src/modules/web/public-site.ts, src/ui/frames/public-frame.tsx, src/app/admin/configuracion/negocio/page.tsx, src/app/admin/configuracion/seguridad/page.tsx, src/app/admin/plataforma/page.tsx -->
+## Reservas
+
+Con el módulo de reservas prendido, la sección **Reservas** tiene:
+
+- **Minutos para pagar una reserva web** (15): mientras tanto el lugar queda retenido.
+- **Días hacia adelante que se pueden reservar** (90). Cambiarlo regenera los turnos.
+- **Recepción vende el turno en curso hasta** (20 minutos después de empezar) y lo mismo para la **web** (0: solo turnos que no empezaron).
+- **Personas por reserva web** (20): más que eso, por WhatsApp o en el local.
+- **El cliente cambia el día u hora hasta** (24 horas antes) y **cuántas veces** (2).
+- **Recordatorio** (24 horas antes).
+- **Llegar minutos antes** (15): lo que propone la pestaña Salto de un producto nuevo.
+
+<!-- ref: src/modules/settings/actions/settings-actions.ts, src/modules/settings/components/business-forms.tsx, src/modules/settings/components/security-form.tsx, src/modules/settings/components/platform-form.tsx, src/modules/web/public-site.ts, src/ui/frames/public-frame.tsx, src/app/admin/configuracion/negocio/page.tsx, src/app/admin/configuracion/seguridad/page.tsx, src/app/admin/plataforma/page.tsx, src/modules/settings/components/bookings-form.tsx -->

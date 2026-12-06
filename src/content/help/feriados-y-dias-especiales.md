@@ -29,4 +29,8 @@ Tocá **Agregar día especial**, elegí la fecha y si ese día el local **cierra
 
 Tocá **Importar feriados** y subí una planilla con dos columnas: **Fecha** y **Nombre**. Si una fecha ya existe, se actualiza su nombre. Los feriados se mueven o aparecen nuevos durante el año: siempre los podés corregir acá.
 
-<!-- ref: src/core/hours/rules.ts, src/modules/schedule/actions/schedule-actions.ts, src/modules/schedule/holidays-importer.ts, src/modules/schedule/components/calendar-manager.tsx, src/app/admin/configuracion/feriados-y-dias-especiales/page.tsx -->
+## Feriados, días especiales y turnos de reserva
+
+Con el módulo de reservas prendido, un **día cerrado** no tiene turnos y un **horario especial** tiene los turnos de ese horario. Los feriados también cambian el aforo si una regla de aforo dice "También todos los feriados" o "Nunca en feriados" (ver **Zonas, aforo y franjas**). Los turnos se regeneran solos al guardar. Si el día ya tenía reservas, aparece el aviso **"Hay N reservas en franjas que quedan fuera de horario"**: esas reservas siguen en pie hasta que las resuelvas.
+
+<!-- ref: src/core/hours/rules.ts, src/modules/schedule/actions/schedule-actions.ts, src/modules/schedule/holidays-importer.ts, src/modules/schedule/components/calendar-manager.tsx, src/app/admin/configuracion/feriados-y-dias-especiales/page.tsx, src/core/bookings/sync.ts -->

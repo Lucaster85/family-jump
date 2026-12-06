@@ -34,6 +34,8 @@ export function WeekEditor({ locationId, week }: { locationId: string; week: Day
       return;
     }
     toast.show(next.length ? "Horario guardado" : "El día quedó cerrado", "success");
+    // Etapa 4 (RS2): reservas en franjas que quedan fuera de horario.
+    if (result.data?.warning) toast.show(result.data.warning, "error");
     setDay(null);
     router.refresh();
   }
