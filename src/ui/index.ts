@@ -35,6 +35,11 @@ export {
 } from "./reorder-buttons";
 export { Tabs, type TabItem } from "./tabs";
 export { ZoneSwatch, zoneColorClass } from "./zone-swatch";
+export { useLiveQuery, backoffDelay, type LiveQueryState } from "./use-live-query";
+export { LiveStatus, updatedText } from "./live-status";
+export { OccupancyBar, OCCUPANCY_LABELS, type OccupancyStatus } from "./occupancy-bar";
+export { HeatGrid, type HeatCell, type HeatRow } from "./heat-grid";
+export { DayNavigator, dayLabel } from "./day-navigator";
 export { AuditLine, formatAuditLine } from "./audit-line";
 export { SearchBar } from "./search-bar";
 export { ListFilters, FilterSelect } from "./list-filters";

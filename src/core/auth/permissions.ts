@@ -129,6 +129,15 @@ export const PERMISSIONS = {
     allowsPin: false,
     defaultRoles: ["admin"],
   }),
+  "bookings.view": permission({
+    group: "Reservas",
+    name: "Ver reservas",
+    description: "Ver el tablero de franjas y aforo, buscar reservas y ver su detalle.",
+    module: "bookings",
+    hasValue: false,
+    allowsPin: true,
+    defaultRoles: ["admin", "manager", "reception"],
+  }),
   "bookings.capacity": permission({
     group: "Reservas",
     name: "Bloquear franjas",

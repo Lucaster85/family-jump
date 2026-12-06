@@ -3,6 +3,7 @@ export {
   Ban,
   Building2,
   Calculator,
+  CalendarCheck,
   CalendarDays,
   Check,
   ChevronDown,

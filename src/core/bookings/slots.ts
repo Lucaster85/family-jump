@@ -160,6 +160,7 @@ export interface BlockData {
   timeTo: string | null;
   /** Vacío: cierre. */
   seats: number | null;
+  reason?: string;
   archived?: boolean;
 }
 

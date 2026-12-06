@@ -72,7 +72,10 @@ export function BlocksManager({
   blocks,
   state,
   today,
+  prefill,
 }: {
+  /** Desde el tablero: la fecha, la hora y la zona del turno tocado (abre "Nuevo bloqueo"). */
+  prefill?: { date: string; time: string | null; zoneId: string | null };
   locationId: string;
   locations: { id: string; name: string }[];
   zones: { id: string; name: string }[];
@@ -83,7 +86,22 @@ export function BlocksManager({
   const router = useRouter();
   const toast = useToast();
   const uid = React.useId();
-  const [form, setForm] = React.useState<BlockForm | null>(null);
+  const [form, setForm] = React.useState<BlockForm | null>(() =>
+    prefill
+      ? {
+          zoneId: prefill.zoneId ?? "",
+          dateFrom: prefill.date,
+          dateTo: prefill.date,
+          timeFrom: prefill.time ?? "",
+          timeTo: prefill.time
+            ? `${String(Number(prefill.time.slice(0, 2)) + 1).padStart(2, "0")}:00`
+            : "",
+          kind: "close",
+          seats: "",
+          reason: "",
+        }
+      : null,
+  );
   const [lifting, setLifting] = React.useState<BlockView | null>(null);
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string>();

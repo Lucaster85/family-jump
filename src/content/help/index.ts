@@ -18,6 +18,29 @@ export interface HelpTopic {
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
+    id: "el-tablero-de-reservas",
+    category: "Reservas",
+    title: "El tablero de reservas",
+    keywords: [
+      "tablero",
+      "reservas",
+      "turnos",
+      "aforo",
+      "ocupacion",
+      "dia",
+      "semana",
+      "ahora",
+      "buscar reserva",
+      "codigo",
+      "sin conexion",
+      "colores",
+      "casi lleno",
+      "completo",
+    ],
+    file: "el-tablero-de-reservas.md",
+    screens: ["/admin/reservas"],
+  },
+  {
     id: "zonas-aforo-y-franjas",
     category: "Reservas",
     title: "Zonas, aforo y franjas",

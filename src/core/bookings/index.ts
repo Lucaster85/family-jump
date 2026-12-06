@@ -10,3 +10,4 @@ export * from "./capacity";
 export * from "./codes";
 export * from "./rules";
 export * from "./service";
+export * from "./board";

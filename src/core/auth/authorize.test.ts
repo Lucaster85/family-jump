@@ -147,6 +147,7 @@ describe("catálogo de permisos", () => {
       "audit.view",
       "bookings.capacity",
       "bookings.setup",
+      "bookings.view",
       "catalog.manage",
       "consents.collect",
       "customers.edit",
@@ -203,6 +204,12 @@ describe("catálogo de permisos", () => {
       module: "bookings",
       allowsPin: true,
       defaultRoles: ["admin", "manager"],
+    });
+    expect(PERMISSIONS["bookings.view"]).toMatchObject({
+      group: "Reservas",
+      module: "bookings",
+      allowsPin: true,
+      defaultRoles: ["admin", "manager", "reception"],
     });
     // Zonas y aforo, solo el admin y con ingreso personal.
     expect(PERMISSIONS["bookings.setup"]).toMatchObject({

@@ -847,6 +847,10 @@ const SCREENS = [
   "/admin/catalogo/promociones",
   "/admin/catalogo/promociones/nueva",
   "/admin/catalogo/probar-precios",
+  // Etapa 4: reservas.
+  "/admin/reservas",
+  "/admin/reservas/zonas",
+  "/admin/reservas/bloqueos",
 ];
 
 test("todas las pantallas del sistema se ven bien, sin desborde horizontal", async () => {

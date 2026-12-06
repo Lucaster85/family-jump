@@ -9,10 +9,27 @@ export interface TabItem {
   content: React.ReactNode;
 }
 
-/** Pestañas para separar secciones de una ficha. */
-export function Tabs({ items, defaultValue }: { items: TabItem[]; defaultValue?: string }) {
+/**
+ * Pestañas para separar secciones de una ficha. Con `value` y `onValueChange`, la pantalla puede cambiar
+ * de pestaña (por ejemplo, el tablero pasa de "Semana" a "Día" al tocar un día).
+ */
+export function Tabs({
+  items,
+  defaultValue,
+  value,
+  onValueChange,
+}: {
+  items: TabItem[];
+  defaultValue?: string;
+  value?: string;
+  onValueChange?: (value: string) => void;
+}) {
   return (
-    <TabsRoot defaultValue={defaultValue ?? items[0]?.value}>
+    <TabsRoot
+      defaultValue={value === undefined ? (defaultValue ?? items[0]?.value) : undefined}
+      value={value}
+      onValueChange={onValueChange}
+    >
       <TabsList>
         {items.map((item) => (
           <TabsTrigger key={item.value} value={item.value}>

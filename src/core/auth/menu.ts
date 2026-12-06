@@ -25,6 +25,16 @@ export interface MenuEntry {
 }
 
 export const ADMIN_MENU: readonly MenuEntry[] = [
+  // Etapa 4 (A23): la pantalla que recepción usa todo el día va primera (y en la barra de abajo).
+  {
+    href: "/admin/reservas",
+    icon: "CalendarCheck",
+    label: "Reservas",
+    group: "Reservas",
+    permission: "bookings.view",
+    module: "bookings",
+    position: 1,
+  },
   {
     href: "/admin/reservas/zonas",
     icon: "LayoutGrid",

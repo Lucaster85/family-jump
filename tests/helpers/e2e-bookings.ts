@@ -1,0 +1,87 @@
+import { drizzle } from "drizzle-orm/mysql2";
+import { and, eq } from "drizzle-orm";
+import mysql from "mysql2/promise";
+import { runSlotSync } from "../../src/core/bookings/sync";
+import { businessDate, nowUtc } from "../../src/core/dates";
+import {
+  bookingItems,
+  bookings,
+  bookingSlotAllocations,
+  businessHours,
+  timeSlots,
+} from "../../src/core/db/schema";
+import { newId } from "../../src/core/ids";
+import { addDays } from "../../src/core/pricing/week-map";
+import { makeJump, makeLocation, makeProduct, makeZone } from "./factories";
+import { parseTestDatabaseUrl } from "./test-database";
+
+/**
+ * Datos de reservas para las pruebas de punta a punta (en e2e no corre el worker): una sede propia
+ * abierta de 10 a 20, "Área principal" (60) con un salto de 1 hora y sus franjas de hoy a una semana.
+ * Opcionalmente, una reserva ya cargada a las 15 de mañana. Todo inventado.
+ */
+export async function seedBookingPark(options: { name: string; occupy?: number }) {
+  const { url } = parseTestDatabaseUrl(process.env.TEST_DATABASE_URL);
+  const connection = await mysql.createConnection({ uri: url, timezone: "Z" });
+  const db = drizzle(connection) as never as Parameters<typeof makeLocation>[0];
+  try {
+    const location = await makeLocation(db, { name: options.name });
+    for (let weekday = 1; weekday <= 7; weekday++)
+      await db
+        .insert(businessHours)
+        .values({
+          id: newId(),
+          locationId: location,
+          weekday,
+          opensAt: "10:00",
+          closesAt: "20:00",
+        });
+    const zone = await makeZone(db, location, { name: "Área principal", capacity: 60 });
+    const product = await makeProduct(db, { name: `Salto ${options.name}` });
+    await makeJump(db, product, zone);
+    const today = businessDate(nowUtc(), "America/Argentina/Buenos_Aires");
+    const tomorrow = addDays(today, 1);
+    await runSlotSync(db as never, location, { from: today, to: addDays(today, 7) });
+    if (options.occupy) {
+      const [slot] = await db
+        .select()
+        .from(timeSlots)
+        .where(and(eq(timeSlots.zoneId, zone), eq(timeSlots.businessDate, tomorrow)))
+        .orderBy(timeSlots.startsAt)
+        .limit(6)
+        .then((rows) => rows.slice(5));
+      const bookingId = newId();
+      await db.insert(bookings).values({
+        id: bookingId,
+        code: `E2E${String(Date.now()).slice(-5)}`.replace(/[01]/g, "7").slice(0, 8),
+        locationId: location,
+        channel: "reception",
+        status: "confirmed",
+        startsAt: slot.startsAt,
+        businessDate: tomorrow,
+        persons: options.occupy,
+      });
+      const itemId = newId();
+      await db.insert(bookingItems).values({
+        id: itemId,
+        bookingId,
+        productId: product,
+        zoneId: zone,
+        startsAt: slot.startsAt,
+        endsAt: slot.endsAt,
+        slotCount: 1,
+        persons: options.occupy,
+      });
+      await db.insert(bookingSlotAllocations).values({
+        id: newId(),
+        bookingItemId: itemId,
+        timeSlotId: slot.id,
+        persons: options.occupy,
+      });
+      await db.update(timeSlots).set({ occupied: options.occupy }).where(eq(timeSlots.id, slot.id));
+    }
+    return { location, zone, product, today, tomorrow };
+  } finally {
+    await connection.end();
+  }
+}

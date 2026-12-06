@@ -32,19 +32,41 @@ describe("menú del sistema interno", () => {
 
   it("en un puesto con PIN no existe ninguna pantalla de administración (D4): solo lo que admite PIN", () => {
     const all = new Set(Object.keys(PERMISSIONS));
-    // Etapa 4: los bloqueos de franjas admiten PIN (bookings.capacity).
+    // Etapa 4: el tablero de reservas (primero) y los bloqueos admiten PIN.
     expect(labels(buildMenu({ isSuperadmin: false, permissions: all, method: "pin" }))).toEqual([
+      "Reservas",
       "Clientes",
       "Instituciones",
       "Bloqueos",
       "Ayuda",
     ]);
     expect(labels(buildMenu({ isSuperadmin: true, permissions: all, method: "pin" }))).toEqual([
+      "Reservas",
       "Clientes",
       "Instituciones",
       "Bloqueos",
       "Ayuda",
     ]);
+  });
+
+  it("«Reservas» es la primera entrada para quien tiene bookings.view (etapa 4, A23)", () => {
+    const reception = buildMenu({
+      isSuperadmin: false,
+      permissions: new Set(["bookings.view", "customers.view"]),
+      method: "pin",
+      modules: ["bookings"],
+    });
+    expect(labels(reception)[0]).toBe("Reservas");
+    expect(
+      labels(
+        buildMenu({
+          isSuperadmin: false,
+          permissions: new Set(["bookings.view", "customers.view"]),
+          method: "pin",
+          modules: [],
+        }),
+      ),
+    ).not.toContain("Reservas");
   });
 
   it("la configuración de plataforma es solo del superadmin (y con ingreso personal)", () => {

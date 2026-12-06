@@ -12,10 +12,16 @@ export const metadata = { title: "Bloqueos" };
 export default async function BlocksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sede?: string; estado?: string }>;
+  searchParams: Promise<{
+    sede?: string;
+    estado?: string;
+    fecha?: string;
+    desde?: string;
+    zona?: string;
+  }>;
 }) {
   await requirePermission("bookings.capacity");
-  const { sede, estado } = await searchParams;
+  const { sede, estado, fecha, desde, zona } = await searchParams;
   const db = getActionRuntime().getDb();
   const locations = await listActiveLocations(db);
   const header = (
@@ -49,6 +55,15 @@ export default async function BlocksPage({
         blocks={blocks}
         state={state}
         today={today}
+        prefill={
+          fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha)
+            ? {
+                date: fecha,
+                time: desde && /^\d{2}:00$/.test(desde) ? desde : null,
+                zoneId: zones.some((z) => z.id === zona) ? (zona ?? null) : null,
+              }
+            : undefined
+        }
       />
     </>
   );

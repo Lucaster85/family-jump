@@ -78,6 +78,7 @@ export async function activeBlocks(
     timeFrom: row.timeFrom ? row.timeFrom.slice(0, 5) : null,
     timeTo: row.timeTo ? row.timeTo.slice(0, 5) : null,
     seats: row.seats,
+    reason: row.reason,
   }));
 }
 

@@ -5,6 +5,7 @@ import { locations, slotBlocks, timeSlots, zones } from "../db/schema";
 import { newId } from "../ids";
 import { addDays, weekStartOf } from "../pricing/week-map";
 import { describeBlockEffect, overbookedWarning, type SlotBlockInput } from "./blocks";
+import { slotStatus } from "./availability";
 import { jumpRangeText } from "./slots";
 import { recomputeBlockedSeats } from "./sync";
 import { BookingError } from "./zones";
@@ -191,6 +192,7 @@ export async function getSlotsPreview(db: DbExecutor, zoneId: string, date: stri
           blockedSeats: row.blockedSeats,
           occupied: row.occupied,
           outsideHours: row.outsideHours,
+          status: slotStatus({ ...row, expiredHeld: 0 }),
         };
       }),
   }));
