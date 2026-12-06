@@ -76,7 +76,13 @@ export async function runMigrations(
  * Tablas del sistema que la app NO puede modificar ni borrar (D6): las de dinero y de auditoría. En
  * la etapa 0 es solo `audit_log`; cada etapa que suma una tabla de dinero la agrega acá.
  */
-export const APPEND_ONLY_TABLES = ["audit_log"] as const;
+export const APPEND_ONLY_TABLES = [
+  "audit_log",
+  // Etapa 4 (RS3): el libro de ventas solo se agrega (punto 9 de 2.3 del plan de la etapa 4).
+  "sales",
+  "sale_items",
+  "sale_discounts",
+] as const;
 
 /**
  * Tablas de evidencia que NO se borran pero sí se modifican (K15 de la etapa 2): versiones de textos

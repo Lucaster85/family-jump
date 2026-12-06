@@ -2,7 +2,14 @@ import { eq } from "drizzle-orm";
 import { SEED_BUSINESS_UNITS } from "../../src/core/catalog/fixed-ids";
 import type { DbExecutor } from "../../src/core/db/client";
 import {
+  bundleGroupOptions,
+  bundleGroups,
+  customerParticipants,
+  customers,
   jumpProducts,
+  participants,
+  promotionProducts,
+  promotions,
   locations,
   productCategories,
   products,
@@ -122,4 +129,90 @@ export async function makeJump(
     .insert(jumpProducts)
     .values({ id, productId, zoneId, arrivalMinutes: 15, slotCount: 1, ...over });
   return id;
+}
+
+/** Un cliente inventado ("Ana Prueba"), cargado en recepción. */
+export async function makeCustomer(
+  db: DbExecutor,
+  over: Partial<typeof customers.$inferInsert> = {},
+) {
+  const id = newId();
+  await db
+    .insert(customers)
+    .values({ id, firstName: "Ana", lastName: `Prueba ${next()}`, source: "reception", ...over });
+  return id;
+}
+
+/** Un chico de la familia de un cliente. */
+export async function makeChild(
+  db: DbExecutor,
+  customerId: string,
+  over: Partial<typeof participants.$inferInsert> = {},
+) {
+  const id = newId();
+  await db
+    .insert(participants)
+    .values({
+      id,
+      firstName: "Chico",
+      lastName: `Prueba ${next()}`,
+      birthDate: "2020-05-01",
+      ...over,
+    });
+  await db
+    .insert(customerParticipants)
+    .values({ id: newId(), customerId, participantId: id, relationship: "parent" });
+  return id;
+}
+
+/** Una promoción automática N por M (2x1 por defecto) para unos productos, todos los días. */
+export async function makePromotion(
+  db: DbExecutor,
+  productIds: readonly string[],
+  over: Partial<typeof promotions.$inferInsert> = {},
+) {
+  const id = newId();
+  await db.insert(promotions).values({
+    id,
+    name: `2x1 ${next()}`,
+    type: "n_for_m",
+    buyQuantity: 2,
+    payQuantity: 1,
+    position: next(),
+    ...over,
+  });
+  for (const productId of productIds)
+    await db.insert(promotionProducts).values({ id: newId(), promotionId: id, productId });
+  return id;
+}
+
+/** Un combo con un grupo fijo por cada producto (una unidad incluida de cada uno). */
+export async function makeCombo(
+  db: DbExecutor,
+  includes: readonly string[],
+  over: Partial<typeof products.$inferInsert> = {},
+) {
+  const combo = await makeProduct(db, { type: "combo", name: "Combo", ...over });
+  for (const [index, productId] of includes.entries()) {
+    const group = newId();
+    await db.insert(bundleGroups).values({
+      id: group,
+      bundleProductId: combo,
+      name: `Grupo ${index + 1}`,
+      minChoices: 1,
+      maxChoices: 1,
+      position: index + 1,
+    });
+    await db.insert(bundleGroupOptions).values({
+      id: newId(),
+      bundleGroupId: group,
+      productId,
+      quantity: "1",
+      quantityBasis: "per_unit",
+      surcharge: "0",
+      isDefault: true,
+      position: 1,
+    });
+  }
+  return combo;
 }

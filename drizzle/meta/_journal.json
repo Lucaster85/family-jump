@@ -246,6 +246,13 @@
       "when": 1796515101102,
       "tag": "0034_time_slots",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "5",
+      "when": 1796515594325,
+      "tag": "0035_sales",
+      "breakpoints": true
     }
   ]
 }

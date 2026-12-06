@@ -120,6 +120,8 @@ describe("alta de una instancia sobre una base vacía", () => {
       expect(first.locationCreated).toBe(true);
       expect(first.permissionsApplied.sort()).toEqual([
         "audit.view",
+        "bookings.capacity",
+        "bookings.setup",
         "catalog.manage",
         "consents.collect",
         "customers.edit",
@@ -255,9 +257,11 @@ describe("usuario de base de la app (D6)", () => {
       );
       await app.query("SELECT COUNT(*) FROM audit_log");
       // ...pero no la modifica ni la borra.
+      // Etapa 4 (RS3): el libro de ventas está en la misma lista (solo se agrega).
       for (const table of APPEND_ONLY_TABLES) {
+        const column = table === "audit_log" ? "action = 'otra'" : "updated_at = updated_at";
         await expect(
-          app.query(`UPDATE \`${table}\` SET action = 'otra' WHERE 1 = 1`),
+          app.query(`UPDATE \`${table}\` SET ${column} WHERE 1 = 1`),
         ).rejects.toMatchObject({ code: "ER_TABLEACCESS_DENIED_ERROR" });
         await expect(app.query(`DELETE FROM \`${table}\``)).rejects.toMatchObject({
           code: "ER_TABLEACCESS_DENIED_ERROR",
