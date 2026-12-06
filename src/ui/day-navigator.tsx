@@ -4,19 +4,11 @@ import * as React from "react";
 import { Button } from "./primitives/button";
 import { ChevronLeft, ChevronRight } from "./icons";
 import { DateField } from "./date-field";
-
-const DAY_NAMES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+import { dayLabel } from "./day-label";
 
 function shift(date: string, days: number): string {
   const [y, m, d] = date.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-}
-
-/** "Miércoles 03/03". */
-export function dayLabel(date: string): string {
-  const [y, m, d] = date.split("-").map(Number);
-  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  return `${DAY_NAMES[weekday]} ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`;
 }
 
 /**

@@ -29,7 +29,15 @@ interface Duplicate {
  * Alta rápida en recepción (paso C1): un solo formulario con el responsable, "También salta" y sus
  * chicos. Al salir de documento, teléfono o email avisa si ya hay una ficha parecida, pero deja guardar.
  */
-export function NewCustomerForm() {
+export function NewCustomerForm({
+  onCreated,
+}: {
+  /**
+   * Para cargarlo sin salir de otra pantalla (la carga rápida de una reserva, etapa 4): en vez de ir a la
+   * ficha, avisa con el identificador y el nombre.
+   */
+  onCreated?: (customer: { id: string; name: string }) => void;
+} = {}) {
   const router = useRouter();
   const toast = useToast();
   const uid = React.useId();
@@ -75,7 +83,9 @@ export function NewCustomerForm() {
       return;
     }
     toast.show("Cliente cargado", "success");
-    router.push(`/admin/clientes/${result.data.id}`);
+    if (onCreated)
+      onCreated({ id: result.data.id, name: `${customer.firstName} ${customer.lastName}`.trim() });
+    else router.push(`/admin/clientes/${result.data.id}`);
   }
 
   const setChild = (index: number, patch: Partial<ParticipantFormValue>) =>

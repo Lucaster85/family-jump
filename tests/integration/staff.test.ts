@@ -114,6 +114,7 @@ describe("datos iniciales", () => {
     expect(await byRole("admin")).toEqual([
       "audit.view",
       "bookings.capacity",
+      "bookings.create",
       "bookings.setup",
       "bookings.view",
       "catalog.manage",
@@ -135,6 +136,7 @@ describe("datos iniciales", () => {
     // Etapa 2 (K2): el encargado suma clientes, firmas y fusión; recepción, clientes, firmas y vínculos.
     expect(await byRole("manager")).toEqual([
       "bookings.capacity",
+      "bookings.create",
       "bookings.view",
       "consents.collect",
       "customers.edit",
@@ -144,6 +146,7 @@ describe("datos iniciales", () => {
       "devices.manage",
     ]);
     expect(await byRole("reception")).toEqual([
+      "bookings.create",
       "bookings.view",
       "consents.collect",
       "customers.edit",
@@ -200,6 +203,7 @@ describe("permiso efectivo", () => {
     const id = await makeStaff("manager");
     const own = [
       "bookings.capacity",
+      "bookings.create",
       "bookings.view",
       "consents.collect",
       "customers.edit",

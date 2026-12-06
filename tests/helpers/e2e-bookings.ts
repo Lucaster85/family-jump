@@ -8,11 +8,19 @@ import {
   bookings,
   bookingSlotAllocations,
   businessHours,
+  productVariants,
   timeSlots,
 } from "../../src/core/db/schema";
 import { newId } from "../../src/core/ids";
 import { addDays } from "../../src/core/pricing/week-map";
-import { makeJump, makeLocation, makeProduct, makeZone } from "./factories";
+import {
+  makeChild,
+  makeCustomer,
+  makeJump,
+  makeLocation,
+  makeProduct,
+  makeZone,
+} from "./factories";
 import { parseTestDatabaseUrl } from "./test-database";
 
 /**
@@ -20,22 +28,20 @@ import { parseTestDatabaseUrl } from "./test-database";
  * abierta de 10 a 20, "Área principal" (60) con un salto de 1 hora y sus franjas de hoy a una semana.
  * Opcionalmente, una reserva ya cargada a las 15 de mañana. Todo inventado.
  */
-export async function seedBookingPark(options: { name: string; occupy?: number }) {
+export async function seedBookingPark(options: { name: string; occupy?: number; family?: string }) {
   const { url } = parseTestDatabaseUrl(process.env.TEST_DATABASE_URL);
   const connection = await mysql.createConnection({ uri: url, timezone: "Z" });
   const db = drizzle(connection) as never as Parameters<typeof makeLocation>[0];
   try {
     const location = await makeLocation(db, { name: options.name });
     for (let weekday = 1; weekday <= 7; weekday++)
-      await db
-        .insert(businessHours)
-        .values({
-          id: newId(),
-          locationId: location,
-          weekday,
-          opensAt: "10:00",
-          closesAt: "20:00",
-        });
+      await db.insert(businessHours).values({
+        id: newId(),
+        locationId: location,
+        weekday,
+        opensAt: "10:00",
+        closesAt: "20:00",
+      });
     const zone = await makeZone(db, location, { name: "Área principal", capacity: 60 });
     const product = await makeProduct(db, { name: `Salto ${options.name}` });
     await makeJump(db, product, zone);
@@ -80,7 +86,25 @@ export async function seedBookingPark(options: { name: string; occupy?: number }
       });
       await db.update(timeSlots).set({ occupied: options.occupy }).where(eq(timeSlots.id, slot.id));
     }
-    return { location, zone, product, today, tomorrow };
+    let family: { customer: string; kids: string[]; socks: string } | null = null;
+    if (options.family) {
+      const customer = await makeCustomer(db, { firstName: "Ana", lastName: options.family });
+      const kids = [
+        await makeChild(db, customer, { firstName: "Lucía", lastName: options.family }),
+        await makeChild(db, customer, { firstName: "Tomás", lastName: options.family }),
+      ];
+      const socks = await makeProduct(db, {
+        name: `Medias ${options.family}`,
+        type: "resale",
+        basePrice: "3500.00",
+      });
+      for (const [position, name] of ["S", "M", "L"].entries())
+        await db
+          .insert(productVariants)
+          .values({ id: newId(), productId: socks, name, position: position + 1 });
+      family = { customer, kids, socks };
+    }
+    return { location, zone, product, today, tomorrow, family };
   } finally {
     await connection.end();
   }
