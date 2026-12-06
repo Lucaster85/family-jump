@@ -4,7 +4,8 @@ import { businessDate, nowUtc } from "@/core/dates";
 import { BookingBoard } from "@/modules/bookings/components/booking-board";
 import { hasPermission, requirePermission } from "@/modules/_shared/guard";
 import { getActionRuntime } from "@/modules/_shared/runtime";
-import { EmptyState, PageHeader } from "@/ui";
+import Link from "next/link";
+import { EmptyState, PageHeader, icons } from "@/ui";
 
 export const metadata = { title: "Reservas" };
 
@@ -24,11 +25,22 @@ export default async function BookingsBoardPage({
   const locations = session?.isSuperadmin
     ? all
     : all.filter((l) => session?.locationIds.includes(l.id));
+  const canCreateHeader = await hasPermission("bookings.create");
   const header = (
     <PageHeader
       title="Reservas"
       description="Los turnos de cada zona, en vivo."
       helpTopic="el-tablero-de-reservas"
+      action={
+        canCreateHeader ? (
+          <Link
+            href={`/admin/reservas/nueva${sede ? `?sede=${sede}` : ""}`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-ui bg-brand px-4 font-medium text-brand-foreground hover:opacity-90"
+          >
+            <icons.Plus className="size-5" aria-hidden /> Nueva reserva
+          </Link>
+        ) : undefined
+      }
     />
   );
   const location = locations.find((l) => l.id === sede) ?? locations[0];
@@ -43,10 +55,11 @@ export default async function BookingsBoardPage({
       </>
     );
   const today = businessDate(nowUtc(), await locationTimeZone(db, location.id));
-  const [initialDay, zones, canBlock] = await Promise.all([
+  const [initialDay, zones, canBlock, canCreate] = await Promise.all([
     getBoardDay(db, { locationId: location.id, date: today }),
     listZones(db, location.id),
     hasPermission("bookings.capacity"),
+    hasPermission("bookings.create"),
   ]);
   return (
     <>
@@ -58,6 +71,7 @@ export default async function BookingsBoardPage({
         initialDay={JSON.parse(JSON.stringify(initialDay))}
         zones={zones.map((z) => ({ id: z.id, name: z.name }))}
         canBlock={canBlock}
+        canCreate={canCreate}
       />
     </>
   );

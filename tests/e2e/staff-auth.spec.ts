@@ -851,6 +851,7 @@ const SCREENS = [
   "/admin/reservas",
   "/admin/reservas/zonas",
   "/admin/reservas/bloqueos",
+  "/admin/reservas/nueva",
 ];
 
 test("todas las pantallas del sistema se ven bien, sin desborde horizontal", async () => {

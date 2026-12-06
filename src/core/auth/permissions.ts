@@ -138,6 +138,16 @@ export const PERMISSIONS = {
     allowsPin: true,
     defaultRoles: ["admin", "manager", "reception"],
   }),
+  "bookings.create": permission({
+    group: "Reservas",
+    name: "Cargar reservas",
+    description:
+      "Cargar una reserva en recepción o por teléfono y cambiar sus participantes y sus notas.",
+    module: "bookings",
+    hasValue: false,
+    allowsPin: true,
+    defaultRoles: ["admin", "manager", "reception"],
+  }),
   "bookings.capacity": permission({
     group: "Reservas",
     name: "Bloquear franjas",

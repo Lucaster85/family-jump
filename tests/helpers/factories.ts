@@ -262,13 +262,11 @@ export async function occupySlotWithBooking(
     slotCount: 1,
     persons: params.persons,
   });
-  await db
-    .insert(bookingSlotAllocations)
-    .values({
-      id: newId(),
-      bookingItemId: itemId,
-      timeSlotId: params.slot.id,
-      persons: params.persons,
-    });
+  await db.insert(bookingSlotAllocations).values({
+    id: newId(),
+    bookingItemId: itemId,
+    timeSlotId: params.slot.id,
+    persons: params.persons,
+  });
   return bookingId;
 }

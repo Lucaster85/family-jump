@@ -39,7 +39,10 @@ export { useLiveQuery, backoffDelay, type LiveQueryState } from "./use-live-quer
 export { LiveStatus, updatedText } from "./live-status";
 export { OccupancyBar, OCCUPANCY_LABELS, type OccupancyStatus } from "./occupancy-bar";
 export { HeatGrid, type HeatCell, type HeatRow } from "./heat-grid";
-export { DayNavigator, dayLabel } from "./day-navigator";
+export { DayNavigator } from "./day-navigator";
+export { dayLabel } from "./day-label";
+export { QuantityStepper } from "./quantity-stepper";
+export { SlotPicker, type SlotOption } from "./slot-picker";
 export { AuditLine, formatAuditLine } from "./audit-line";
 export { SearchBar } from "./search-bar";
 export { ListFilters, FilterSelect } from "./list-filters";

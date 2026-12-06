@@ -56,6 +56,11 @@ export function setPaymentsReader(reader: PaymentsOf) {
   paymentsOf = reader;
 }
 
+/** Los cobros de unas reservas (vacío hasta que exista el pago, RS8). */
+export function paymentsOfBookings(db: DbExecutor, bookingIds: readonly string[]) {
+  return paymentsOf(db, bookingIds);
+}
+
 const productText = (lines: { name: string; quantity: number }[]) =>
   lines.map((line) => `${line.name} ×${line.quantity}`).join(" · ");
 

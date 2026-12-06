@@ -146,6 +146,7 @@ describe("catálogo de permisos", () => {
     expect(Object.keys(PERMISSIONS).sort()).toEqual([
       "audit.view",
       "bookings.capacity",
+      "bookings.create",
       "bookings.setup",
       "bookings.view",
       "catalog.manage",
@@ -204,6 +205,11 @@ describe("catálogo de permisos", () => {
       module: "bookings",
       allowsPin: true,
       defaultRoles: ["admin", "manager"],
+    });
+    expect(PERMISSIONS["bookings.create"]).toMatchObject({
+      module: "bookings",
+      allowsPin: true,
+      defaultRoles: ["admin", "manager", "reception"],
     });
     expect(PERMISSIONS["bookings.view"]).toMatchObject({
       group: "Reservas",

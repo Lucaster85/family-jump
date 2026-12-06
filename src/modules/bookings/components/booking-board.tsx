@@ -113,7 +113,7 @@ export function BookingBoard({
   initialDay,
   zones,
   canBlock,
-  slotActions,
+  canCreate,
 }: {
   locationId: string;
   locations: { id: string; name: string }[];
@@ -121,8 +121,8 @@ export function BookingBoard({
   initialDay: BoardDayView;
   zones: { id: string; name: string }[];
   canBlock: boolean;
-  /** Botones extra en el detalle de una franja (RS6: "Nueva reserva a esta hora"). */
-  slotActions?: (slot: { date: string; time: string; zoneId: string }) => React.ReactNode;
+  /** Con `bookings.create`: "Nueva reserva a esta hora" (RS6). */
+  canCreate: boolean;
 }) {
   const uid = React.useId();
   const router = useRouter();
@@ -162,7 +162,7 @@ export function BookingBoard({
                   onDate={setDate}
                   initial={date === initialDay.date ? initialDay : undefined}
                   canBlock={canBlock}
-                  slotActions={slotActions}
+                  canCreate={canCreate}
                 />
               ),
             },
@@ -242,7 +242,7 @@ function DayTab({
   onDate,
   initial,
   canBlock,
-  slotActions,
+  canCreate,
 }: {
   locationId: string;
   date: string;
@@ -250,7 +250,7 @@ function DayTab({
   onDate: (date: string) => void;
   initial?: BoardDayView;
   canBlock: boolean;
-  slotActions?: (slot: { date: string; time: string; zoneId: string }) => React.ReactNode;
+  canCreate: boolean;
 }) {
   const uid = React.useId();
   const live = useLiveQuery<BoardDayView>(
@@ -357,7 +357,14 @@ function DayTab({
               </ul>
             )}
             <div className="flex flex-wrap gap-2">
-              {slotActions?.({ date, time: open.slot.time, zoneId: open.zoneId })}
+              {canCreate ? (
+                <Link
+                  href={`/admin/reservas/nueva?sede=${locationId}&fecha=${date}&hora=${open.slot.time}`}
+                  className="inline-flex min-h-11 items-center rounded-ui bg-brand px-4 font-medium text-brand-foreground"
+                >
+                  Nueva reserva a esta hora
+                </Link>
+              ) : null}
               {canBlock ? (
                 <Link
                   href={`/admin/reservas/bloqueos?sede=${locationId}&fecha=${date}&desde=${open.slot.time}&zona=${open.zoneId}`}

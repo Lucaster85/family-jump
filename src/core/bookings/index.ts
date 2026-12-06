@@ -11,3 +11,4 @@ export * from "./codes";
 export * from "./rules";
 export * from "./service";
 export * from "./board";
+export * from "./detail";
