@@ -2,6 +2,9 @@ import { eq } from "drizzle-orm";
 import { SEED_BUSINESS_UNITS } from "../../src/core/catalog/fixed-ids";
 import type { DbExecutor } from "../../src/core/db/client";
 import {
+  bookingItems,
+  bookings,
+  bookingSlotAllocations,
   bundleGroupOptions,
   bundleGroups,
   customerParticipants,
@@ -150,15 +153,13 @@ export async function makeChild(
   over: Partial<typeof participants.$inferInsert> = {},
 ) {
   const id = newId();
-  await db
-    .insert(participants)
-    .values({
-      id,
-      firstName: "Chico",
-      lastName: `Prueba ${next()}`,
-      birthDate: "2020-05-01",
-      ...over,
-    });
+  await db.insert(participants).values({
+    id,
+    firstName: "Chico",
+    lastName: `Prueba ${next()}`,
+    birthDate: "2020-05-01",
+    ...over,
+  });
   await db
     .insert(customerParticipants)
     .values({ id: newId(), customerId, participantId: id, relationship: "parent" });
@@ -215,4 +216,59 @@ export async function makeCombo(
     });
   }
   return combo;
+}
+
+/** Una reserva confirmada mínima (sin franjas), para colgarle ventas en las pruebas. */
+export async function makeBooking(
+  db: DbExecutor,
+  locationId: string,
+  over: Partial<typeof bookings.$inferInsert> = {},
+) {
+  const id = newId();
+  await db.insert(bookings).values({
+    id,
+    code: `T${String(next()).padStart(7, "0")}`.slice(0, 8),
+    locationId,
+    channel: "reception",
+    status: "confirmed",
+    startsAt: new Date("2027-03-03T18:00:00Z"),
+    businessDate: "2027-03-03",
+    persons: 1,
+    ...over,
+  });
+  return id;
+}
+
+/** Ocupa a mano una franja con una reserva (solo para pruebas: en la app lo hace `capacity.ts`). */
+export async function occupySlotWithBooking(
+  db: DbExecutor,
+  params: {
+    locationId: string;
+    zoneId: string;
+    productId: string;
+    slot: { id: string; startsAt: Date };
+    persons: number;
+  },
+) {
+  const bookingId = await makeBooking(db, params.locationId, { startsAt: params.slot.startsAt });
+  const itemId = newId();
+  await db.insert(bookingItems).values({
+    id: itemId,
+    bookingId,
+    productId: params.productId,
+    zoneId: params.zoneId,
+    startsAt: params.slot.startsAt,
+    endsAt: new Date(params.slot.startsAt.getTime() + 3_600_000),
+    slotCount: 1,
+    persons: params.persons,
+  });
+  await db
+    .insert(bookingSlotAllocations)
+    .values({
+      id: newId(),
+      bookingItemId: itemId,
+      timeSlotId: params.slot.id,
+      persons: params.persons,
+    });
+  return bookingId;
 }

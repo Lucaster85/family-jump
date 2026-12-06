@@ -9,7 +9,6 @@ import {
   sales,
 } from "../../src/core/db/schema";
 import { withTransaction } from "../../src/core/db/transaction";
-import { newId } from "../../src/core/ids";
 import {
   bookingBalance,
   createSale,
@@ -22,6 +21,7 @@ import {
 import { quoteCart } from "../../src/modules/catalog/pricing";
 import { createTestDb, truncateAll } from "../helpers/db";
 import {
+  makeBooking,
   makeCombo,
   makeCustomer,
   makeLocation,
@@ -55,7 +55,7 @@ async function catalogOf() {
 async function header(locationId: string, over: Partial<SaleHeader> = {}): Promise<SaleHeader> {
   return {
     locationId,
-    bookingId: newId(),
+    bookingId: await makeBooking(db, locationId),
     context: "booking",
     channel: "pos",
     customerId: null,
@@ -250,7 +250,7 @@ describe("creditSale y rebillBooking", () => {
 
   it("rebillBooking acredita la venta vigente y crea una nueva", async () => {
     const { location, lines } = await twoForOne();
-    const bookingId = newId();
+    const bookingId = await makeBooking(db, location);
     const head = await header(location, { bookingId });
     const first = await withTransaction((tx) => createSale(tx, head, lines), { db });
     const rebilled = await withTransaction(

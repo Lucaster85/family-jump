@@ -8,8 +8,10 @@ import {
   mysqlTable,
   uniqueIndex,
   varchar,
+  type AnyMySqlColumn,
 } from "drizzle-orm/mysql-core";
 import { auditColumns, dateTimeColumn, idColumn, primaryKeyColumn } from "../columns";
+import { bookings } from "./bookings";
 import { customers, organizations, participants } from "./customers";
 
 /**
@@ -90,7 +92,8 @@ export const consentSignatures = mysqlTable(
     signerDocumentType: varchar("signer_document_type", { length: 30 }),
     signerDocumentNumber: varchar("signer_document_number", { length: 30 }),
     organizationId: idColumn("organization_id").references(() => organizations.id),
-    bookingId: idColumn("booking_id"),
+    /** Clave foránea desde la etapa 4 (RS4, U13). */
+    bookingId: idColumn("booking_id").references((): AnyMySqlColumn => bookings.id),
     anonymousCount: int("anonymous_count").notNull().default(0),
     /** `web`, `checkin_tablet` o `group_link`. */
     channel: varchar("channel", { length: 30 }).notNull(),

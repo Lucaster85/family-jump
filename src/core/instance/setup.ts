@@ -97,6 +97,9 @@ export const NO_DELETE_TABLES: readonly string[] = [
   "marketing_consents",
   // Etapa 3 (CA2, R11): historial de precios de los productos.
   "product_price_history",
+  // Etapa 4 (RS4): lo que cambia de estado sin ser dinero (la reserva y sus ítems).
+  "bookings",
+  "booking_items",
 ];
 
 /** Permisos de la app sobre una tabla, según su lista. */

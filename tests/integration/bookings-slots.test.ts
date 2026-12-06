@@ -24,7 +24,14 @@ import { saveDayHoursAction } from "../../src/modules/schedule/actions/schedule-
 import { saveBookingsSettingsAction } from "../../src/modules/settings/actions/settings-actions";
 import { setActionRuntime } from "../../src/modules/_shared/runtime";
 import { createTestDb, truncateAll } from "../helpers/db";
-import { makeLocation, makeSlotTemplate, makeStaff, makeZone } from "../helpers/factories";
+import {
+  makeLocation,
+  makeProduct,
+  makeSlotTemplate,
+  makeStaff,
+  makeZone,
+  occupySlotWithBooking,
+} from "../helpers/factories";
 
 // Franjas y bloqueos (plan de la etapa 4, paso RS2).
 const testDb = createTestDb();
@@ -223,6 +230,14 @@ describe("la tarea slots.sync", () => {
     await runSlotSync(db, location);
     const [slot] = (await slotsOf(zone)).filter((s) => s.startsAt > new Date());
     await db.update(timeSlots).set({ occupied: 2 }).where(eq(timeSlots.id, slot.id));
+    // Desde RS4 cuenta reservas (por sus asignaciones), no franjas.
+    await occupySlotWithBooking(db, {
+      locationId: location,
+      zoneId: zone,
+      productId: await makeProduct(db),
+      slot,
+      persons: 2,
+    });
     await as("admin");
     const weekday = ((new Date(`${slot.businessDate}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
     const result = await saveDayHoursAction({ locationId: location, weekday, ranges: [] });

@@ -5,6 +5,8 @@ import { nowUtc } from "../dates";
 import type { Transaction } from "../db/client";
 import {
   billingProfiles,
+  bookingParticipants,
+  bookings,
   consentSignatureParticipants,
   consentSignatures,
   customerLinkRequests,
@@ -49,6 +51,8 @@ export const CUSTOMER_REFERENCES: readonly Reference[] = [
     customerLinkRequests.requesterCustomerId,
     "customer_link_requests.requester_customer_id",
   ),
+  // Etapa 4 (RS4): la reserva sí se mueve (las ventas no: ver MERGE_EXEMPT_REFERENCES).
+  ref(bookings, bookings.customerId, "bookings.customer_id"),
 ];
 
 export const PARTICIPANT_REFERENCES: readonly Reference[] = [
@@ -61,6 +65,12 @@ export const PARTICIPANT_REFERENCES: readonly Reference[] = [
     consentSignatureParticipants,
     consentSignatureParticipants.participantId,
     "consent_signature_participants.participant_id",
+  ),
+  // Etapa 4 (RS4): si los dos chicos están en la misma reserva, la fila del descartado se borra.
+  ref(
+    bookingParticipants,
+    bookingParticipants.participantId,
+    "booking_participants.participant_id",
   ),
 ];
 
@@ -304,6 +314,28 @@ export async function mergeParticipants(
       linksMoved += 1;
     }
   }
+
+  // Reservas (etapa 4, RS4): el que queda pasa a las reservas del descartado; si los dos estaban en la
+  // misma reserva, la fila del descartado se borra antes de mover.
+  const survivorBookings = (
+    await tx
+      .select({ bookingId: bookingParticipants.bookingId })
+      .from(bookingParticipants)
+      .where(eq(bookingParticipants.participantId, survivor.id))
+  ).map((row) => row.bookingId);
+  if (survivorBookings.length)
+    await tx
+      .delete(bookingParticipants)
+      .where(
+        and(
+          eq(bookingParticipants.participantId, discarded.id),
+          inArray(bookingParticipants.bookingId, survivorBookings),
+        ),
+      );
+  await tx
+    .update(bookingParticipants)
+    .set({ participantId: survivor.id })
+    .where(eq(bookingParticipants.participantId, discarded.id));
 
   // Firmas: se pasan al que queda, salvo donde la misma firma ya lo cubre (esa fila queda como está).
   const alreadyCovered = (
