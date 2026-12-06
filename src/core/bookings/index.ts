@@ -12,3 +12,4 @@ export * from "./rules";
 export * from "./service";
 export * from "./board";
 export * from "./detail";
+export * from "./rebill";

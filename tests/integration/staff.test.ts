@@ -115,6 +115,7 @@ describe("datos iniciales", () => {
       "audit.view",
       "bookings.capacity",
       "bookings.create",
+      "bookings.discount",
       "bookings.setup",
       "bookings.view",
       "catalog.manage",
@@ -137,6 +138,7 @@ describe("datos iniciales", () => {
     expect(await byRole("manager")).toEqual([
       "bookings.capacity",
       "bookings.create",
+      "bookings.discount",
       "bookings.view",
       "consents.collect",
       "customers.edit",
@@ -147,6 +149,7 @@ describe("datos iniciales", () => {
     ]);
     expect(await byRole("reception")).toEqual([
       "bookings.create",
+      "bookings.discount",
       "bookings.view",
       "consents.collect",
       "customers.edit",
@@ -204,6 +207,7 @@ describe("permiso efectivo", () => {
     const own = [
       "bookings.capacity",
       "bookings.create",
+      "bookings.discount",
       "bookings.view",
       "consents.collect",
       "customers.edit",

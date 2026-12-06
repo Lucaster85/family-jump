@@ -19,6 +19,7 @@ import { addDays } from "../pricing/week-map";
 import type { QuoteLineInput, QuoteResult } from "../pricing/quote";
 import type { SaleChannel } from "../pricing/promotions";
 import { createSale } from "../sales/service";
+import { applyManualDiscounts, DiscountError, type ManualDiscountInput } from "../sales/discounts";
 import { saleLinesFromQuote, type CatalogFacts, type ManualLineDiscount } from "../sales/snapshot";
 import { getSetting } from "../settings/service";
 import { dayStatus, hourOptions, HOUR_MS, type HourOption, type SlotView } from "./availability";
@@ -172,8 +173,10 @@ export interface CreateBookingInput {
   participantIds: string[];
   /** Notas internas (recepción). */
   notes?: string | null;
-  /** Descuentos manuales ya calculados con `applyManualDiscounts` (RS7). */
-  manual?: ManualLineDiscount[];
+  /** Descuentos manuales (RS7): se aplican con `applyManualDiscounts` después de `quoteCart`. */
+  discounts?: ManualDiscountInput[];
+  /** Quién autorizó los descuentos (el operador o quien ingresó su PIN). */
+  authorizedBy?: string | null;
   /** Web: queda retenida hasta pagar (sin venta). */
   hold?: boolean;
   now?: Date;
@@ -189,6 +192,26 @@ export interface CreatedBooking {
   saleId: string | null;
   ageWarnings: string[];
   quote: QuoteResult;
+}
+
+/** Los descuentos manuales repartidos sobre lo que queda de cada línea del cálculo (sección 4.5). */
+export function manualDiscountsFor(
+  quote: Pick<QuoteResult, "lines">,
+  discounts: readonly ManualDiscountInput[],
+  authorizedBy: string | null,
+): ManualLineDiscount[] {
+  if (discounts.length === 0) return [];
+  try {
+    return applyManualDiscounts({
+      lines: quote.lines,
+      discounts,
+      authorizedBy,
+      newGroupId: newId,
+    }).manual;
+  } catch (error) {
+    if (error instanceof DiscountError) throw new BookingError(error.code, error.message);
+    throw error;
+  }
 }
 
 /** El cálculo con los descuentos manuales sumados (los totales que se cobran). */
@@ -243,11 +266,12 @@ export async function createBooking(
     channel: saleChannelOf(input.channel),
   });
 
+  const manual = manualDiscountsFor(quote, input.discounts ?? [], input.authorizedBy ?? null);
   const id = newId();
   const persons = needs.reduce((sum, need) => sum + need.persons, 0);
   const status: BookingStatus = input.hold ? "pending_payment" : "confirmed";
   const heldUntil = input.hold ? new Date(now.getTime() + settings.holdMinutes * 60_000) : null;
-  const snapshot: QuoteSnapshot = { ...quote, manual: input.manual ?? [] };
+  const snapshot: QuoteSnapshot = { ...quote, manual };
   await db.insert(bookings).values({
     id,
     code: await newBookingCode(db),
@@ -312,7 +336,7 @@ export async function createBooking(
       },
       saleLinesFromQuote(quote, await catalogFactsOf(db, quote), {
         useAt: new Map(quote.lines.map((_, index) => [index, input.startsAt])),
-        manual: input.manual,
+        manual,
       }),
       { now },
     );
@@ -327,7 +351,7 @@ export async function createBooking(
     code,
     status,
     heldUntil,
-    total: quoteTotal(quote, input.manual),
+    total: quoteTotal(quote, manual),
     persons,
     saleId,
     ageWarnings: warnings,

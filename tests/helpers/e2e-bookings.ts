@@ -9,6 +9,8 @@ import {
   bookingSlotAllocations,
   businessHours,
   productVariants,
+  staffMemberLocations,
+  staffMembers,
   timeSlots,
 } from "../../src/core/db/schema";
 import { newId } from "../../src/core/ids";
@@ -19,8 +21,10 @@ import {
   makeJump,
   makeLocation,
   makeProduct,
+  makeStaff,
   makeZone,
 } from "./factories";
+import { hashPin } from "../../src/core/staff-auth/pin";
 import { parseTestDatabaseUrl } from "./test-database";
 
 /**
@@ -105,6 +109,30 @@ export async function seedBookingPark(options: { name: string; occupy?: number; 
       family = { customer, kids, socks };
     }
     return { location, zone, product, today, tomorrow, family };
+  } finally {
+    await connection.end();
+  }
+}
+
+/** Personal con PIN para un puesto de una sede (recepción y encargado), inventado. */
+export async function seedStationStaff(locationId: string, tag: string) {
+  const { url } = parseTestDatabaseUrl(process.env.TEST_DATABASE_URL);
+  const connection = await mysql.createConnection({ uri: url, timezone: "Z" });
+  const db = drizzle(connection) as never as Parameters<typeof makeLocation>[0];
+  try {
+    const make = async (roleKey: string, firstName: string, pin: string) => {
+      const id = await makeStaff(db, roleKey);
+      await db
+        .update(staffMembers)
+        .set({ firstName, lastName: tag, pinHash: await hashPin(pin) })
+        .where(eq(staffMembers.id, id));
+      await db.insert(staffMemberLocations).values({ staffMemberId: id, locationId });
+      return id;
+    };
+    return {
+      reception: await make("reception", "Ana", "2468"),
+      manager: await make("manager", "Beto", "7391"),
+    };
   } finally {
     await connection.end();
   }

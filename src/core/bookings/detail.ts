@@ -18,7 +18,12 @@ import { bookingBalance } from "../sales/balance";
 import { documentsOf } from "../sales/service";
 import { paymentsOfBookings } from "./board";
 import { loadBookables } from "./rules";
-import { familyMembers, quoteSnapshotSchema, BOOKING_STATUS_LABELS, type BookingStatus } from "./service";
+import {
+  familyMembers,
+  quoteSnapshotSchema,
+  BOOKING_STATUS_LABELS,
+  type BookingStatus,
+} from "./service";
 import { BookingError } from "./zones";
 
 /**
@@ -87,7 +92,9 @@ export async function updateBookingParticipants(
   if (add.length)
     await db
       .insert(bookingParticipants)
-      .values(add.map((participantId) => ({ id: newRowId(), bookingId: booking.id, participantId })));
+      .values(
+        add.map((participantId) => ({ id: newRowId(), bookingId: booking.id, participantId })),
+      );
 }
 
 /** Las notas internas de la reserva (nunca se ven en la web). */
@@ -100,7 +107,6 @@ export async function updateBookingNotes(
     throw new BookingError("booking_closed", "La reserva está cancelada o vencida: no se cambia.");
   await db.update(bookings).set({ notes }).where(eq(bookings.id, booking.id));
 }
-
 
 /** Todo lo que muestra el detalle de una reserva en el sistema interno. */
 export async function getBookingDetail(db: DbExecutor, bookingId: string) {
@@ -157,7 +163,9 @@ export async function getBookingDetail(db: DbExecutor, bookingId: string) {
   );
   const balance = bookingBalance(documents, payments);
   // Productos: los de la venta vigente o, en una retenida, los de la foto del cálculo.
-  const credited = new Set(documents.filter((d) => d.kind === "credit").map((d) => d.creditsSaleId));
+  const credited = new Set(
+    documents.filter((d) => d.kind === "credit").map((d) => d.creditsSaleId),
+  );
   const current = documents.filter((d) => d.kind === "sale" && !credited.has(d.id)).at(-1);
   const snapshot = quoteSnapshotSchema.safeParse(booking.quoteSnapshot);
   const lines = current

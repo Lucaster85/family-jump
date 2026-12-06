@@ -18,7 +18,13 @@ export function ApprovalDialog({
   payload,
   onApproved,
   onCancel,
+  kind = "confirm",
 }: {
+  /**
+   * `confirm` (PIN en el momento: queda a nombre de quien lo ingresa) o `authorize` (autorización en el
+   * momento: otra persona autoriza lo que hace quien opera, como un descuento por encima de su tope).
+   */
+  kind?: "confirm" | "authorize";
   open: boolean;
   title: string;
   description?: string;
@@ -43,7 +49,7 @@ export function ApprovalDialog({
       payload,
       approverStaffMemberId: approver.id,
       pin,
-      kind: "confirm",
+      kind,
     });
     if (!result.ok) {
       setPending(false);

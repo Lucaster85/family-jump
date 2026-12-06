@@ -147,6 +147,7 @@ describe("catálogo de permisos", () => {
       "audit.view",
       "bookings.capacity",
       "bookings.create",
+      "bookings.discount",
       "bookings.setup",
       "bookings.view",
       "catalog.manage",
@@ -210,6 +211,14 @@ describe("catálogo de permisos", () => {
       module: "bookings",
       allowsPin: true,
       defaultRoles: ["admin", "manager", "reception"],
+    });
+    // El primer permiso con valor: el tope de descuento por rol.
+    expect(PERMISSIONS["bookings.discount"]).toMatchObject({
+      module: "bookings",
+      hasValue: true,
+      allowsPin: true,
+      defaultRoles: ["admin", "manager", "reception"],
+      defaultValues: { admin: 100, manager: 30, reception: 10 },
     });
     expect(PERMISSIONS["bookings.view"]).toMatchObject({
       group: "Reservas",

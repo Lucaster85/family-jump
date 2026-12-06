@@ -77,6 +77,16 @@ export interface ActionConfig<S extends z.ZodType, R> {
    */
   approval?: { mode: "always" | "if-lacking"; permission: PermissionKey };
   /**
+   * Autorización por **tope** (etapa 4, RS7: descuentos). Quien opera tiene que tener el permiso de la
+   * acción; si lo que pide (`requiredValue`, por ejemplo el porcentaje de un descuento) supera su tope en
+   * `permission` (el mayor entre su rol y sus extras), hace falta el PIN de alguien cuyo tope alcance.
+   * La auditoría guarda a los dos.
+   */
+  valueApproval?: {
+    permission: PermissionKey;
+    requiredValue: (input: z.infer<S>, deps: { db: DbExecutor }) => Promise<number>;
+  };
+  /**
    * La acción cambia algo que ve el público de la web (una página, un banner, el menú, los datos del
    * negocio…): al terminar bien, se vacía la caché de contenido para que se vea en el pedido siguiente.
    */
@@ -111,6 +121,16 @@ export function defineAction<S extends z.ZodType, R>(config: ActionConfig<S, R>)
     if (config.access.kind !== "staff")
       throw new Error(`La acción "${config.name}": el PIN en el momento es solo para el personal.`);
     registerApprovableAction(config.name, config.approval);
+  }
+  if (config.valueApproval) {
+    if (config.access.kind !== "staff" || config.approval)
+      throw new Error(
+        `La acción "${config.name}": la autorización por tope es solo para el personal.`,
+      );
+    registerApprovableAction(config.name, {
+      permission: config.valueApproval.permission,
+      mode: "if-lacking",
+    });
   }
 
   return async function action(
@@ -202,6 +222,51 @@ export function defineAction<S extends z.ZodType, R>(config: ActionConfig<S, R>)
         if (dynamic || locationId) {
           staff = await authorize(staffContext, permission, locationId ? { locationId } : {});
           actorId = staff.actorId;
+        }
+      }
+
+      // 4a. Autorización por tope: si lo que pide supera el tope de quien opera, hace falta el PIN de
+      // alguien cuyo tope alcance (la aprobación queda atada a ESTOS datos).
+      let requiredValue = 0;
+      if (config.valueApproval && staffContext && staff) {
+        requiredValue = await config.valueApproval.requiredValue(input, { db });
+        if (requiredValue > 0) {
+          const own = await authorize(staffContext, config.valueApproval.permission).then(
+            (actor) => actor.limit ?? 0,
+            () => 0,
+          );
+          if (own + 1e-9 < requiredValue) {
+            if (!session) throw new AuthorizationError("no_session");
+            const consumed = await consumeApproval(db, runtime.getStaffSecret?.() ?? "", {
+              token: options.approvalToken,
+              action: config.name,
+              payload: input,
+              deviceId: session.deviceId ?? null,
+            });
+            if (consumed.kind !== "ok") return fail("approval_required", MESSAGES.approvalRequired);
+            const approverSession: StaffSession = {
+              staffMemberId: consumed.approverStaffMemberId,
+              userId: null,
+              isSuperadmin: false,
+              method: "pin",
+              locationIds: session.locationIds,
+              deviceId: session.deviceId ?? null,
+            };
+            const approver = await authorize(
+              runtime.getAuthContext(approverSession),
+              config.valueApproval.permission,
+            ).catch(() => null);
+            if (!approver || (approver.limit ?? 0) + 1e-9 < requiredValue)
+              return fail(
+                "approval_insufficient",
+                "La persona que autorizó no tiene un tope suficiente para esto.",
+              );
+            approval = {
+              approverStaffMemberId: consumed.approverStaffMemberId,
+              operatorStaffMemberId: consumed.operatorStaffMemberId,
+              kind: consumed.approvalKind,
+            };
+          }
         }
       }
 

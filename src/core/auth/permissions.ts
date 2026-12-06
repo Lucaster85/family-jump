@@ -20,6 +20,8 @@ export interface PermissionDefinition {
   allowsPin: boolean;
   /** `key` de los roles de sistema que lo reciben por defecto. */
   defaultRoles: readonly string[];
+  /** En un permiso con valor: el valor que recibe cada rol por defecto (por ejemplo, el tope de descuento). */
+  defaultValues?: Readonly<Record<string, number>>;
 }
 
 function permission(definition: PermissionDefinition): PermissionDefinition {
@@ -147,6 +149,18 @@ export const PERMISSIONS = {
     hasValue: false,
     allowsPin: true,
     defaultRoles: ["admin", "manager", "reception"],
+  }),
+  "bookings.discount": permission({
+    group: "Reservas",
+    name: "Hacer descuentos",
+    description:
+      "Hacer un descuento en una reserva, hasta el tope (en porcentaje). Por encima, autoriza con su PIN alguien con un tope mayor.",
+    module: "bookings",
+    hasValue: true,
+    allowsPin: true,
+    defaultRoles: ["admin", "manager", "reception"],
+    // Topes por defecto (punto 7 de 2.3 del plan de la etapa 4): se editan por rol y por persona.
+    defaultValues: { admin: 100, manager: 30, reception: 10 },
   }),
   "bookings.capacity": permission({
     group: "Reservas",

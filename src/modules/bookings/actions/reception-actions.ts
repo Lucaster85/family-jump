@@ -5,6 +5,7 @@ import { coverageBadge } from "@/core/consents/coverage-text";
 import { coverageFor } from "@/core/consents/signatures";
 import { loadFamily } from "@/core/customers/detail";
 import {
+  BookingError,
   ageWarnings,
   createBooking,
   familyMembers,
@@ -19,8 +20,13 @@ import {
 import { businessDate, isValidDateOnly, localTime, nowUtc } from "@/core/dates";
 import { businessTimeZone } from "@/core/hours";
 import { formatMoney } from "@/core/money";
+import { applyManualDiscounts, DiscountError, manualDiscountSchema } from "@/core/sales/discounts";
+import type { DbExecutor } from "@/core/db/client";
+import { newId } from "@/core/ids";
+import { subMoney, toDbMoney } from "@/core/money";
 import { defineAction } from "@/modules/_shared/action";
 import { quoteCart } from "@/modules/catalog/pricing";
+import { auditDiscounts, discountLimit } from "../discount-helpers";
 import { asAction } from "../errors";
 import { bookingLinesSchema, instantSchema, PRICE_SOURCE_LABELS } from "../schemas";
 
@@ -32,6 +38,43 @@ import { bookingLinesSchema, instantSchema, PRICE_SOURCE_LABELS } from "../schem
 const id = z.string().length(26);
 const create = (input: { locationId: string }) => input.locationId;
 const access = { kind: "staff", permission: "bookings.create", locationId: create } as const;
+const discountsSchema = z.array(manualDiscountSchema).max(10).default([]);
+
+/**
+ * El cálculo de una carga con sus descuentos manuales: el precio de `quoteCart` y el reparto de
+ * `applyManualDiscounts`, todo en el servidor. Devuelve el porcentaje efectivo de cada descuento.
+ */
+async function quoteWithDiscounts(
+  db: DbExecutor,
+  input: {
+    locationId: string;
+    startsAt: string;
+    lines: z.infer<typeof bookingLinesSchema>;
+    discounts: z.infer<typeof discountsSchema>;
+  },
+) {
+  const quote = await quoteCart(db, {
+    lines: input.lines.map((line) => ({ ...line, useAt: new Date(input.startsAt) })),
+    locationId: input.locationId,
+    purchasedAt: nowUtc(),
+    channel: "pos",
+  });
+  try {
+    const applied = applyManualDiscounts({
+      lines: quote.lines,
+      discounts: input.discounts,
+      authorizedBy: null,
+      newGroupId: newId,
+    });
+    return { quote, applied };
+  } catch (error) {
+    if (error instanceof DiscountError) throw new BookingError(error.code, error.message);
+    throw error;
+  }
+}
+
+/** El mayor porcentaje efectivo de los descuentos pedidos (lo compara el tope del operador). */
+const maxPercent = (percents: number[]) => Math.max(0, ...percents);
 
 /** Las horas de un día para las líneas elegidas, en el canal del local. */
 export const getReceptionAvailabilityAction = defineAction({
@@ -73,24 +116,21 @@ export const quoteReceptionBookingAction = defineAction({
     lines: bookingLinesSchema,
     customerId: id.nullable(),
     participantIds: z.array(id).max(100).default([]),
+    discounts: discountsSchema,
   }),
-  handler: (input, { db }) =>
+  handler: (input, { db, session }) =>
     asAction(async () => {
       const catalog = await loadBookables(
         db,
         input.lines.map((l) => l.productId),
       );
       const needs = resolveLineNeeds(input.lines, catalog, "reception");
-      const quote = await quoteCart(db, {
-        lines: input.lines.map((line) => ({ ...line, useAt: input.startsAt })),
-        locationId: input.locationId,
-        purchasedAt: nowUtc(),
-        channel: "pos",
-      });
+      const { quote, applied } = await quoteWithDiscounts(db, input);
+      const limit = await discountLimit(session);
       const children = await familyMembers(db, input.customerId, input.participantIds);
       const timeZone = await locationTimeZone(db, input.locationId);
       return {
-        lines: quote.lines.map((line) => ({
+        lines: quote.lines.map((line, index) => ({
           name: line.productName,
           variantName: line.variantName,
           quantity: line.quantity,
@@ -99,14 +139,22 @@ export const quoteReceptionBookingAction = defineAction({
             line.priceSource === "rule" && line.ruleName
               ? `Regla «${line.ruleName}»`
               : PRICE_SOURCE_LABELS[line.priceSource],
-          discounts: line.discounts.map((d) => ({ label: d.label, amount: d.amount })),
-          total: line.total,
+          discounts: [
+            ...line.discounts.map((d) => ({ label: d.label, amount: d.amount })),
+            ...applied.manual
+              .filter((m) => m.lineIndex === index)
+              .map((m) => ({ label: m.label, amount: m.amount })),
+          ],
+          total: applied.lineTotals[index],
         })),
         listTotal: quote.listTotal,
-        discountTotal: quote.discountTotal,
-        total: quote.total,
+        discountTotal: toDbMoney(subMoney(quote.listTotal, applied.total)),
+        total: applied.total,
+        effectivePercents: applied.effectivePercents,
+        /** El operador no alcanza: hace falta el PIN de alguien con un tope mayor. */
+        needsAuthorization: maxPercent(applied.effectivePercents) > limit + 1e-9,
         persons: needs.reduce((sum, need) => sum + need.persons, 0),
-        ageWarnings: ageWarnings(needs, children, businessDate(input.startsAt, timeZone)),
+        ageWarnings: ageWarnings(needs, children, businessDate(new Date(input.startsAt), timeZone)),
       };
     }),
 });
@@ -142,6 +190,16 @@ export const createReceptionBookingAction = defineAction({
   access,
   transactional: true,
   idempotent: true,
+  // RS7: un descuento por encima del tope del operador pide el PIN de alguien con un tope mayor.
+  valueApproval: {
+    permission: "bookings.discount",
+    requiredValue: (input, { db }) =>
+      asAction(async () =>
+        input.discounts.length
+          ? maxPercent((await quoteWithDiscounts(db, input)).applied.effectivePercents)
+          : 0,
+      ),
+  },
   input: z.object({
     locationId: id,
     channel: z.enum(["reception", "phone"]).default("reception"),
@@ -150,22 +208,38 @@ export const createReceptionBookingAction = defineAction({
     lines: bookingLinesSchema,
     participantIds: z.array(id).max(100).default([]),
     notes: z.string().trim().max(500).nullable().default(null),
+    discounts: discountsSchema,
   }),
-  handler: (input, { db }) =>
+  handler: (input, { db, staff, approval }) =>
     asAction(async () => {
+      const authorizedBy = approval?.approverStaffMemberId ?? staff?.staffMemberId ?? null;
       const created = await createBooking(
         db,
         {
           locationId: input.locationId,
           channel: input.channel,
           customerId: input.customerId,
-          startsAt: input.startsAt,
+          startsAt: new Date(input.startsAt),
           lines: input.lines,
           participantIds: input.participantIds,
           notes: input.notes || null,
+          discounts: input.discounts,
+          authorizedBy,
         },
         { quoteCart },
       );
+      if (input.discounts.length) {
+        const { applied } = await quoteWithDiscounts(db, input);
+        await auditDiscounts(db, {
+          staff,
+          approverId: approval?.approverStaffMemberId ?? null,
+          bookingId: created.id,
+          code: created.code,
+          discounts: input.discounts,
+          percents: applied.effectivePercents,
+          amounts: applied.amounts,
+        });
+      }
       return {
         code: created.code,
         total: created.total,
