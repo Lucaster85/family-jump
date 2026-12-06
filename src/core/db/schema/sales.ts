@@ -9,6 +9,7 @@ import {
   type AnyMySqlColumn,
 } from "drizzle-orm/mysql-core";
 import { auditColumns, dateTimeColumn, idColumn, primaryKeyColumn } from "../columns";
+import { bookings } from "./bookings";
 import { businessUnits, products, productVariants } from "./catalog";
 import { customers, organizations } from "./customers";
 import { locations } from "./locations";
@@ -53,8 +54,8 @@ export const sales = mysqlTable(
     locationId: idColumn("location_id")
       .notNull()
       .references(() => locations.id),
-    /** La reserva (la clave foránea la agrega RS4). */
-    bookingId: idColumn("booking_id"),
+    /** La reserva (clave foránea desde RS4). */
+    bookingId: idColumn("booking_id").references((): AnyMySqlColumn => bookings.id),
     businessDate: date("business_date", { mode: "string" }).notNull(),
     /** `booking` en esta etapa. */
     context: varchar("context", { length: 30 }).notNull(),

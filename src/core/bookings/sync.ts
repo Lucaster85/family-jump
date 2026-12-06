@@ -2,6 +2,8 @@ import { and, asc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { businessDate, localTime, nowUtc } from "../dates";
 import type { Database, DbExecutor } from "../db/client";
 import {
+  bookingItems,
+  bookingSlotAllocations,
   businessHours,
   calendarExceptions,
   holidays,
@@ -47,7 +49,6 @@ export interface SyncReport {
   /** Identificadores de las franjas con reservas que quedaron fuera de horario (en esta corrida). */
   outsideHoursSlotIds: string[];
 }
-
 
 const slotKey = (zoneId: string, startsAt: Date) => `${zoneId}|${startsAt.getTime()}`;
 
@@ -402,15 +403,18 @@ export async function runDailySlotSync(db: Database, now: Date = nowUtc()): Prom
   for (const id of await activeLocationIds(db)) await runSlotSync(db, id, { now });
 }
 
-/**
- * Cuántas reservas hay en estas franjas. Hasta que existan las reservas (RS4) cuenta franjas con
- * lugares ocupados; RS4 lo reemplaza por las reservas distintas de sus asignaciones.
- */
+/** Cuántas reservas distintas ocupan estas franjas (por sus asignaciones). */
 export async function countBookingsInSlots(
-  _db: DbExecutor,
+  db: DbExecutor,
   slotIds: readonly string[],
 ): Promise<number> {
-  return slotIds.length;
+  if (slotIds.length === 0) return 0;
+  const rows = await db
+    .selectDistinct({ id: bookingItems.bookingId })
+    .from(bookingSlotAllocations)
+    .innerJoin(bookingItems, eq(bookingItems.id, bookingSlotAllocations.bookingItemId))
+    .where(inArray(bookingSlotAllocations.timeSlotId, [...slotIds]));
+  return rows.length;
 }
 
 /**

@@ -30,6 +30,9 @@ export const SCHEDULED_TASKS: ScheduledTask[] = [
   { type: "users.cleanup_unverified", everyMs: 15 * 60_000 },
   // Reservas (etapa 4, RS2): completa el horizonte de franjas de cada sede.
   { type: "slots.sync_daily", everyMs: 24 * 3_600_000 },
+  // Reservas (etapa 4, RS4): retenciones vencidas y control del aforo.
+  { type: "bookings.expire_holds", everyMs: 60_000 },
+  { type: "bookings.check_occupancy", everyMs: 24 * 3_600_000 },
 ];
 
 export function retryDelayMs(attempt: number): number {

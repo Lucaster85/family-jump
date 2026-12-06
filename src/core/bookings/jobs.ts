@@ -2,6 +2,9 @@ import { z } from "zod";
 import type { Database } from "../db/client";
 import { registerJobHandler } from "../jobs/registry";
 import { getSetting } from "../settings/service";
+import { withTransaction } from "../db/transaction";
+import { checkOccupancy } from "./capacity";
+import { expireHolds } from "./service";
 import { runDailySlotSync, runSlotSync } from "./sync";
 
 /**
@@ -34,5 +37,17 @@ export function registerBookingJobHandlers(): void {
   registerJobHandler("slots.sync_daily", z.object({}), async (_payload, { db, now }) => {
     if (!(await bookingsEnabled())) return;
     await runDailySlotSync(db as Database, now);
+  });
+
+  // RS4: vence las reservas web retenidas que no se pagaron a tiempo y libera sus franjas.
+  registerJobHandler("bookings.expire_holds", z.object({}), async (_payload, { db, now }) => {
+    if (!(await bookingsEnabled())) return;
+    await withTransaction((tx) => expireHolds(tx, now), { db: db as Database });
+  });
+
+  // RS4: control diario de que lo ocupado coincida con las asignaciones.
+  registerJobHandler("bookings.check_occupancy", z.object({}), async (_payload, { db }) => {
+    if (!(await bookingsEnabled())) return;
+    await withTransaction((tx) => checkOccupancy(tx), { db: db as Database });
   });
 }
