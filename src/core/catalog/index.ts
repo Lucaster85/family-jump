@@ -10,3 +10,4 @@ export * from "./price-rule-service";
 export * from "./promotions";
 export * from "./promotion-service";
 export * from "./web-view";
+export * from "./web-sale";

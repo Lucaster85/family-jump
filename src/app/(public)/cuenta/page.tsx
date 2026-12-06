@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { businessDate, nowUtc } from "@/core/dates";
+import { listMyBookings } from "@/core/bookings";
+import { businessDate, localTime, nowUtc } from "@/core/dates";
 import { loadFamily } from "@/core/customers";
 import { businessTimeZone } from "@/core/hours";
 import { getDb } from "@/core/db/client";
@@ -7,7 +8,7 @@ import { isModuleEnabled } from "@/core/modules";
 import { familyConsentStatus } from "@/modules/consents/queries/portal";
 import { SignOutButton } from "@/modules/customer-auth/components/sign-out-button";
 import { requirePortalCustomer } from "@/modules/customers/queries/portal";
-import { Card, CardText, CardTitle, PageHeader, StatusBadge, icons } from "@/ui";
+import { Card, CardText, CardTitle, PageHeader, StatusBadge, dayLabel, icons } from "@/ui";
 
 export const metadata = { title: "Mi cuenta", robots: { index: false, follow: false } };
 
@@ -24,7 +25,13 @@ export default async function AccountPage() {
   const consentsOn = await isModuleEnabled("consents");
   const consent = consentsOn ? await familyConsentStatus(db, family, timeZone) : null;
   const badges = new Map(consent?.members.map((member) => [member.participantId, member.badge]));
+  // Etapa 4 (RS9): la próxima reserva arriba, y "Mis reservas" entre los accesos.
+  const bookingsOn = await isModuleEnabled("bookings");
+  const next = bookingsOn ? (await listMyBookings(db, customer.id)).upcoming[0] : undefined;
   const links = [
+    ...(bookingsOn
+      ? [{ href: "/cuenta/reservas", label: "Mis reservas", icon: icons.CalendarCheck }]
+      : []),
     { href: "/cuenta/familia", label: "Mi familia", icon: icons.Users },
     ...(consentsOn
       ? [{ href: "/cuenta/consentimientos", label: "Consentimientos", icon: icons.ShieldCheck }]
@@ -37,6 +44,21 @@ export default async function AccountPage() {
     <>
       <PageHeader title={`Hola, ${customer.firstName}`} action={<SignOutButton />} />
       <div className="flex flex-col gap-5">
+        {next ? (
+          <Card className="flex flex-col gap-1">
+            <CardText className="text-sm">Tu próxima reserva</CardText>
+            <Link
+              href={`/cuenta/reservas/${next.code}`}
+              className="text-xl font-semibold underline-offset-4 hover:underline"
+            >
+              {dayLabel(businessDate(next.startsAt, timeZone))} ·{" "}
+              {localTime(next.startsAt, timeZone)}
+            </Link>
+            <CardText className="text-sm">
+              {next.statusLabel} · {next.persons} {next.persons === 1 ? "persona" : "personas"}
+            </CardText>
+          </Card>
+        ) : null}
         {consent && consent.pending.length > 0 ? (
           <div
             role="status"

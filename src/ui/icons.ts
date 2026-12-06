@@ -17,6 +17,7 @@ export {
   Ellipsis,
   FileText,
   FileUp,
+  Globe,
   Filter,
   Home,
   Images,

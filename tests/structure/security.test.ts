@@ -125,7 +125,7 @@ describe("estructura: pantallas de administración de la web", () => {
     expect(unguarded, "Estas pantallas no llaman a requirePermission").toEqual([]);
   });
 
-  it("toda pantalla del Catálogo (etapa 3) exige catalog.manage o promotions.manage", () => {
+  it("toda pantalla del Catálogo exige catalog.manage, promotions.manage o (etapa 4) catalog.web_pause", () => {
     const pages = walk(path.join(root, "src/app/admin/catalogo")).filter((file) =>
       /page\.tsx$/.test(file),
     );
@@ -133,7 +133,23 @@ describe("estructura: pantallas de administración de la web", () => {
     const unguarded = pages
       .filter(
         (file) =>
-          !/await requirePermission\(\s*["'](catalog|promotions)\.manage["']\s*\)/.test(
+          !/await requirePermission\(\s*["']((catalog|promotions)\.manage|catalog\.web_pause)["']\s*\)/.test(
+            readFileSync(file, "utf8"),
+          ),
+      )
+      .map((file) => path.relative(root, file));
+    expect(unguarded, "Estas pantallas no llaman a requirePermission").toEqual([]);
+  });
+
+  it("toda pantalla de Reservas (etapa 4) exige un permiso de reservas", () => {
+    const pages = walk(path.join(root, "src/app/admin/reservas")).filter((file) =>
+      /page\.tsx$/.test(file),
+    );
+    expect(pages.length).toBeGreaterThan(4);
+    const unguarded = pages
+      .filter(
+        (file) =>
+          !/await requirePermission\(\s*["']bookings\.[a-z]+["']\s*\)/.test(
             readFileSync(file, "utf8"),
           ),
       )

@@ -38,6 +38,7 @@ describe("menú del sistema interno", () => {
       "Clientes",
       "Instituciones",
       "Bloqueos",
+      "Venta web",
       "Ayuda",
     ]);
     expect(labels(buildMenu({ isSuperadmin: true, permissions: all, method: "pin" }))).toEqual([
@@ -45,6 +46,7 @@ describe("menú del sistema interno", () => {
       "Clientes",
       "Instituciones",
       "Bloqueos",
+      "Venta web",
       "Ayuda",
     ]);
   });
