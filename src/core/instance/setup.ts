@@ -82,6 +82,8 @@ export const APPEND_ONLY_TABLES = [
   "sales",
   "sale_items",
   "sale_discounts",
+  // Etapa 4 (RS8): los cobros también solo se agregan.
+  "payments",
 ] as const;
 
 /**
@@ -100,6 +102,8 @@ export const NO_DELETE_TABLES: readonly string[] = [
   // Etapa 4 (RS4): lo que cambia de estado sin ser dinero (la reserva y sus ítems).
   "bookings",
   "booking_items",
+  // Etapa 4 (RS8): el intento de pago cambia de estado pero no es dinero.
+  "payment_intents",
 ];
 
 /** Permisos de la app sobre una tabla, según su lista. */

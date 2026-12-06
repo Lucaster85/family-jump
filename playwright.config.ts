@@ -50,6 +50,8 @@ export default defineConfig({
       MIGRATION_DATABASE_URL: testDatabaseUrl,
       TEST_DATABASE_URL: testDatabaseUrl,
       EMAIL_PROVIDER: "none",
+      // Etapa 4: la reserva web con el pago simulado (solo local y test).
+      PAYMENT_PROVIDER: "fake",
       // Las pruebas no usan servicios reales aunque el .env local los tenga configurados.
       GOOGLE_CLIENT_ID: "",
       GOOGLE_CLIENT_SECRET: "",

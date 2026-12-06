@@ -250,3 +250,24 @@ export async function loadCatalogBlocks(
   }
   return views;
 }
+
+/**
+ * Tarjetas "Desde $X" de unos productos (nombre, descripción corta, imagen y precio): las usa la reserva
+ * web (etapa 4, RS8) con el mismo cálculo que los bloques del catálogo.
+ */
+export async function loadProductCards(db: DbExecutor, productIds: string[]) {
+  const raw = await readCatalog(db, productIds, false);
+  const timeZone = raw.timeZone;
+  const today = businessDate(nowUtc(), timeZone);
+  return new Map(
+    raw.products.map((product) => [
+      product.id,
+      productCard(product, {
+        mode: "from",
+        today,
+        holidays: new Map(raw.holidays),
+        hours: raw.hours,
+      }),
+    ]),
+  );
+}

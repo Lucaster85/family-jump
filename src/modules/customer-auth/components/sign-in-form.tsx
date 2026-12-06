@@ -7,7 +7,14 @@ import { Button, TextField } from "@/ui";
 import { authClient } from "../auth-client";
 import { authErrorMessage, rememberEmail } from "../messages";
 
-export function SignInForm({ recoveryAvailable }: { recoveryAvailable: boolean }) {
+export function SignInForm({
+  recoveryAvailable,
+  next = "/cuenta",
+}: {
+  recoveryAvailable: boolean;
+  /** A dónde volver después de entrar (una dirección del sitio; por ejemplo, la reserva a medio hacer). */
+  next?: string;
+}) {
   const uid = React.useId();
   const router = useRouter();
   const [email, setEmail] = React.useState("");
@@ -31,7 +38,7 @@ export function SignInForm({ recoveryAvailable }: { recoveryAvailable: boolean }
       setPending(false);
       return;
     }
-    router.push("/cuenta");
+    router.push(next);
   }
 
   return (

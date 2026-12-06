@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/mysql2";
 import { and, eq } from "drizzle-orm";
 import mysql from "mysql2/promise";
+import { expireHolds } from "../../src/core/bookings/service";
 import { runSlotSync } from "../../src/core/bookings/sync";
 import { businessDate, nowUtc } from "../../src/core/dates";
 import {
@@ -32,7 +33,12 @@ import { parseTestDatabaseUrl } from "./test-database";
  * abierta de 10 a 20, "Área principal" (60) con un salto de 1 hora y sus franjas de hoy a una semana.
  * Opcionalmente, una reserva ya cargada a las 15 de mañana. Todo inventado.
  */
-export async function seedBookingPark(options: { name: string; occupy?: number; family?: string }) {
+export async function seedBookingPark(options: {
+  name: string;
+  occupy?: number;
+  family?: string;
+  socks?: boolean;
+}) {
   const { url } = parseTestDatabaseUrl(process.env.TEST_DATABASE_URL);
   const connection = await mysql.createConnection({ uri: url, timezone: "Z" });
   const db = drizzle(connection) as never as Parameters<typeof makeLocation>[0];
@@ -108,7 +114,14 @@ export async function seedBookingPark(options: { name: string; occupy?: number; 
           .values({ id: newId(), productId: socks, name, position: position + 1 });
       family = { customer, kids, socks };
     }
-    return { location, zone, product, today, tomorrow, family };
+    let socks: string | null = null;
+    if (options.socks)
+      socks = await makeProduct(db, {
+        name: `Medias ${options.name}`,
+        type: "resale",
+        basePrice: "3500.00",
+      });
+    return { location, zone, product, today, tomorrow, family, socks };
   } finally {
     await connection.end();
   }
@@ -133,6 +146,18 @@ export async function seedStationStaff(locationId: string, tag: string) {
       reception: await make("reception", "Ana", "2468"),
       manager: await make("manager", "Beto", "7391"),
     };
+  } finally {
+    await connection.end();
+  }
+}
+
+/** Vence las retenidas como si ya hubieran pasado los minutos (en e2e no corre el worker). */
+export async function expireHoldsAfter(minutes: number) {
+  const { url } = parseTestDatabaseUrl(process.env.TEST_DATABASE_URL);
+  const connection = await mysql.createConnection({ uri: url, timezone: "Z" });
+  const db = drizzle(connection) as never as Parameters<typeof expireHolds>[0];
+  try {
+    return await expireHolds(db, new Date(Date.now() + minutes * 60_000));
   } finally {
     await connection.end();
   }

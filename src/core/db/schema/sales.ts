@@ -1,4 +1,5 @@
 import {
+  boolean,
   date,
   decimal,
   index,
@@ -157,5 +158,68 @@ export const saleDiscounts = mysqlTable(
     index("sale_discounts_sale_idx").on(table.saleId),
     index("sale_discounts_item_idx").on(table.saleItemId),
     index("sale_discounts_promotion_idx").on(table.promotionId),
+  ],
+);
+
+/**
+ * Intentos de pago (paso RS8, A8): cambian de estado (`pending`, `approved`, `rejected`, `cancelled`,
+ * `expired`) y **no son movimientos de dinero** (`NO_DELETE_TABLES`). Su identificador es la referencia
+ * propia que se le pasa al proveedor.
+ */
+export const paymentIntents = mysqlTable(
+  "payment_intents",
+  {
+    id: primaryKeyColumn(),
+    bookingId: idColumn("booking_id")
+      .notNull()
+      .references(() => bookings.id),
+    amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
+    /** `fake` en esta etapa; la etapa 5 suma `mercadopago`. */
+    provider: varchar("provider", { length: 30 }).notNull(),
+    status: varchar("status", { length: 30 }).notNull(),
+    providerPaymentId: varchar("provider_payment_id", { length: 100 }),
+    checkoutUrl: varchar("checkout_url", { length: 500 }),
+    /** = `held_until` de la reserva. */
+    expiresAt: dateTimeColumn("expires_at").notNull(),
+    ...auditColumns(),
+  },
+  (table) => [
+    uniqueIndex("payment_intents_provider_payment_unique").on(
+      table.provider,
+      table.providerPaymentId,
+    ),
+    index("payment_intents_booking_idx").on(table.bookingId),
+    index("payment_intents_status_idx").on(table.status),
+  ],
+);
+
+/**
+ * Cobros (paso RS8): **solo se agregan** (`APPEND_ONLY_TABLES`). Un cobro aprobado agrega su fila; la
+ * etapa 5 registra una devolución como un cobro negativo que apunta al original.
+ */
+export const payments = mysqlTable(
+  "payments",
+  {
+    id: primaryKeyColumn(),
+    saleId: idColumn("sale_id")
+      .notNull()
+      .references(() => sales.id),
+    bookingId: idColumn("booking_id").references(() => bookings.id),
+    /** Único: un intento aprobado se cobra una sola vez. */
+    paymentIntentId: idColumn("payment_intent_id").references(() => paymentIntents.id),
+    amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
+    isDeposit: boolean("is_deposit").notNull().default(false),
+    /** `online` en esta etapa. */
+    method: varchar("method", { length: 30 }).notNull(),
+    provider: varchar("provider", { length: 30 }),
+    providerPaymentId: varchar("provider_payment_id", { length: 100 }),
+    businessDate: date("business_date", { mode: "string" }).notNull(),
+    paidAt: dateTimeColumn("paid_at").notNull(),
+    ...auditColumns(),
+  },
+  (table) => [
+    uniqueIndex("payments_intent_unique").on(table.paymentIntentId),
+    index("payments_sale_idx").on(table.saleId),
+    index("payments_booking_idx").on(table.bookingId),
   ],
 );

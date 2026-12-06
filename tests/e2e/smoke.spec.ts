@@ -15,8 +15,10 @@ test("la página de inicio de la web pública se ve bien", async ({ page }) => {
   await expect(
     page.getByRole("contentinfo").getByRole("heading", { name: "Horarios" }),
   ).toBeVisible();
-  // Sin dirección de reserva configurada no hay botón muerto.
-  await expect(page.getByRole("link", { name: "Reservar" })).toHaveCount(0);
+  // Sin dirección de reserva cargada: con la reserva online disponible (etapa 4, A20; en las pruebas, el
+  // módulo de reservas y el pago simulado), el botón lleva a /reservar. Nunca un botón muerto.
+  const book = page.getByRole("link", { name: "Reservar" });
+  for (const link of await book.all()) await expect(link).toHaveAttribute("href", "/reservar");
   await expectNoHorizontalScroll(page);
 });
 
