@@ -13,11 +13,14 @@ export const bookingLinesSchema = z
   .min(1, "Elegí al menos un salto")
   .max(20);
 
-/** Un instante en ISO ("2027-03-03T18:00:00.000Z"). */
+/**
+ * Un instante en ISO ("2027-03-03T18:00:00.000Z"). Queda como texto hasta el handler: una aprobación con
+ * PIN se ata a los datos tal como se mandaron (un `Date` no se puede comparar así).
+ */
 export const instantSchema = z
   .string()
-  .refine((value) => !Number.isNaN(Date.parse(value)), "La hora no es válida")
-  .transform((value) => new Date(value));
+  .max(40)
+  .refine((value) => !Number.isNaN(Date.parse(value)), "La hora no es válida");
 
 export const PRICE_SOURCE_LABELS: Record<string, string> = {
   base: "Precio base",

@@ -5,6 +5,7 @@ import { findBookingByCode, getBookingDetail } from "@/core/bookings";
 import { businessDate, formatDateTime, localTime } from "@/core/dates";
 import {
   BalanceBadge,
+  BookingDiscountButton,
   BookingDocuments,
   BookingQr,
   NotesEditor,
@@ -31,9 +32,10 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
   if (!found) notFound();
   const detail = await getBookingDetail(db, found.id);
   if (!detail) notFound();
-  const [canEdit, canSeeCustomer] = await Promise.all([
+  const [canEdit, canSeeCustomer, canDiscount] = await Promise.all([
     hasPermission("bookings.create"),
     hasPermission("customers.view"),
+    hasPermission("bookings.discount"),
   ]);
   const tz = detail.timeZone;
   const time = localTime(detail.startsAt, tz);
@@ -84,6 +86,17 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
           {detail.arrivalMinutes ? (
             <CardText className="text-sm">Llegar {detail.arrivalMinutes} minutos antes.</CardText>
           ) : null}
+          <div className="flex flex-wrap gap-2">
+            {canDiscount && detail.status === "confirmed" && detail.payments.length === 0 ? (
+              <BookingDiscountButton
+                code={detail.code}
+                lines={detail.lines.map((line, index) => ({
+                  index,
+                  name: `${line.name}${line.variantName ? ` ${line.variantName}` : ""}`,
+                }))}
+              />
+            ) : null}
+          </div>
         </Card>
 
         <Card className="flex flex-col gap-2">

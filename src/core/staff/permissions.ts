@@ -10,7 +10,7 @@ import {
 import { withTransaction } from "../db/transaction";
 import { nowUtc } from "../dates";
 import { newId } from "../ids";
-import { PERMISSIONS, isPermissionKey } from "../auth/permissions";
+import { PERMISSIONS, isPermissionKey, type PermissionDefinition } from "../auth/permissions";
 
 type Value = string | null;
 const num = (value: Value): number | null => (value === null ? null : Number(value));
@@ -80,17 +80,24 @@ export async function applyPermissionDefaults(db: Database): Promise<string[]> {
       async (tx) => {
         const targets = definition.defaultRoles.length
           ? await tx
-              .select({ id: roles.id })
+              .select({ id: roles.id, key: roles.key })
               .from(roles)
               .where(
                 and(inArray(roles.key, [...definition.defaultRoles]), isNull(roles.archivedAt)),
               )
           : [];
         for (const role of targets) {
+          // Un permiso con valor (etapa 4: el tope de descuento) se asigna con el valor de ese rol.
+          const value = (definition as PermissionDefinition).defaultValues?.[role.key];
           await tx
             .insert(rolePermissions)
             .ignore()
-            .values({ id: newId(), roleId: role.id, permission });
+            .values({
+              id: newId(),
+              roleId: role.id,
+              permission,
+              value: value === undefined ? null : value.toFixed(2),
+            });
         }
         await tx
           .insert(permissionDefaultsApplied)

@@ -209,7 +209,9 @@ export async function getBoardDay(
   const slots = await db
     .select()
     .from(timeSlots)
-    .where(and(eq(timeSlots.locationId, params.locationId), eq(timeSlots.businessDate, params.date)))
+    .where(
+      and(eq(timeSlots.locationId, params.locationId), eq(timeSlots.businessDate, params.date)),
+    )
     .orderBy(asc(timeSlots.startsAt));
   const allocations = slots.length
     ? await db
@@ -269,7 +271,9 @@ export async function getBoardDay(
               expiredHeld: expiredHeld.get(slot.id) ?? 0,
             }),
             blockReasons: blocks
-              .filter((b) => blockCovers(b, { zoneId: zone.id, businessDate: slot.businessDate, time }))
+              .filter((b) =>
+                blockCovers(b, { zoneId: zone.id, businessDate: slot.businessDate, time }),
+              )
               .map((b) => b.reason ?? ""),
             bookings: here
               .filter((a) => !expiredAllocations.includes(a))
@@ -421,4 +425,3 @@ export async function searchBookings(
     pageCount,
   };
 }
-

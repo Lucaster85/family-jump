@@ -24,6 +24,8 @@ import {
   type LookupItem,
   type SlotOption,
 } from "@/ui";
+import { ApprovalDialog } from "@/modules/staff-auth/components/approval-dialog";
+import { DiscountSheet, type DiscountDraft } from "./discount-sheet";
 import {
   createReceptionBookingAction,
   getBookingFamilyAction,
@@ -61,6 +63,8 @@ interface Quote {
   total: string;
   persons: number;
   ageWarnings: string[];
+  effectivePercents: number[];
+  needsAuthorization: boolean;
 }
 
 const lineKey = (productId: string, variantId: string | null) => `${productId}|${variantId ?? ""}`;
@@ -107,6 +111,9 @@ export function ReceptionForm({
   const [error, setError] = React.useState<string>();
   const [pending, setPending] = React.useState(false);
   const [done, setDone] = React.useState<{ code: string; balanceLabel: string } | null>(null);
+  const [discounts, setDiscounts] = React.useState<DiscountDraft[]>([]);
+  const [discounting, setDiscounting] = React.useState(false);
+  const [approving, setApproving] = React.useState(false);
 
   const lines = Object.entries(quantities)
     .filter(([, quantity]) => quantity > 0)
@@ -140,6 +147,7 @@ export function ReceptionForm({
 
   // El resumen del servidor (precio, promos y avisos de edad).
   const chosenKey = chosen.join(",");
+  const discountsKey = JSON.stringify(discounts);
   React.useEffect(() => {
     if (!hasJump || !startsAt) return;
     let alive = true;
@@ -149,6 +157,7 @@ export function ReceptionForm({
       lines: JSON.parse(linesKey),
       customerId: customer?.id ?? null,
       participantIds: chosenKey ? chosenKey.split(",") : [],
+      discounts: JSON.parse(discountsKey),
     }).then((result) => {
       if (!alive) return;
       if (!result.ok) {
@@ -162,7 +171,7 @@ export function ReceptionForm({
     return () => {
       alive = false;
     };
-  }, [locationId, startsAt, linesKey, hasJump, customer?.id, chosenKey]);
+  }, [locationId, startsAt, linesKey, hasJump, customer?.id, chosenKey, discountsKey]);
 
   async function pickCustomer(next: { id: string; name: string } | null) {
     setCustomer(next);
@@ -174,24 +183,32 @@ export function ReceptionForm({
     if (result.ok) setFamily(result.data);
   }
 
-  async function confirm() {
+  const payload = () => ({
+    locationId,
+    channel,
+    customerId: customer?.id ?? null,
+    startsAt: startsAt ?? "",
+    lines,
+    participantIds: chosen,
+    notes: notes || null,
+    discounts,
+  });
+
+  async function confirm(approvalToken?: string) {
     if (pending || !startsAt) return;
     setPending(true);
     setError(undefined);
-    const result = await createReceptionBookingAction(
-      {
-        locationId,
-        channel,
-        customerId: customer?.id ?? null,
-        startsAt,
-        lines,
-        participantIds: chosen,
-        notes: notes || null,
-      },
-      { idempotencyKey },
-    );
+    const result = await createReceptionBookingAction(payload(), {
+      idempotencyKey,
+      approvalToken,
+    });
     setPending(false);
-    if (!result.ok) return setError(result.message);
+    if (!result.ok) {
+      // Un descuento por encima del tope: lo autoriza con su PIN alguien con un tope mayor.
+      if (result.code === "approval_required") return setApproving(true);
+      return setError(result.message);
+    }
+    setApproving(false);
     setDone(result.data);
   }
 
@@ -409,8 +426,45 @@ export function ReceptionForm({
             </ul>
             <p className="flex justify-between border-t border-border pt-2 text-xl font-bold">
               <span>Total</span>
-              <span>{formatMoney(quote.total)}</span>
+              <span>
+                {quote.listTotal !== quote.total ? (
+                  <span className="mr-2 text-base font-normal text-muted-foreground line-through">
+                    {formatMoney(quote.listTotal)}
+                  </span>
+                ) : null}
+                {formatMoney(quote.total)}
+              </span>
             </p>
+            {discounts.length ? (
+              <ul className="flex flex-col gap-1 text-sm" aria-label="Descuentos">
+                {discounts.map((d, index) => (
+                  <li key={index} className="flex items-center justify-between gap-2">
+                    <span>
+                      {d.kind === "percent" ? `${d.value} %` : formatMoney(d.value)} ·{" "}
+                      {d.scope === "sale" ? "toda la reserva" : quote.lines[d.lineIndex ?? 0]?.name}{" "}
+                      · {d.reason}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      onClick={() => setDiscounts((list) => list.filter((_, i) => i !== index))}
+                    >
+                      Quitar
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {quote.needsAuthorization ? (
+              <p role="status" className="text-sm font-medium text-warning">
+                El descuento supera tu tope: al confirmar, lo autoriza con su PIN alguien con un
+                tope mayor.
+              </p>
+            ) : null}
+            <div>
+              <Button variant="outline" onClick={() => setDiscounting(true)}>
+                Hacer un descuento
+              </Button>
+            </div>
             {quote.ageWarnings.map((warning) => (
               <p key={warning} role="alert" className="text-base font-medium text-warning">
                 {warning}
@@ -463,6 +517,54 @@ export function ReceptionForm({
         >
           Confirmar reserva
         </Button>
+        <DiscountSheet
+          open={discounting}
+          onOpenChange={setDiscounting}
+          lines={(quote?.lines ?? []).map((line, index) => ({
+            index,
+            name: `${line.name}${line.variantName ? ` ${line.variantName}` : ""}`,
+          }))}
+          preview={async (draft) => {
+            if (!startsAt) return { error: "Elegí la hora primero." };
+            const next = [
+              ...discounts.filter((d) => draft.scope !== "sale" || d.scope !== "sale"),
+              draft,
+            ];
+            const result = await quoteReceptionBookingAction({
+              locationId,
+              startsAt,
+              lines,
+              customerId: customer?.id ?? null,
+              participantIds: chosen,
+              discounts: next,
+            });
+            if (!result.ok) return { error: result.message };
+            return {
+              listTotal: result.data.listTotal,
+              before: quote?.total ?? result.data.listTotal,
+              after: result.data.total,
+              percent: result.data.effectivePercents.at(-1) ?? 0,
+              needsAuthorization: result.data.needsAuthorization,
+            };
+          }}
+          onApply={(draft) => {
+            setDiscounts((list) => [
+              ...list.filter((d) => draft.scope !== "sale" || d.scope !== "sale"),
+              draft,
+            ]);
+            setDiscounting(false);
+          }}
+        />
+        <ApprovalDialog
+          open={approving}
+          kind="authorize"
+          title="Autorizar el descuento"
+          description="Necesitás la autorización de alguien con un tope mayor."
+          action="bookings.reception.create"
+          payload={payload()}
+          onApproved={(token) => confirm(token)}
+          onCancel={() => setApproving(false)}
+        />
       </section>
 
       <BottomSheet open={creating} onOpenChange={setCreating} title="Cliente nuevo">

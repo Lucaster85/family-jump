@@ -122,6 +122,7 @@ describe("alta de una instancia sobre una base vacía", () => {
         "audit.view",
         "bookings.capacity",
         "bookings.create",
+        "bookings.discount",
         "bookings.setup",
         "bookings.view",
         "catalog.manage",

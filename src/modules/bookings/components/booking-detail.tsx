@@ -15,6 +15,12 @@ import {
   TextField,
   useToast,
 } from "@/ui";
+import { ApprovalDialog } from "@/modules/staff-auth/components/approval-dialog";
+import {
+  previewBookingDiscountAction,
+  setBookingDiscountAction,
+} from "../actions/discount-actions";
+import { DiscountSheet, type DiscountDraft } from "./discount-sheet";
 import {
   getBookingFamilyAction,
   updateBookingNotesAction,
@@ -279,5 +285,77 @@ export function BalanceBadge({ label, state }: { label: string; state: string })
     <StatusBadge tone={tone} className="text-base">
       {label}
     </StatusBadge>
+  );
+}
+
+/**
+ * "Hacer un descuento" en una reserva confirmada sin cobros (RS7): la vista previa la calcula el
+ * servidor; si supera el tope de quien opera, pide la autorización con PIN de alguien con un tope mayor.
+ */
+export function BookingDiscountButton({
+  code,
+  lines,
+}: {
+  code: string;
+  lines: { index: number; name: string }[];
+}) {
+  const router = useRouter();
+  const toast = useToast();
+  const [open, setOpen] = React.useState(false);
+  const [pending, setPending] = React.useState(false);
+  const [error, setError] = React.useState<string>();
+  const [approving, setApproving] = React.useState<DiscountDraft | null>(null);
+  const [idempotencyKey, setKey] = React.useState(() => crypto.randomUUID());
+
+  async function apply(draft: DiscountDraft, token?: string) {
+    if (pending) return;
+    setPending(true);
+    setError(undefined);
+    const result = await setBookingDiscountAction(
+      { code, discount: draft },
+      { idempotencyKey, approvalToken: token },
+    );
+    setPending(false);
+    if (!result.ok) {
+      if (result.code === "approval_required") return setApproving(draft);
+      return setError(result.message);
+    }
+    toast.show("Descuento aplicado", "success");
+    setOpen(false);
+    setApproving(null);
+    setKey(crypto.randomUUID());
+    router.refresh();
+  }
+
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        Hacer un descuento
+      </Button>
+      <DiscountSheet
+        open={open && approving === null}
+        onOpenChange={setOpen}
+        lines={lines}
+        pending={pending}
+        error={error}
+        preview={async (draft) => {
+          const result = await previewBookingDiscountAction({ code, discount: draft });
+          return result.ok ? result.data : { error: result.message };
+        }}
+        onApply={(draft, needsAuthorization) =>
+          needsAuthorization ? setApproving(draft) : void apply(draft)
+        }
+      />
+      <ApprovalDialog
+        open={approving !== null}
+        kind="authorize"
+        title="Autorizar el descuento"
+        description="Necesitás la autorización de alguien con un tope mayor."
+        action="bookings.discount.set"
+        payload={{ code, discount: approving }}
+        onApproved={(token) => (approving ? apply(approving, token) : undefined)}
+        onCancel={() => setApproving(null)}
+      />
+    </>
   );
 }
