@@ -38,6 +38,7 @@ export const SYSTEM_FAQ_SECTIONS: readonly SystemFaqSection[] = [
   { key: "consent", name: "Consentimiento" },
   { key: "prices", name: "Precios y promociones" },
   { key: "booking", name: "Reservar" },
+  { key: "visit", name: "El día de la visita" },
 ];
 
 export const SYSTEM_FAQ: readonly SystemFaqDefinition[] = [
@@ -169,5 +170,29 @@ export const SYSTEM_FAQ: readonly SystemFaqDefinition[] = [
     question: "¿Puedo reservar para muchos chicos?",
     answer:
       "Por la web se reservan hasta **{{webMaxPersons}} personas** por reserva. Para un grupo más grande, escribinos por WhatsApp o acercate al local.",
+  },
+  // Etapa 4 (RS9): sección El día de la visita.
+  {
+    key: "visit.arrival",
+    section: "visit",
+    module: "bookings",
+    question: "¿Cuánto antes tengo que llegar?",
+    answer:
+      "Llegá **{{arrivalMinutes}} minutos antes** de tu horario (lo ves en tu reserva). El salto empieza en punto aunque llegues tarde, así que conviene estar antes para el ingreso.",
+  },
+  {
+    key: "visit.show",
+    section: "visit",
+    module: "bookings",
+    question: "¿Qué muestro en recepción?",
+    answer:
+      "El **código** o el **QR** de tu reserva: están en **Mi cuenta → Mis reservas**. Si a algún chico le falta firmar el consentimiento, firmalo antes desde el celular y llegás más rápido.",
+  },
+  {
+    key: "visit.socks",
+    section: "visit",
+    module: "bookings",
+    question: "¿Cómo retiro las medias que pagué?",
+    answer: "En recepción, cuando llegás: ahí elegís el **talle** y te las entregan.",
   },
 ];

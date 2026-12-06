@@ -54,6 +54,14 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
     position: 47,
   },
   {
+    href: "/admin/catalogo/venta-web",
+    icon: "Globe",
+    label: "Venta web",
+    group: "Catálogo",
+    permission: "catalog.web_pause",
+    position: 48,
+  },
+  {
     href: "/admin/clientes",
     icon: "Users",
     label: "Clientes",

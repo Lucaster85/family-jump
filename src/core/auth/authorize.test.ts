@@ -151,6 +151,7 @@ describe("catálogo de permisos", () => {
       "bookings.setup",
       "bookings.view",
       "catalog.manage",
+      "catalog.web_pause",
       "consents.collect",
       "customers.edit",
       "customers.link_approve",
@@ -211,6 +212,12 @@ describe("catálogo de permisos", () => {
       module: "bookings",
       allowsPin: true,
       defaultRoles: ["admin", "manager", "reception"],
+    });
+    // Pausa rápida de la venta web (RS9): siempre con PIN, admin y encargado, sin módulo.
+    expect(PERMISSIONS["catalog.web_pause"]).toMatchObject({
+      group: "Catálogo",
+      allowsPin: true,
+      defaultRoles: ["admin", "manager"],
     });
     // El primer permiso con valor: el tope de descuento por rol.
     expect(PERMISSIONS["bookings.discount"]).toMatchObject({

@@ -100,6 +100,14 @@ export const HELP_TOPICS: HelpTopic[] = [
     screens: [],
   },
   {
+    id: "pausar-la-venta-web",
+    category: "Catálogo",
+    title: "Pausar la venta web",
+    keywords: ["venta web", "pausar", "agotado", "medias", "talle", "pin", "reserva online"],
+    file: "pausar-la-venta-web.md",
+    screens: ["/admin/catalogo/venta-web"],
+  },
+  {
     id: "zonas-aforo-y-franjas",
     category: "Reservas",
     title: "Zonas, aforo y franjas",

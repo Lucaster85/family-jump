@@ -172,6 +172,15 @@ export const PERMISSIONS = {
     allowsPin: true,
     defaultRoles: ["admin", "manager"],
   }),
+  "catalog.web_pause": permission({
+    group: "Catálogo",
+    name: "Pausar la venta web",
+    description:
+      "Pausar o volver a vender por la web un producto o un talle (por ejemplo, cuando se agotan las medias). Siempre pide el PIN.",
+    hasValue: false,
+    allowsPin: true,
+    defaultRoles: ["admin", "manager"],
+  }),
   "legal.edit": permission({
     group: "Legales",
     name: "Editar textos legales",

@@ -5,7 +5,9 @@ import { nowUtc } from "../dates";
 import type { DbExecutor } from "../db/client";
 import { bookings, paymentIntents } from "../db/schema";
 import { getSetting } from "../settings/service";
+import { summarizeBookings } from "./board";
 import { releaseSlots } from "./capacity";
+import { updateBookingParticipants } from "./detail";
 import { createPaymentIntent } from "./payment";
 import { createBooking, type QuoteCartFn } from "./service";
 import type { BookingLineInput } from "./rules";
@@ -125,4 +127,42 @@ export async function releaseWebHold(db: DbExecutor, customerId: string, code: s
     .update(paymentIntents)
     .set({ status: "cancelled" })
     .where(and(eq(paymentIntents.bookingId, booking.id), eq(paymentIntents.status, "pending")));
+}
+
+/**
+ * "Mis reservas" (RS9): las reservas del cliente de la sesión, próximas (de la más cercana) y anteriores
+ * (de la más reciente). Solo las suyas.
+ */
+export async function listMyBookings(db: DbExecutor, customerId: string, now: Date = nowUtc()) {
+  const rows = await db
+    .select({ id: bookings.id, startsAt: bookings.startsAt, status: bookings.status })
+    .from(bookings)
+    .where(eq(bookings.customerId, customerId))
+    .limit(200);
+  const summaries = await summarizeBookings(
+    db,
+    rows.map((r) => r.id),
+  );
+  const all = rows.map((row) => summaries.get(row.id)!).filter(Boolean);
+  const upcoming = all
+    .filter((b) => b.startsAt >= now && b.status !== "cancelled" && b.status !== "expired")
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  const past = all
+    .filter((b) => !upcoming.includes(b))
+    .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime());
+  return { upcoming, past };
+}
+
+/** Cambia quiénes saltan de una reserva propia que todavía no empezó (solo chicos de su familia). */
+export async function updateMyBookingParticipants(
+  db: DbExecutor,
+  customerId: string,
+  code: string,
+  participantIds: readonly string[],
+  now: Date = nowUtc(),
+) {
+  const booking = await myBooking(db, customerId, code, true);
+  if (booking.startsAt <= now)
+    throw new BookingError("booking_started", "La reserva ya empezó: no se cambia.");
+  await updateBookingParticipants(db, booking, participantIds);
 }
