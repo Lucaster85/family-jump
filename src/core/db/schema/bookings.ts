@@ -8,7 +8,13 @@ import {
   uniqueIndex,
   varchar,
 } from "drizzle-orm/mysql-core";
-import { archivedColumn, auditColumns, idColumn, primaryKeyColumn } from "../columns";
+import {
+  archivedColumn,
+  auditColumns,
+  dateTimeColumn,
+  idColumn,
+  primaryKeyColumn,
+} from "../columns";
 import { products } from "./catalog";
 import { locations } from "./locations";
 
@@ -98,5 +104,65 @@ export const jumpProducts = mysqlTable(
   (table) => [
     uniqueIndex("jump_products_product_unique").on(table.productId),
     index("jump_products_zone_idx").on(table.zoneId),
+  ],
+);
+
+/**
+ * Franjas materializadas (paso RS2, U1 y U2): una por zona y por hora en punto, generadas desde el
+ * horario de apertura y las reglas de aforo. `occupied` lo escribe **solo** `src/core/bookings/capacity.ts`;
+ * `blocked_seats` sale de los bloqueos activos y se recalcula en la misma transacción que los cambia.
+ */
+export const timeSlots = mysqlTable(
+  "time_slots",
+  {
+    id: primaryKeyColumn(),
+    locationId: idColumn("location_id")
+      .notNull()
+      .references(() => locations.id),
+    zoneId: idColumn("zone_id")
+      .notNull()
+      .references(() => zones.id),
+    businessDate: date("business_date", { mode: "string" }).notNull(),
+    startsAt: dateTimeColumn("starts_at").notNull(),
+    endsAt: dateTimeColumn("ends_at").notNull(),
+    turnoverMinutes: int("turnover_minutes").notNull(),
+    capacity: int("capacity").notNull(),
+    blockedSeats: int("blocked_seats").notNull().default(0),
+    occupied: int("occupied").notNull().default(0),
+    /** Quedó afuera del horario pero tiene reservas: no se vende (A5). */
+    outsideHours: boolean("outside_hours").notNull().default(false),
+    ...auditColumns(),
+  },
+  (table) => [
+    uniqueIndex("time_slots_zone_start_unique").on(table.zoneId, table.startsAt),
+    index("time_slots_location_date_idx").on(table.locationId, table.businessDate),
+    index("time_slots_date_zone_idx").on(table.businessDate, table.zoneId),
+  ],
+);
+
+/**
+ * Bloqueos (A6): por sede, zona (vacía: todas), fechas y horas (vacías: todo el día). Con `seats`,
+ * restan lugares; sin `seats`, **cierran**. Levantar un bloqueo es archivarlo.
+ */
+export const slotBlocks = mysqlTable(
+  "slot_blocks",
+  {
+    id: primaryKeyColumn(),
+    locationId: idColumn("location_id")
+      .notNull()
+      .references(() => locations.id),
+    zoneId: idColumn("zone_id").references(() => zones.id),
+    dateFrom: date("date_from", { mode: "string" }).notNull(),
+    dateTo: date("date_to", { mode: "string" }).notNull(),
+    timeFrom: time("time_from"),
+    timeTo: time("time_to"),
+    seats: int("seats"),
+    reason: varchar("reason", { length: 120 }).notNull(),
+    archivedAt: archivedColumn(),
+    ...auditColumns(),
+  },
+  (table) => [
+    index("slot_blocks_location_idx").on(table.locationId, table.dateFrom),
+    index("slot_blocks_zone_idx").on(table.zoneId),
   ],
 );

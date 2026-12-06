@@ -32,14 +32,17 @@ describe("menú del sistema interno", () => {
 
   it("en un puesto con PIN no existe ninguna pantalla de administración (D4): solo lo que admite PIN", () => {
     const all = new Set(Object.keys(PERMISSIONS));
+    // Etapa 4: los bloqueos de franjas admiten PIN (bookings.capacity).
     expect(labels(buildMenu({ isSuperadmin: false, permissions: all, method: "pin" }))).toEqual([
       "Clientes",
       "Instituciones",
+      "Bloqueos",
       "Ayuda",
     ]);
     expect(labels(buildMenu({ isSuperadmin: true, permissions: all, method: "pin" }))).toEqual([
       "Clientes",
       "Instituciones",
+      "Bloqueos",
       "Ayuda",
     ]);
   });

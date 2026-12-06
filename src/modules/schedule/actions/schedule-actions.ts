@@ -3,6 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { audit, auditActorOf } from "@/core/audit";
+import { enqueueSlotSync, outsideHoursWarning } from "@/core/bookings";
 import { businessHours, calendarExceptions, holidays, locations } from "@/core/db/schema";
 import { HoursError, validateException, validateRanges } from "@/core/hours";
 import { newId } from "@/core/ids";
@@ -52,6 +53,7 @@ export const saveLocationAction = defineAction({
         entityId: id,
         after: values,
       });
+      await enqueueSlotSync(db, id);
       return { id };
     }
     const [before] = await db.select().from(locations).where(eq(locations.id, input.id)).limit(1);
@@ -71,6 +73,8 @@ export const saveLocationAction = defineAction({
       },
       after: values,
     });
+    // Una sede que se apaga deja de tener franjas (las que tienen reservas quedan fuera de horario).
+    await enqueueSlotSync(db, input.id);
     return { id: input.id };
   },
 });
@@ -121,6 +125,10 @@ export const saveDayHoursAction = defineAction({
       before: { weekday, ranges: before },
       after: { weekday, ranges: valid },
     });
+    // Etapa 4 (RS2): las franjas siguen al horario; se regeneran en segundo plano y se avisa si hay
+    // reservas que quedan afuera.
+    await enqueueSlotSync(db, locationId);
+    return { warning: await outsideHoursWarning(db, locationId) };
   },
 });
 
@@ -149,6 +157,7 @@ export const saveHolidayAction = defineAction({
         entityId: id,
         after: { date: input.date, name: input.name },
       });
+      await enqueueSlotSync(db);
       return { id };
     }
     const [before] = await db.select().from(holidays).where(eq(holidays.id, input.id)).limit(1);
@@ -165,6 +174,7 @@ export const saveHolidayAction = defineAction({
       before: { date: before.date, name: before.name },
       after: { date: input.date, name: input.name },
     });
+    await enqueueSlotSync(db);
     return { id: input.id };
   },
 });
@@ -185,6 +195,7 @@ export const deleteHolidayAction = defineAction({
       entityId: id,
       before: { date: before.date, name: before.name },
     });
+    await enqueueSlotSync(db);
   },
 });
 
@@ -256,7 +267,12 @@ export const saveCalendarExceptionAction = defineAction({
         : null,
       after: { date: input.date, ...values },
     });
-    return { id: id! };
+    await enqueueSlotSync(db, input.locationId);
+    const warning = await outsideHoursWarning(db, input.locationId, {
+      from: input.date,
+      to: input.date,
+    });
+    return { id: id!, warning };
   },
 });
 
@@ -282,5 +298,6 @@ export const deleteCalendarExceptionAction = defineAction({
       locationId,
       before: { date, type: before.type, opensAt: before.opensAt, closesAt: before.closesAt },
     });
+    await enqueueSlotSync(db, locationId);
   },
 });

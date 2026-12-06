@@ -129,6 +129,16 @@ export const PERMISSIONS = {
     allowsPin: false,
     defaultRoles: ["admin"],
   }),
+  "bookings.capacity": permission({
+    group: "Reservas",
+    name: "Bloquear franjas",
+    description:
+      "Bloquear o cerrar franjas (un evento privado, mantenimiento) y cerrar un día que ya tiene reservas.",
+    module: "bookings",
+    hasValue: false,
+    allowsPin: true,
+    defaultRoles: ["admin", "manager"],
+  }),
   "legal.edit": permission({
     group: "Legales",
     name: "Editar textos legales",

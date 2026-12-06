@@ -1,5 +1,6 @@
 // Íconos disponibles para las pantallas. `lucide-react` solo se importa acá, dentro de src/ui.
 export {
+  Ban,
   Building2,
   Calculator,
   CalendarDays,

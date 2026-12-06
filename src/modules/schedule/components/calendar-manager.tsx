@@ -85,7 +85,14 @@ export function CalendarManager({
     setError(undefined);
   }
 
-  const run = async (task: () => Promise<{ ok: boolean; message?: string }>, done: string) => {
+  const run = async (
+    task: () => Promise<{
+      ok: boolean;
+      message?: string;
+      data?: { warning?: string | null } | void;
+    }>,
+    done: string,
+  ) => {
     if (pending) return;
     setPending(true);
     const result = await task();
@@ -95,6 +102,9 @@ export function CalendarManager({
       return;
     }
     toast.show(done, "success");
+    // Etapa 4 (RS2): reservas en franjas que quedan fuera de horario.
+    const warning = result.data && "warning" in result.data ? result.data.warning : null;
+    if (warning) toast.show(warning, "error");
     setSheet(null);
     setRemoving(null);
     router.refresh();

@@ -35,6 +35,15 @@ export const ADMIN_MENU: readonly MenuEntry[] = [
     position: 46,
   },
   {
+    href: "/admin/reservas/bloqueos",
+    icon: "Ban",
+    label: "Bloqueos",
+    group: "Reservas",
+    permission: "bookings.capacity",
+    module: "bookings",
+    position: 47,
+  },
+  {
     href: "/admin/clientes",
     icon: "Users",
     label: "Clientes",

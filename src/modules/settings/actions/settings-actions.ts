@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { audit, auditActorOf } from "@/core/audit";
+import { enqueueSlotSync } from "@/core/bookings/sync";
 import { getDb, type Database } from "@/core/db/client";
 import { withTransaction } from "@/core/db/transaction";
 import { getSetting, setSetting, type SettingKey, type SettingValue } from "@/core/settings";
@@ -168,5 +169,33 @@ export const savePlatformAction = defineAction({
     await change(db, staff!, "platform.theme", theme);
     if (turnstileSiteKey !== undefined)
       await change(db, staff!, "platform.captcha", { turnstileSiteKey });
+  },
+});
+
+/**
+ * Reservas (etapa 4, sección 4.8 del plan): retención, horizonte, franja en curso, topes y avisos. Con
+ * el módulo de reservas prendido. Cambiar el horizonte regenera las franjas de todas las sedes.
+ */
+export const saveBookingsSettingsAction = defineAction({
+  name: "settings.saveBookings",
+  invalidatesWebContent: true,
+  access,
+  module: "bookings",
+  input: z.object({
+    holdMinutes: z.number(),
+    horizonDays: z.number(),
+    receptionCurrentSlotMinutes: z.number(),
+    webCurrentSlotMinutes: z.number(),
+    webMaxPersons: z.number(),
+    customerReprogramHoursBefore: z.number(),
+    customerReprogramMax: z.number(),
+    reminderHoursBefore: z.number(),
+    defaultArrivalMinutes: z.number(),
+  }),
+  transactional: true,
+  handler: async (value, { db, staff }) => {
+    const before = await getSetting("business.bookings");
+    await change(db, staff!, "business.bookings", value);
+    if (before.horizonDays !== value.horizonDays) await enqueueSlotSync(db);
   },
 });

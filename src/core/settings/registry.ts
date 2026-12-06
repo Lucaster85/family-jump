@@ -119,6 +119,36 @@ export const SETTINGS = {
     label: "Web pública",
     description: "Botón de reserva, botón flotante de WhatsApp y nota del pie de la web.",
   }),
+  "business.bookings": define({
+    scope: "business",
+    name: "bookings",
+    // Valores iniciales de la etapa 4 (sección 4.8 del plan; `18`, 2.4, 2.5, 2.6 y 2.13).
+    schema: z.object({
+      holdMinutes: z.number().int().min(5).max(60),
+      horizonDays: z.number().int().min(14).max(365),
+      receptionCurrentSlotMinutes: z.number().int().min(0).max(50),
+      webCurrentSlotMinutes: z.number().int().min(0).max(50),
+      webMaxPersons: z.number().int().min(1).max(100),
+      customerReprogramHoursBefore: z.number().int().min(0).max(168),
+      customerReprogramMax: z.number().int().min(0).max(5),
+      reminderHoursBefore: z.number().int().min(2).max(72),
+      defaultArrivalMinutes: z.number().int().min(0).max(60),
+    }),
+    defaultValue: {
+      holdMinutes: 15,
+      horizonDays: 90,
+      receptionCurrentSlotMinutes: 20,
+      webCurrentSlotMinutes: 0,
+      webMaxPersons: 20,
+      customerReprogramHoursBefore: 24,
+      customerReprogramMax: 2,
+      reminderHoursBefore: 24,
+      defaultArrivalMinutes: 15,
+    },
+    label: "Reservas",
+    description:
+      "Retención de la reserva web, horizonte, franja en curso, tope de personas y avisos.",
+  }),
   "business.security": define({
     scope: "business",
     name: "security",

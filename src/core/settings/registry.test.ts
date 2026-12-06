@@ -15,9 +15,10 @@ describe("registro de configuración", () => {
     }
   });
 
-  it("tiene las claves de la etapa 0", () => {
+  it("tiene las claves de la etapa 0 y la de reservas de la etapa 4", () => {
     expect(entries.map(([key]) => key).sort()).toEqual(
       [
+        "business.bookings",
         "business.brand",
         "business.contact",
         "business.identity",
@@ -29,6 +30,33 @@ describe("registro de configuración", () => {
         "platform.theme",
       ].sort(),
     );
+  });
+
+  it("reservas: los valores iniciales del plan de la etapa 4 (sección 4.8) y sus rangos", () => {
+    const { schema, defaultValue } = SETTINGS["business.bookings"];
+    expect(defaultValue).toEqual({
+      holdMinutes: 15,
+      horizonDays: 90,
+      receptionCurrentSlotMinutes: 20,
+      webCurrentSlotMinutes: 0,
+      webMaxPersons: 20,
+      customerReprogramHoursBefore: 24,
+      customerReprogramMax: 2,
+      reminderHoursBefore: 24,
+      defaultArrivalMinutes: 15,
+    });
+    for (const [key, bad] of [
+      ["holdMinutes", 4],
+      ["holdMinutes", 61],
+      ["horizonDays", 13],
+      ["horizonDays", 366],
+      ["receptionCurrentSlotMinutes", 51],
+      ["webMaxPersons", 0],
+      ["customerReprogramMax", 6],
+      ["reminderHoursBefore", 1],
+      ["defaultArrivalMinutes", 61],
+    ] as const)
+      expect(schema.safeParse({ ...defaultValue, [key]: bad }).success, key).toBe(false);
   });
 
   it("cada valor por defecto cumple su propio esquema", () => {

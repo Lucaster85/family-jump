@@ -12,7 +12,8 @@ import {
   PRODUCT_TYPE_LABELS,
 } from "@/core/catalog";
 import { businessTimeZone } from "@/core/hours";
-import { DEFAULT_ARRIVAL_MINUTES, getJumpConfig, requireZone } from "@/core/bookings";
+import { getJumpConfig, requireZone } from "@/core/bookings";
+import { getSetting } from "@/core/settings";
 import { isModuleEnabled } from "@/core/modules";
 import { businessDate, formatDateTime, nowUtc } from "@/core/dates";
 import { ProductDetail } from "@/modules/catalog/components/product-detail";
@@ -107,9 +108,10 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
 /** La configuración de salto (etapa 4, RS1): el tipo `timed_service` solo existe con `bookings` prendido. */
 async function loadJump(productId: string) {
   const db = getActionRuntime().getDb();
-  const [row, consentsEnabled] = await Promise.all([
+  const [row, consentsEnabled, settings] = await Promise.all([
     getJumpConfig(db, productId),
     isModuleEnabled("consents"),
+    getSetting("business.bookings"),
   ]);
   const zoneName = row
     ? await requireZone(db, row.zoneId).then(
@@ -130,7 +132,7 @@ async function loadJump(productId: string) {
           maxAge: row.maxAge,
         }
       : null,
-    defaultArrivalMinutes: DEFAULT_ARRIVAL_MINUTES,
+    defaultArrivalMinutes: settings.defaultArrivalMinutes,
     consentsEnabled,
   };
 }

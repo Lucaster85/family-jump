@@ -1,5 +1,7 @@
 import { listActiveLocations } from "@/core/catalog";
-import { listSlotTemplates, listZones } from "@/core/bookings";
+import { getSlotsPreview, listSlotTemplates, listZones, locationTimeZone } from "@/core/bookings";
+import { businessDate, nowUtc } from "@/core/dates";
+import { SlotsPreview } from "@/modules/bookings/components/slots-preview";
 import { ZonesManager } from "@/modules/bookings/components/zones-manager";
 import { requirePermission } from "@/modules/_shared/guard";
 import { getActionRuntime } from "@/modules/_shared/runtime";
@@ -38,6 +40,8 @@ export default async function ZonesPage({
   const zones = await listZones(db, location.id);
   const selected = zones.find((zone) => zone.id === zona) ?? null;
   const templates = selected ? await listSlotTemplates(db, selected.id) : [];
+  const today = businessDate(nowUtc(), await locationTimeZone(db, location.id));
+  const preview = selected ? await getSlotsPreview(db, selected.id, today) : null;
   return (
     <>
       {header}
@@ -47,6 +51,11 @@ export default async function ZonesPage({
         zones={zones}
         selected={selected}
         templates={templates}
+        slotsPreview={
+          selected && preview ? (
+            <SlotsPreview key={selected.id} zoneId={selected.id} initial={preview} today={today} />
+          ) : undefined
+        }
       />
     </>
   );
