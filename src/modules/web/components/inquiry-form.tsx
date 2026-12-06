@@ -1,47 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Button, Card, CardText, CardTitle, TextField } from "@/ui";
+import { Button, Card, CardText, CardTitle, TextField, loadTurnstile } from "@/ui";
 import { submitInquiryAction } from "../actions/inquiry-actions";
-
-interface TurnstileApi {
-  render: (
-    container: HTMLElement,
-    options: {
-      sitekey: string;
-      callback: (token: string) => void;
-      "expired-callback": () => void;
-      "error-callback": () => void;
-    },
-  ) => string;
-  reset: (widgetId?: string) => void;
-  remove: (widgetId?: string) => void;
-}
-declare global {
-  interface Window {
-    turnstile?: TurnstileApi;
-  }
-}
-
-const SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-
-/** Carga el script de Turnstile una sola vez. Lo agrega un script que ya es de confianza (`strict-dynamic`). */
-function loadTurnstile(): Promise<TurnstileApi> {
-  return new Promise((resolve, reject) => {
-    if (window.turnstile) return resolve(window.turnstile);
-    let script = document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT_SRC}"]`);
-    if (!script) {
-      script = document.createElement("script");
-      script.src = SCRIPT_SRC;
-      script.async = true;
-      document.head.appendChild(script);
-    }
-    script.addEventListener("load", () =>
-      window.turnstile ? resolve(window.turnstile) : reject(new Error("Turnstile no cargó")),
-    );
-    script.addEventListener("error", () => reject(new Error("Turnstile no cargó")));
-  });
-}
 
 /**
  * Formulario de consulta de la web. Lleva un campo trampa (invisible para las personas) y la

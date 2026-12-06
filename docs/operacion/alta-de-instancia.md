@@ -15,6 +15,7 @@ Resumen: se arma la infraestructura a mano (Railway, R2, Google, GitHub, DNS), s
 4. **Secretos del backup en GitHub:** crear el **ambiente** del cliente (*Settings → Environments*) con `BACKUP_DB_HOST`, `BACKUP_DB_PORT`, `BACKUP_DB_USER`, `BACKUP_DB_PASSWORD`, `BACKUP_DB_NAME`, `BACKUP_ENCRYPTION_KEY`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y `R2_PRIVATE_BUCKET`, y sumar el ambiente a `matrix.environment` en `daily-backup.yml` y `restore-test.yml` (ver `backups.md`).
 5. **DNS:** apuntar el dominio del cliente al servicio `web` de Railway.
 6. **Email (cuando exista el servicio):** el dominio verificado en el proveedor y las variables `EMAIL_PROVIDER=resend`, `RESEND_API_KEY` y `EMAIL_FROM`. Mientras tanto queda `EMAIL_PROVIDER=none` y en producción solo se ofrece el ingreso con Google (D14).
+7. **Pago de la reserva web (etapa 4):** `PAYMENT_PROVIDER=none` (la reserva online no se ofrece y la web lleva a reservar por WhatsApp o en el local). `fake` es un pago **simulado**, solo para los ambientes `local` y `test`: con `APP_ENV=production` la app no arranca. Mercado Pago llega en la etapa 5. En producción, la reserva online además exige la protección contra robots (`TURNSTILE_SECRET_KEY` y la clave pública en Plataforma).
 
 ## 2. Variables del servicio `web` y del `worker`
 

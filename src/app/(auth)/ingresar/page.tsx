@@ -7,15 +7,25 @@ import { getAuthFlags } from "@/modules/customer-auth/queries/flags";
 
 export const metadata = { title: "Ingresar" };
 
-export default async function SignInPage() {
+/** Solo direcciones del propio sitio (nunca a otro dominio): por ejemplo, `/reservar`. */
+function safeNext(value: string | undefined): string {
+  return value && /^\/[a-z0-9/_-]*$/i.test(value) && !value.startsWith("//") ? value : "/cuenta";
+}
+
+export default async function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ volver?: string }>;
+}) {
   const flags = await getAuthFlags();
+  const next = safeNext((await searchParams).volver);
   return (
     <AuthFrame title="Ingresar" brandName={await getBusinessName()}>
-      {flags.googleAvailable ? <GoogleButton /> : null}
+      {flags.googleAvailable ? <GoogleButton next={next} /> : null}
       {flags.googleAvailable && flags.emailAvailable ? (
         <p className="text-center text-sm text-muted-foreground">o con tu email</p>
       ) : null}
-      {flags.emailAvailable ? <SignInForm recoveryAvailable /> : null}
+      {flags.emailAvailable ? <SignInForm recoveryAvailable next={next} /> : null}
       {!flags.googleAvailable && !flags.emailAvailable ? (
         <p role="status" className="text-center text-base text-muted-foreground">
           El ingreso no está disponible por el momento.

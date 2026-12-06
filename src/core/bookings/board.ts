@@ -8,6 +8,7 @@ import {
   bookingSlotAllocations,
   customers,
   locations,
+  payments,
   saleItems,
   sales,
   timeSlots,
@@ -45,15 +46,24 @@ export interface BookingSummary {
   startsAt: Date;
 }
 
-/** Cobros de unas reservas (la tabla de cobros llega con la reserva web, RS8). */
+/** Cobros de unas reservas. */
 export type PaymentsOf = (
   db: DbExecutor,
   bookingIds: readonly string[],
 ) => Promise<{ bookingId: string; amount: string }[]>;
-let paymentsOf: PaymentsOf = async () => [];
-/** Lo registra el pago (RS8). */
-export function setPaymentsReader(reader: PaymentsOf) {
-  paymentsOf = reader;
+/** Los cobros de unas reservas, de la tabla de cobros (RS8). */
+const readPayments: PaymentsOf = async (db, bookingIds) => {
+  if (bookingIds.length === 0) return [];
+  const rows = await db
+    .select({ bookingId: payments.bookingId, amount: payments.amount })
+    .from(payments)
+    .where(inArray(payments.bookingId, [...bookingIds]));
+  return rows.map((row) => ({ bookingId: row.bookingId ?? "", amount: row.amount }));
+};
+let paymentsOf: PaymentsOf = readPayments;
+/** Solo para las pruebas: simula cobros. Sin argumento, vuelve a la tabla de cobros. */
+export function setPaymentsReader(reader?: PaymentsOf) {
+  paymentsOf = reader ?? readPayments;
 }
 
 /** Los cobros de unas reservas (vacío hasta que exista el pago, RS8). */

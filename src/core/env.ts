@@ -35,11 +35,21 @@ const envSchema = z
     R2_PRIVATE_BUCKET: optionalText,
     SENTRY_DSN: optionalText,
     TURNSTILE_SECRET_KEY: optionalText,
+    /** Pago de la reserva web (etapa 4): `none` (no se ofrece) o `fake` (simulado, solo local y test). */
+    PAYMENT_PROVIDER: z.enum(["none", "fake"]).default("none"),
     TEST_ACCESS_USER: optionalText,
     TEST_ACCESS_PASSWORD: optionalText,
     TEST_EMAIL_REDIRECT: optionalText,
   })
   .superRefine((env, ctx) => {
+    // El pago simulado nunca en producción: la app no arranca (plan de la etapa 4, sección 4.6).
+    if (env.PAYMENT_PROVIDER === "fake" && env.APP_ENV === "production") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["PAYMENT_PROVIDER"],
+        message: "fake (pago simulado) solo se permite con APP_ENV=local o test",
+      });
+    }
     if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
       ctx.addIssue({
         code: "custom",

@@ -45,8 +45,8 @@ describe("estructura: el libro de ventas solo se agrega", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("ventas, líneas y descuentos están en APPEND_ONLY_TABLES", () => {
-    for (const table of ["sales", "sale_items", "sale_discounts"])
+  it("ventas, líneas, descuentos y cobros están en APPEND_ONLY_TABLES", () => {
+    for (const table of ["sales", "sale_items", "sale_discounts", "payments"])
       expect(APPEND_ONLY_TABLES as readonly string[]).toContain(table);
   });
 });

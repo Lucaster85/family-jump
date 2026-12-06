@@ -41,7 +41,7 @@ beforeEach(async () => {
   await truncateAll(testDb);
   await applyPermissionDefaults(db);
   clearSettingsCache();
-  setPaymentsReader(async () => []);
+  setPaymentsReader();
   session = null;
   setActionRuntime({
     getDb: () => db,
@@ -58,7 +58,7 @@ beforeEach(async () => {
 });
 afterAll(async () => {
   setActionRuntime();
-  setPaymentsReader(async () => []);
+  setPaymentsReader();
   await testDb.pool.end();
 });
 

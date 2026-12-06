@@ -7,6 +7,7 @@ import {
   bookings,
   bookingSlotAllocations,
   locations,
+  paymentIntents,
   timeSlots,
   zones,
 } from "../db/schema";
@@ -111,13 +112,6 @@ async function releaseLocked(db: DbExecutor, bookingIds: readonly string[]) {
     );
 }
 
-/** Hook para que el pago (RS8) venza el intento de una retención que vence. */
-type OnHoldExpired = (db: DbExecutor, bookingIds: readonly string[], now: Date) => Promise<void>;
-const holdExpiredHooks: OnHoldExpired[] = [];
-export function onHoldExpired(hook: OnHoldExpired) {
-  if (!holdExpiredHooks.includes(hook)) holdExpiredHooks.push(hook);
-}
-
 /**
  * Vence reservas retenidas: libera sus franjas y pasan a `expired`. No tienen venta (la venta web nace al
  * aprobarse el pago), así que no hay nada que acreditar.
@@ -147,7 +141,11 @@ export async function expireHeldBookings(
     .update(bookings)
     .set({ status: "expired", expiredAt: now })
     .where(inArray(bookings.id, ids));
-  for (const hook of holdExpiredHooks) await hook(db, ids, now);
+  // Su intento de pago pendiente vence con ella (RS8).
+  await db
+    .update(paymentIntents)
+    .set({ status: "expired" })
+    .where(and(inArray(paymentIntents.bookingId, ids), eq(paymentIntents.status, "pending")));
   return ids.length;
 }
 

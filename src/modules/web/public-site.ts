@@ -1,3 +1,4 @@
+import { onlineBookingAvailable } from "@/core/bookings/payment";
 import { cache } from "react";
 import { publicLegalLinks } from "@/core/consents";
 import { getDb } from "@/core/db/client";
@@ -72,7 +73,9 @@ export const getPublicSite = cache(async (): Promise<PublicFrameData> => {
       const ranges = primary?.ranges ?? [];
 
       const address = contact.address || primary?.address || "";
-      const bookingUrl = safeLink(web.bookingUrl);
+      // A20 (etapa 4): la dirección cargada por el local, o la reserva online si está disponible.
+      const bookingUrl =
+        safeLink(web.bookingUrl) ?? ((await onlineBookingAvailable()) ? "/reservar" : null);
       const whatsapp = whatsappLink(contact.whatsapp);
       const socials = [
         { label: "Instagram", href: socialLink("instagram", social.instagram) },

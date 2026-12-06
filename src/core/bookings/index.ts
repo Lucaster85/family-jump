@@ -13,3 +13,6 @@ export * from "./service";
 export * from "./board";
 export * from "./detail";
 export * from "./rebill";
+export * from "./payment";
+export * from "./web";
+export * from "./countdown";

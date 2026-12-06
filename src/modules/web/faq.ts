@@ -16,16 +16,22 @@ async function consentValidityText(): Promise<string> {
 
 /** Las preguntas nuestras que corresponde mostrar hoy, con los marcadores ya completados. */
 export async function resolveSystemFaq(): Promise<SystemFaq[]> {
-  const [identity, security, modules] = await Promise.all([
+  const [identity, security, modules, bookings] = await Promise.all([
     getSetting("business.identity"),
     getSetting("business.security"),
     enabledModules(),
+    getSetting("business.bookings"),
   ]);
   const values = {
     businessName: identity.name,
     passwordMinLength: String(security.passwordMinLength),
     otpMinutes: String(Math.round(OTP_EXPIRES_SECONDS / 60)),
     consentValidity: modules.includes("consents") ? await consentValidityText() : "",
+    // Etapa 4: las respuestas de reservas leen la configuración (nunca dicen algo distinto).
+    holdMinutes: String(bookings.holdMinutes),
+    arrivalMinutes: String(bookings.defaultArrivalMinutes),
+    reprogramHours: String(bookings.customerReprogramHoursBefore),
+    webMaxPersons: String(bookings.webMaxPersons),
   };
   const emailAuth = emailAuthAvailable(getEnv());
   return SYSTEM_FAQ.filter(

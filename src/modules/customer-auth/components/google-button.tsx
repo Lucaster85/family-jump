@@ -5,7 +5,7 @@ import { Button } from "@/ui";
 import { authClient } from "../auth-client";
 
 /** "Continuar con Google": un toque. Es el botón principal del ingreso de clientes. */
-export function GoogleButton() {
+export function GoogleButton({ next = "/cuenta" }: { next?: string } = {}) {
   const [pending, setPending] = React.useState(false);
   return (
     <Button
@@ -14,7 +14,7 @@ export function GoogleButton() {
       disabled={pending}
       onClick={async () => {
         setPending(true);
-        await authClient.signIn.social({ provider: "google", callbackURL: "/cuenta" });
+        await authClient.signIn.social({ provider: "google", callbackURL: next });
         setPending(false);
       }}
     >

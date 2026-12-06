@@ -17,6 +17,11 @@ export const FAQ_TOKENS = {
   otpMinutes: "Minutos que vale el código de verificación del email",
   consentValidity:
     "Cada cuánto se vuelve a firmar el deslinde para saltar: 'una vez por año', 'cada N días' o 'solo cuando cambia el texto'",
+  holdMinutes: "Minutos para pagar una reserva web (configuración de reservas)",
+  arrivalMinutes: "Minutos de llegada anticipada que propone un salto (configuración de reservas)",
+  reprogramHours:
+    "Hasta cuántas horas antes el cliente cambia el día u hora (configuración de reservas)",
+  webMaxPersons: "Personas por reserva web (configuración de reservas)",
 } as const;
 
 export type FaqToken = keyof typeof FAQ_TOKENS;
@@ -32,6 +37,7 @@ export const SYSTEM_FAQ_SECTIONS: readonly SystemFaqSection[] = [
   { key: "account", name: "Cuenta" },
   { key: "consent", name: "Consentimiento" },
   { key: "prices", name: "Precios y promociones" },
+  { key: "booking", name: "Reservar" },
 ];
 
 export const SYSTEM_FAQ: readonly SystemFaqDefinition[] = [
@@ -122,5 +128,46 @@ export const SYSTEM_FAQ: readonly SystemFaqDefinition[] = [
     question: "¿Cómo se aplican las promociones?",
     answer:
       "Se aplican solas cuando comprás para un día y un horario en que valen; no hace falta ningún código. Lo que cuenta es el día y la hora de la visita, no cuándo comprás. Antes de pagar ves el descuento.",
+  },
+  // Etapa 4 (RS8): sección Reservar (módulo de reservas).
+  {
+    key: "booking.how",
+    section: "booking",
+    module: "bookings",
+    question: "¿Cómo reservo?",
+    answer:
+      "Tocá **Reservar**, elegí qué y cuántos, el **día** (los días con lugar están en color) y la **hora**: cada hora muestra su total, porque el precio cambia según el día y el horario. Podés sumar medias. Para reservar tenés que **entrar con tu cuenta**; después decís quiénes saltan (es opcional) y tocás **Reservar y pagar**.",
+  },
+  {
+    key: "booking.pay_time",
+    section: "booking",
+    module: "bookings",
+    question: "¿Cuánto tiempo tengo para pagar?",
+    answer:
+      "Cuando tocás **Reservar y pagar**, el lugar queda guardado **{{holdMinutes}} minutos** mientras pagás. Si en ese tiempo no se paga, el lugar se libera y podés volver a reservar.",
+  },
+  {
+    key: "booking.socks",
+    section: "booking",
+    module: "bookings",
+    question: "¿Cómo sumo medias?",
+    answer:
+      "En el paso **¿Sumás medias?** elegís cuántos pares querés. El **talle** lo elegís al llegar, en recepción.",
+  },
+  {
+    key: "booking.who",
+    section: "booking",
+    module: "bookings",
+    question: "¿Tengo que decir quién salta?",
+    answer:
+      "No hace falta: podés elegir a los chicos de tu familia al reservar o decirlo en recepción. Lo que sí hace falta es que cada chico tenga el **consentimiento** firmado antes de saltar.",
+  },
+  {
+    key: "booking.many",
+    section: "booking",
+    module: "bookings",
+    question: "¿Puedo reservar para muchos chicos?",
+    answer:
+      "Por la web se reservan hasta **{{webMaxPersons}} personas** por reserva. Para un grupo más grande, escribinos por WhatsApp o acercate al local.",
   },
 ];
