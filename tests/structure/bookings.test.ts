@@ -70,3 +70,14 @@ describe("estructura: el aforo se toca en un solo lugar", () => {
     }
   });
 });
+
+describe("estructura: con el módulo apagado, las acciones del cliente no existen", () => {
+  it("toda acción de reservas para clientes declara el módulo (las del personal lo traen en el permiso)", () => {
+    const dir = path.join(root, "src/modules/bookings/actions");
+    for (const file of readdirSync(dir)) {
+      const source = readFileSync(path.join(dir, file), "utf8");
+      for (const match of source.matchAll(/kind: "customer" \},\n(.*)\n/g))
+        expect(match[1].trim(), file).toBe('module: "bookings",');
+    }
+  });
+});

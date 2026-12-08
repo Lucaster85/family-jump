@@ -281,6 +281,25 @@ Es la pieza más delicada de la entrega 1.
 
 - **Llegada** (decidido por el usuario): la hora de salto **arranca en punto** aunque la familia llegue tarde; la familia tiene que estar **15 minutos antes** (configurable: `jump_products` guarda los minutos de llegada anticipada, y la web y la confirmación lo avisan).
 
+### 6.2.a. Cómo quedó en la base (etapa 4, 2026-12-08)
+
+Donde difiere de lo de arriba, manda esto:
+
+| Tabla | Columnas |
+|---|---|
+| `zones` | `location_id`, `name`, `capacity`, `turnover_minutes`, `color`, `position`, `archived_at`. **Sin edades:** las edades van en el salto |
+| `slot_templates` (reglas de aforo) | Una **lista ordenada** por zona (la primera que vale, gana): `weekdays`, `time_from`, `time_to`, `date_from`, `date_to`, `holiday_mode`, `capacity`, `turnover_minutes`, `position`. Las franjas salen de los **horarios del local**; la regla solo cambia capacidad o recambio |
+| `jump_products` | `product_id` (única), `zone_id`, `slot_count`, `persons_per_unit`, `requires_consent`, `arrival_minutes`, `min_age`, `max_age`. Sin fechas de venta ni uso exclusivo (bloque E) |
+| `time_slots` | `location_id`, `zone_id`, `business_date`, `starts_at`, `ends_at`, `turnover_minutes`, `capacity`, `blocked_seats`, `occupied`, `outside_hours`. Única por zona e inicio; **solo `src/core/bookings/capacity.ts` escribe `occupied`** |
+| `slot_blocks` | `location_id`, `zone_id` (vacía: todas), `date_from`, `date_to`, `time_from`, `time_to`, `seats` (vacío: cierre), `reason`, `archived_at` |
+| `bookings` | `code`, `location_id`, `customer_id`, `organization_id`, `channel`, `status`, `held_until`, `starts_at`, `business_date`, `persons`, `quote_snapshot`, `notes`, `cancelled_at`, `cancel_reason`, `expired_at`, `reprogram_count`, `customer_reprogram_count` |
+| `booking_items` | `booking_id`, `product_id`, `zone_id`, `starts_at`, `ends_at`, `slot_count`, `persons`, `status`. Sin `sale_item_id` (la venta puede cambiar; se busca por la reserva). Los adicionales (medias) no son ítems: viven en la venta |
+| `booking_participants` | `booking_id`, `participant_id`. El check-in, la pulsera y los anónimos llegan con el bloque A |
+| `payment_intents` | El intento de pago web: `booking_id`, `amount`, `provider`, `status`, `provider_payment_id`, `checkout_url`, `expires_at`. Cambia de estado y **no es dinero** |
+| `payments` | Cobros, **solo se agregan**: `sale_id`, `booking_id`, `payment_intent_id`, `amount`, `is_deposit`, `method`, `provider`, `provider_payment_id`, `business_date`, `paid_at`. Sin estado: uno equivocado se compensa con otro opuesto |
+
+**El saldo no se guarda:** es la suma de los documentos de la reserva (las notas de crédito restan) menos la de sus cobros ("A cobrar", "Pagada", "A devolver" o "Sin cargo"). `confirmed` significa **lugar asegurado**, esté pagada o no. En la sección 8.2, de `payments` existen por ahora solo las columnas de arriba; los avisos de Mercado Pago, las devoluciones y la conciliación son de la etapa 5.
+
 ### 6.2.b. Tablero visual de franjas y aforo (decidido por el usuario: tiene que ser bueno y visual)
 
 No requiere tablas nuevas: sale de `time_slots`, `booking_slot_allocations` y `booking_participants`. Propuesta de contenido, a bajar a diseño con las capturas de referencia del usuario (`design-references/`):

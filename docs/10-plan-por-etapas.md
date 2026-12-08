@@ -167,7 +167,7 @@ Las tareas 1.1 y 1.2 (**diseño y tema**) las necesita la reserva web, así que 
 | 4.9 | Avisos: confirmación, recordatorio, "llegá 15 minutos antes" | M |
 | 4.10 | **Cierre de un día con reservas**: aviso a los clientes y reprogramación o devolución en bloque | M |
 
-**Plan de ejecución:** `etapas/etapa-4-reservas-y-aforo.md` (**aprobado el 2026-12-05**; trece pasos, RS1 a RS13). **Suma la tarea 5.1** (ventas, líneas y descuentos, L), que se adelanta de la etapa 5 porque la reserva crea su venta en la misma transacción; el pago web usa un proveedor simulado hasta que la etapa 5 conecte Mercado Pago. Las ventas se registran **como en un sistema contable** (nunca se modifican; se corrigen con notas de crédito). Calendario: ≈ 3,8 semanas para la etapa 4 y ≈ 1,1 para la 5; el total no cambia.
+**Plan de ejecución:** `etapas/etapa-4-reservas-y-aforo.md` (aprobado el 2026-12-05; trece pasos, RS1 a RS13; **ejecutada el 2026-12-08**, falta la suite completa que corre el usuario). **Suma la tarea 5.1** (ventas, líneas y descuentos, L), que se adelanta de la etapa 5 porque la reserva crea su venta en la misma transacción; el pago web usa un proveedor simulado hasta que la etapa 5 conecte Mercado Pago. Las ventas se registran **como en un sistema contable** (nunca se modifican; se corrigen con notas de crédito). Calendario: ≈ 3,8 semanas para la etapa 4 y ≈ 1,1 para la 5; el total no cambia.
 
 **Heredado de la etapa 3** (decidido por el usuario el 2026-12-05, `etapas/etapa-3-catalogo-precios-y-promociones.md`, punto 3 de la sección 2.3): la **pantalla rápida del encargado para pausar la venta web de un producto o apagar un talle**, con permiso propio y PIN, se construye con la reserva web (tarea 4.4). En la etapa 3 lo hace el admin desde el producto.
 

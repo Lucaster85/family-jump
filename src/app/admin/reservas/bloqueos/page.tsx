@@ -22,8 +22,14 @@ export default async function BlocksPage({
 }) {
   await requirePermission("bookings.capacity");
   const { sede, estado, fecha, desde, zona } = await searchParams;
-  const db = getActionRuntime().getDb();
-  const locations = await listActiveLocations(db);
+  const runtime = getActionRuntime();
+  const db = runtime.getDb();
+  const session = await runtime.getStaffSession();
+  const all = await listActiveLocations(db);
+  // Solo las sedes donde trabaja quien opera (el superadmin, todas).
+  const locations = session?.isSuperadmin
+    ? all
+    : all.filter((l) => session?.locationIds.includes(l.id));
   const header = (
     <PageHeader
       title="Bloqueos"
@@ -36,7 +42,7 @@ export default async function BlocksPage({
     return (
       <>
         {header}
-        <EmptyState title="Primero cargá una sede" />
+        <EmptyState title={all.length ? "No tenés una sede asignada" : "Primero cargá una sede"} />
       </>
     );
   const state = estado === "levantados" ? "lifted" : "active";

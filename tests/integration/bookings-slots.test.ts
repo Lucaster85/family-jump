@@ -39,13 +39,13 @@ const { db } = testDb;
 let session: StaffSession | null = null;
 let modules: string[] = ["bookings"];
 
-async function as(roleKey: string) {
+async function as(roleKey: string, ...locationIds: string[]) {
   session = {
     staffMemberId: await makeStaff(db, roleKey),
     userId: newId(),
     isSuperadmin: false,
     method: "password",
-    locationIds: [],
+    locationIds,
   };
 }
 
@@ -305,7 +305,7 @@ describe("bloqueos", () => {
   it("20 lugares de 15 a 17 dejan 40 libres en las de 15 y 16; levantarlo los devuelve; queda en la auditoría", async () => {
     const { location, zone } = await park();
     await runSlotSync(db, location, { now: MONDAY, ...week });
-    await as("manager");
+    await as("manager", location);
     const saved = await saveSlotBlockAction(block(location));
     if (!saved.ok) throw new Error(saved.message);
     expect(saved.data.warning).toBeNull();
@@ -325,7 +325,7 @@ describe("bloqueos", () => {
     const saturday = await slotsOf(zone, "2027-03-06");
     for (const slot of saturday.slice(5, 8))
       await db.update(timeSlots).set({ occupied: 3 }).where(eq(timeSlots.id, slot.id));
-    await as("admin");
+    await as("admin", location);
     const saved = await saveSlotBlockAction(
       block(location, { zoneId: zone, timeFrom: "", timeTo: "", seats: null }),
     );
@@ -338,12 +338,12 @@ describe("bloqueos", () => {
 
   it("solo con bookings.capacity (recepción no) y con el módulo prendido", async () => {
     const { location } = await park();
-    await as("reception");
+    await as("reception", location);
     expect(await saveSlotBlockAction(block(location))).toMatchObject({
       ok: false,
       code: "unauthorized",
     });
-    await as("admin");
+    await as("admin", location);
     modules = [];
     expect(await saveSlotBlockAction(block(location))).toMatchObject({
       ok: false,
@@ -355,7 +355,7 @@ describe("bloqueos", () => {
     const { location } = await park();
     const other = await makeLocation(db);
     const foreign = await makeZone(db, other);
-    await as("admin");
+    await as("admin", location);
     expect(await saveSlotBlockAction(block(location, { zoneId: foreign }))).toMatchObject({
       ok: false,
       code: "zone_not_found",

@@ -173,6 +173,8 @@ El plan de contingencia del local es trabajar con los celulares y sus datos móv
 5. **Una acción hecha sin conexión falla con un mensaje claro.** No se guarda para mandarla después (no hay modo sin conexión, `13`). Si la persona reintenta, la clave de doble envío evita que se procese dos veces (`09`, sección 2.8).
 6. **Un solo mecanismo para toda la app:** una única pieza que consulta, reintenta y muestra el estado de conexión, y un único indicador visual. Se construye con la primera pantalla en vivo (el tablero de aforo, tarea 4.8) y la usan todas las demás.
 
+**Construida en la etapa 4** (2026-12-08): `useLiveQuery` y `LiveStatus` en `src/ui`; las usan el tablero de reservas y la pantalla final de la reserva web.
+
 ### Para la pantalla de cocina (entrega 2)
 
 Propuesta, a decidir en el plan de la entrega 2: **eventos enviados por el servidor (SSE) en lugar de websockets.**

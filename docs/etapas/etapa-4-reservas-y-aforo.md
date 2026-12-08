@@ -452,6 +452,28 @@ Revisión de seguridad **del código nuevo** (`14`, secciones 2.1, 3, 4, 5 y 9),
 
 **Documentos que se actualizan al cerrar** (o en el paso que corresponda): `09` (columnas físicas que difieran del modelo en 6 y 8.1; zonas sin edades (las edades van en el salto); reglas de aforo como lista ordenada; `confirmed` = lugar asegurado; 2.6 y 2.8 con el libro de ventas que solo se agrega y las notas de crédito internas; 7.b con la entrega de las medias en un registro del bloque A; `payment_intents` y `payments`; el saldo calculado), `14` (estado de la etapa 4; la sección 8 no cambia: las tablas de dinero ya no se modifican), `15` (permisos de la etapa 4 en la sección 7 y el primer permiso con valor), `17` (3.3, preguntas cargadas), `18` (2.1 resuelta con el diseño genérico; 2.4, 2.5, 2.6, 2.9 y 2.13 con el valor adoptado), `02` (5.d: la pieza en vivo construida), `docs/operacion/` (`PAYMENT_PROVIDER`; `APPEND_ONLY_TABLES` y `NO_DELETE_TABLES` en el alta de instancia), `00` (sección 3: la decisión del libro contable), `10` (la tarea 5.1 dentro de la etapa 4) y `CLAUDE.md` (estado).
 
+> **Registro del cierre (2026-12-08).**
+>
+> - **Qué se entregó:** los trece pasos (RS1 a RS13) en `develop`, en local: zonas, reglas de aforo y franjas; ventas como libro contable (tarea 5.1); el motor de aforo; el tablero en vivo; la carga en recepción; los descuentos con tope y PIN; la reserva web con pago simulado; "Mis reservas" y la pausa de la venta web; cancelar y reprogramar; los avisos y "Avisar por WhatsApp"; y el cierre de un día con reservas. Migraciones `0033` a `0037` (RS10 a RS13 no necesitaron), los permisos de la sección 3.1 y los temas de ayuda y preguntas frecuentes de cada paso.
+> - **Revisión de seguridad:** `etapa-4-revision-de-seguridad.md` (3 hallazgos corregidos; 6 riesgos aceptados o pendientes).
+> - **Pruebas:** cada paso corrió las suyas más lint, tipos, formato y `db:check`. Al cerrar: las unitarias y estructurales, las de integración de reservas y las de punta a punta de reservas, la de humo y la del personal, en el proyecto de celular (36 de 36). **La suite completa no se corrió: la corre el usuario**; las de punta a punta de la etapa 4 no se corrieron en el proyecto de escritorio.
+> - **Tiempos (calibración):** commits de RS1 (18:58) a RS9 (20:02) el 2026-12-05; la prueba de punta a punta pendiente de RS9 y RS10 a RS13 el 2026-12-08, desde las 18:03. Incluyen las esperas de compilación de las pruebas de punta a punta.
+>
+> **Lo que cambió respecto del plan al ejecutar (dentro de lo aprobado, salvo lo marcado "a confirmar"):**
+>
+> - **RS1:** "Zonas y aforo" quedó en la configuración del menú; componente nuevo `ZoneSwatch`.
+> - **RS2:** la sección "Reservas" de la configuración está en **Datos y marca**; con reservas, una franja conserva su recambio; menú "Bloqueos".
+> - **RS3:** la numeración usa un solo `INSERT … ON DUPLICATE KEY UPDATE` (la forma del plan se trababa).
+> - **RS4:** se encontró y corrigió una **sobreventa en paralelo** (había que releer las franjas con bloqueo); `quoteCart` se le pasa al núcleo como dependencia; las medias no son ítems de la reserva.
+> - **RS5:** el commit quedó **directo en `develop`**, sin su merge (no se reescribió la historia); las consultas del tablero exigen además la sede.
+> - **RS6 y RS7:** `defineAction` suma `valueApproval` (autorización por tope); la autorización de un descuento en la carga se pide al confirmar.
+> - **RS8:** sin captcha configurado, la reserva online solo se ofrece fuera de producción (**a confirmar**); la web reserva en la primera sede activa por nombre (**a confirmar** si hay más de una); las marcas de las preguntas frecuentes usan el mecanismo existente `{{…}}`.
+> - **RS9:** menú "Venta web"; solo funciona en un puesto con PIN.
+> - **RS10:** al recalcular, el motor de precios acepta lo ya vendido (un producto archivado no impide reprogramar); los ítems de una cancelada quedan `cancelled`; el cliente ve el motivo.
+> - **RS11:** el aviso de cancelación sale solo si estaba confirmada; el QR va como enlace; el WhatsApp de un celular argentino se arma con 549 y pide `bookings.view`.
+> - **RS12:** pasar o cancelar en bloque es repetible por el estado de cada reserva (sin claves de envío). Al pasar valen las reglas de reprogramar: una pagada a un día más caro queda "A cobrar" aunque el cierre sea del local (**a confirmar**).
+> - **RS13:** además de los hallazgos de seguridad, se corrigió un desborde a 360 px en la carga en recepción con nombres largos, y la prueba del botón de reserva de las páginas, que había quedado vieja desde RS8.
+
 ## 6. Qué queda afuera de la etapa 4
 
 - **Mercado Pago**, avisos de pago, seña y saldo, devoluciones reales, contracargos y conciliación: etapa 5 (lo "a devolver" queda a la vista en el saldo de cada reserva).

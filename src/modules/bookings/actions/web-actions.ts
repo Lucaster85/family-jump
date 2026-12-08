@@ -212,6 +212,7 @@ export const quoteWebBookingAction = defineAction({
 export const holdWebBookingAction = defineAction({
   name: "bookings.web.hold",
   access: { kind: "customer" },
+  module: "bookings",
   rateLimit: HOLD_PER_IP,
   input: z.object({
     lines: linesInput,
@@ -312,6 +313,7 @@ const code = z.string().trim().min(1).max(10);
 export const cancelWebHoldAction = defineAction({
   name: "bookings.web.release",
   access: { kind: "customer" },
+  module: "bookings",
   transactional: true,
   input: z.object({ code }),
   handler: ({ code: bookingCode }, { db, actorId }) =>
@@ -324,6 +326,8 @@ export const cancelWebHoldAction = defineAction({
 export const retryWebPaymentAction = defineAction({
   name: "bookings.web.retry",
   access: { kind: "customer" },
+  module: "bookings",
+  rateLimit: { limit: 20, windowSeconds: 3600 },
   input: z.object({ code }),
   handler: ({ code: bookingCode }, { db, actorId }) =>
     asAction(async () => {
@@ -359,6 +363,7 @@ export const retryWebPaymentAction = defineAction({
 export const getMyWebBookingAction = defineAction({
   name: "bookings.web.mine",
   access: { kind: "customer" },
+  module: "bookings",
   input: z.object({ code }),
   handler: ({ code: bookingCode }, { db, actorId }) =>
     asAction(async () => {
@@ -374,6 +379,7 @@ export const getMyWebBookingAction = defineAction({
 export const simulateFakePaymentAction = defineAction({
   name: "bookings.web.fakePayment",
   access: { kind: "customer" },
+  module: "bookings",
   input: z.object({ reference: z.string().length(26), outcome: z.enum(["approve", "reject"]) }),
   handler: ({ reference, outcome }, { db, actorId }) =>
     asAction(async () => {
