@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { coverageBadge } from "@/core/consents/coverage-text";
-import { findBookingByCode, getBookingDetail } from "@/core/bookings";
+import { findBookingByCode, getBookingDetail, whatsappNotice } from "@/core/bookings";
 import { businessDate, formatDateTime, localTime, nowUtc } from "@/core/dates";
 import {
   BalanceBadge,
@@ -12,6 +12,7 @@ import {
   ParticipantsEditor,
 } from "@/modules/bookings/components/booking-detail";
 import { BookingChangeButtons } from "@/modules/bookings/components/booking-changes";
+import { WhatsappNotice } from "@/modules/bookings/components/whatsapp-notice";
 import { hasPermission, requirePermission } from "@/modules/_shared/guard";
 import { getActionRuntime } from "@/modules/_shared/runtime";
 import { Card, CardText, CardTitle, PageHeader, StatusBadge, dayLabel } from "@/ui";
@@ -39,6 +40,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
     hasPermission("bookings.discount"),
     hasPermission("bookings.cancel"),
   ]);
+  const whatsapp = await whatsappNotice(db, found.id);
   const tz = detail.timeZone;
   const time = localTime(detail.startsAt, tz);
   const editable =
@@ -98,6 +100,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
                 }))}
               />
             ) : null}
+            {whatsapp ? <WhatsappNotice code={detail.code} url={whatsapp.url} /> : null}
             {canChange && (detail.status === "confirmed" || detail.status === "pending_payment") ? (
               <BookingChangeButtons
                 code={detail.code}

@@ -124,6 +124,14 @@ export const HELP_TOPICS: HelpTopic[] = [
     screens: [],
   },
   {
+    id: "avisos-a-los-clientes",
+    category: "Reservas",
+    title: "Avisos a los clientes",
+    keywords: ["aviso", "email", "correo", "recordatorio", "whatsapp", "confirmación"],
+    file: "avisos-a-los-clientes.md",
+    screens: [],
+  },
+  {
     id: "zonas-aforo-y-franjas",
     category: "Reservas",
     title: "Zonas, aforo y franjas",

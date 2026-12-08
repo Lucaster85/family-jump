@@ -44,6 +44,69 @@ function template<S extends z.ZodType>(definition: TemplateDefinition<S>): Templ
   return definition;
 }
 
+/** Lo que lleva un aviso de reserva (etapa 4, RS11): solo datos del propio responsable. */
+const bookingNotice = z.object({
+  name: z.string().max(100).optional(),
+  code: z.string().min(1).max(10),
+  dayText: z.string().min(1).max(60),
+  time: z.string().min(1).max(10),
+  products: z.array(z.string().max(200)).max(40),
+  arrivalMinutes: z.number().int().positive().nullable(),
+  pendingConsents: z.array(z.string().max(200)).max(80),
+  consentUrl: z.url().max(500).nullable(),
+  bookingUrl: z.url().max(500).nullable(),
+});
+
+const button = (url: string, label: string) =>
+  `<p style="text-align:center"><a href="${escapeHtml(url)}" style="display:inline-block;padding:12px 20px;border-radius:999px;background:#18181b;color:#fff;text-decoration:none">${escapeHtml(label)}</a></p>`;
+
+/** El cuerpo común de los avisos; la cancelación no lleva llegada, consentimientos ni productos. */
+function renderBooking(
+  data: z.infer<typeof bookingNotice>,
+  brand: EmailBrand,
+  copy: { subject: string; intro: string; cancelled?: boolean },
+): RenderedEmail {
+  const greeting = data.name ? `Hola ${data.name},` : "Hola,";
+  const when = `${data.dayText} a las ${data.time}`;
+  const arrival =
+    !copy.cancelled && data.arrivalMinutes ? `Llegá ${data.arrivalMinutes} minutos antes.` : null;
+  const products = copy.cancelled ? [] : data.products;
+  const pending = copy.cancelled ? [] : data.pendingConsents;
+  const consent = pending.length
+    ? `Falta firmar el consentimiento de: ${pending.join(", ")}.`
+    : null;
+  return {
+    subject: `${copy.subject} ${data.code} — ${brand.name}`,
+    html: frame(
+      brand,
+      `<p>${escapeHtml(greeting)}</p><p>${escapeHtml(copy.intro)}</p>` +
+        `<p style="font-size:28px;letter-spacing:4px;font-weight:bold;text-align:center">${escapeHtml(data.code)}</p>` +
+        `<p style="text-align:center"><strong>${escapeHtml(when)}</strong></p>` +
+        (products.length
+          ? `<ul>${products.map((p) => `<li>${escapeHtml(p)}</li>`).join("")}</ul>`
+          : "") +
+        (arrival ? `<p>${arrival}</p>` : "") +
+        (consent ? `<p>${escapeHtml(consent)}</p>` : "") +
+        (consent && data.consentUrl ? button(data.consentUrl, "Firmar ahora") : "") +
+        (data.bookingUrl ? button(data.bookingUrl, "Ver mi reserva") : ""),
+    ),
+    text: [
+      greeting,
+      "",
+      copy.intro,
+      `Código: ${data.code}`,
+      `Cuándo: ${when}`,
+      ...products.map((p) => `- ${p}`),
+      arrival,
+      consent,
+      consent && data.consentUrl ? `Firmar: ${data.consentUrl}` : null,
+      data.bookingUrl ? `Mi reserva: ${data.bookingUrl}` : null,
+    ]
+      .filter((line) => line !== null)
+      .join("\n"),
+  };
+}
+
 /** Plantillas de la etapa 0. Cada una devuelve asunto, HTML y texto plano sobre el marco común. */
 export const EMAIL_TEMPLATES = {
   "verification-code": template({
@@ -142,6 +205,39 @@ export const EMAIL_TEMPLATES = {
         text: `${greeting}\n\nActualizamos "${documentName}". Para la próxima visita, hay que volver a firmarlo. Lo podés hacer desde tu celular: ${signUrl}`,
       };
     },
+  }),
+  "booking-confirmed": template({
+    schema: bookingNotice,
+    render: (data, brand) =>
+      renderBooking(data, brand, {
+        subject: "Tu reserva",
+        intro: "Tu reserva está confirmada. Mostrá este código en recepción.",
+      }),
+  }),
+  "booking-reminder": template({
+    schema: bookingNotice,
+    render: (data, brand) =>
+      renderBooking(data, brand, {
+        subject: "Te esperamos: reserva",
+        intro: "Te recordamos tu reserva. Mostrá este código en recepción.",
+      }),
+  }),
+  "booking-reprogrammed": template({
+    schema: bookingNotice,
+    render: (data, brand) =>
+      renderBooking(data, brand, {
+        subject: "Cambiamos tu reserva",
+        intro: "Tu reserva tiene un nuevo día u hora.",
+      }),
+  }),
+  "booking-cancelled": template({
+    schema: bookingNotice,
+    render: (data, brand) =>
+      renderBooking(data, brand, {
+        subject: "Cancelamos tu reserva",
+        intro: "Tu reserva quedó cancelada.",
+        cancelled: true,
+      }),
   }),
   test: template({
     schema: z.object({}),
