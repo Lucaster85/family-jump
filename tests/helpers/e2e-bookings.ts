@@ -9,6 +9,7 @@ import {
   bookings,
   bookingSlotAllocations,
   businessHours,
+  customers,
   productVariants,
   staffMemberLocations,
   staffMembers,
@@ -17,6 +18,7 @@ import {
 import { newId } from "../../src/core/ids";
 import { addDays } from "../../src/core/pricing/week-map";
 import {
+  makeBooking,
   makeChild,
   makeCustomer,
   makeJump,
@@ -158,6 +160,47 @@ export async function expireHoldsAfter(minutes: number) {
   const db = drizzle(connection) as never as Parameters<typeof expireHolds>[0];
   try {
     return await expireHolds(db, new Date(Date.now() + minutes * 60_000));
+  } finally {
+    await connection.end();
+  }
+}
+
+/**
+ * Una reserva confirmada de mañana a las 15 para el cliente con ese email (cargada a mano: en e2e no se
+ * pasa por la recepción). Devuelve su código.
+ */
+export async function seedCustomerBooking(
+  email: string,
+  park: { location: string; zone: string; product: string; tomorrow: string },
+) {
+  const { url } = parseTestDatabaseUrl(process.env.TEST_DATABASE_URL);
+  const connection = await mysql.createConnection({ uri: url, timezone: "Z" });
+  const db = drizzle(connection) as never as Parameters<typeof makeLocation>[0];
+  try {
+    const [customer] = await db
+      .select({ id: customers.id })
+      .from(customers)
+      .where(eq(customers.emailNormalized, email.toLowerCase()));
+    const startsAt = new Date(`${park.tomorrow}T18:00:00Z`);
+    const code = `M${String(Date.now()).slice(-7)}`.replace(/[01]/g, "7");
+    const bookingId = await makeBooking(db, park.location, {
+      code,
+      customerId: customer.id,
+      startsAt,
+      businessDate: park.tomorrow,
+      persons: 2,
+    });
+    await db.insert(bookingItems).values({
+      id: newId(),
+      bookingId,
+      productId: park.product,
+      zoneId: park.zone,
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 3_600_000),
+      slotCount: 1,
+      persons: 2,
+    });
+    return code;
   } finally {
     await connection.end();
   }
