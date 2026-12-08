@@ -162,6 +162,15 @@ export const PERMISSIONS = {
     // Topes por defecto (punto 7 de 2.3 del plan de la etapa 4): se editan por rol y por persona.
     defaultValues: { admin: 100, manager: 30, reception: 10 },
   }),
+  "bookings.cancel": permission({
+    group: "Reservas",
+    name: "Cancelar y reprogramar",
+    description: "Cancelar una reserva o pasarla a otro día u hora.",
+    module: "bookings",
+    hasValue: false,
+    allowsPin: true,
+    defaultRoles: ["admin", "manager", "reception"],
+  }),
   "bookings.capacity": permission({
     group: "Reservas",
     name: "Bloquear franjas",

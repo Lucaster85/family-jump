@@ -145,6 +145,7 @@ describe("catálogo de permisos", () => {
   it("tiene los cuatro de D7 con sus roles por defecto, más los de la web, los de clientes y los del catálogo", () => {
     expect(Object.keys(PERMISSIONS).sort()).toEqual([
       "audit.view",
+      "bookings.cancel",
       "bookings.capacity",
       "bookings.create",
       "bookings.discount",
@@ -202,6 +203,11 @@ describe("catálogo de permisos", () => {
     });
     expect(PERMISSIONS["catalog.manage"].module).toBeUndefined();
     // Reservas (etapa 4, sección 3.1): bloquear franjas, admin y encargado, con PIN.
+    expect(PERMISSIONS["bookings.cancel"]).toMatchObject({
+      module: "bookings",
+      allowsPin: true,
+      defaultRoles: ["admin", "manager", "reception"],
+    });
     expect(PERMISSIONS["bookings.capacity"]).toMatchObject({
       group: "Reservas",
       module: "bookings",

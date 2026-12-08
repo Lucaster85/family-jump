@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { coverageBadge } from "@/core/consents/coverage-text";
 import { findBookingByCode, getBookingDetail } from "@/core/bookings";
-import { businessDate, formatDateTime, localTime } from "@/core/dates";
+import { businessDate, formatDateTime, localTime, nowUtc } from "@/core/dates";
 import {
   BalanceBadge,
   BookingDiscountButton,
@@ -11,6 +11,7 @@ import {
   NotesEditor,
   ParticipantsEditor,
 } from "@/modules/bookings/components/booking-detail";
+import { BookingChangeButtons } from "@/modules/bookings/components/booking-changes";
 import { hasPermission, requirePermission } from "@/modules/_shared/guard";
 import { getActionRuntime } from "@/modules/_shared/runtime";
 import { Card, CardText, CardTitle, PageHeader, StatusBadge, dayLabel } from "@/ui";
@@ -32,10 +33,11 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
   if (!found) notFound();
   const detail = await getBookingDetail(db, found.id);
   if (!detail) notFound();
-  const [canEdit, canSeeCustomer, canDiscount] = await Promise.all([
+  const [canEdit, canSeeCustomer, canDiscount, canChange] = await Promise.all([
     hasPermission("bookings.create"),
     hasPermission("customers.view"),
     hasPermission("bookings.discount"),
+    hasPermission("bookings.cancel"),
   ]);
   const tz = detail.timeZone;
   const time = localTime(detail.startsAt, tz);
@@ -94,6 +96,14 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
                   index,
                   name: `${line.name}${line.variantName ? ` ${line.variantName}` : ""}`,
                 }))}
+              />
+            ) : null}
+            {canChange && (detail.status === "confirmed" || detail.status === "pending_payment") ? (
+              <BookingChangeButtons
+                code={detail.code}
+                today={businessDate(nowUtc(), tz)}
+                date={businessDate(detail.startsAt, tz)}
+                canReprogram={detail.status === "confirmed"}
               />
             ) : null}
           </div>

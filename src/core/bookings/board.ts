@@ -125,9 +125,13 @@ export async function summarizeBookings(
         : Promise.resolve([]))
     ).map((row) => row.creditsSaleId),
   );
-  const currentSaleIds = docs
-    .filter((d) => d.kind === "sale" && !credited.has(d.id))
-    .map((d) => d.id);
+  // La venta vigente de cada reserva; en una cancelada, la última (para que se vea qué era).
+  const currentSaleIds = unique.flatMap((bookingId) => {
+    const own = docs.filter((d) => d.bookingId === bookingId && d.kind === "sale");
+    const latest = (list: typeof own) => [...list].sort((a, b) => b.number - a.number)[0]?.id;
+    const chosen = latest(own.filter((d) => !credited.has(d.id))) ?? latest(own);
+    return chosen ? [chosen] : [];
+  });
   const lineRows = currentSaleIds.length
     ? await db
         .select({

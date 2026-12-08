@@ -57,6 +57,11 @@ export interface QuoteLineInput {
 
 export interface QuoteInput {
   lines: QuoteLineInput[];
+  /**
+   * Recalcular algo **ya vendido** (reprogramar o descontar una reserva, etapa 4): no se vuelve a exigir
+   * que el producto o la variante sigan a la venta (se pudo pausar o archivar después).
+   */
+  alreadySold?: boolean;
   /** La sede de la venta (obligatoria). */
   locationId: string;
   purchasedAt: Date;
@@ -120,8 +125,9 @@ export function quote(input: QuoteInput): QuoteResult {
     const fail = (code: string, message: string) => new QuoteError(code, message, index);
     const product = input.products.get(line.productId);
     if (!product) throw fail("product_not_found", "Ese producto no existe.");
-    if (product.archived) throw fail("product_archived", `«${product.name}» ya no se vende.`);
-    if (input.channel === "web" ? !product.sellWeb : !product.sellPos)
+    if (product.archived && !input.alreadySold)
+      throw fail("product_archived", `«${product.name}» ya no se vende.`);
+    if (!input.alreadySold && (input.channel === "web" ? !product.sellWeb : !product.sellPos))
       throw fail(
         "not_sold_on_channel",
         input.channel === "web"
@@ -142,9 +148,9 @@ export function quote(input: QuoteInput): QuoteResult {
     let variant: QuoteVariant | null = null;
     if (line.variantId) {
       variant = input.variants.get(line.variantId) ?? null;
-      if (!variant || variant.productId !== product.id || variant.archived)
+      if (!variant || variant.productId !== product.id || (variant.archived && !input.alreadySold))
         throw fail("variant_not_found", `Esa variante no es de «${product.name}».`);
-      if (!variant.isActive)
+      if (!variant.isActive && !input.alreadySold)
         throw fail(
           "variant_inactive",
           `«${variant.name}» de «${product.name}» no está a la venta.`,

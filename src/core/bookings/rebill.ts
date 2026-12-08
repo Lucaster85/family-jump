@@ -160,6 +160,7 @@ export async function quoteBooking(
     locationId: booking.locationId,
     purchasedAt: booking.createdAt,
     channel: saleChannelOf(booking.channel as BookingChannel),
+    alreadySold: true,
   });
   const manual = manualDiscountsFor(quote, params.discounts, params.authorizedBy);
   return { quote, manual, total: quoteTotal(quote, manual) };
