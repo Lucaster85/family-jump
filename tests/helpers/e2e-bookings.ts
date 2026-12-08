@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import mysql from "mysql2/promise";
 import { expireHolds } from "../../src/core/bookings/service";
 import { runSlotSync } from "../../src/core/bookings/sync";
+import { createSale } from "../../src/core/sales/service";
 import { businessDate, nowUtc } from "../../src/core/dates";
 import {
   bookingItems,
@@ -10,6 +11,8 @@ import {
   bookingSlotAllocations,
   businessHours,
   customers,
+  payments,
+  products,
   productVariants,
   staffMemberLocations,
   staffMembers,
@@ -201,6 +204,65 @@ export async function seedCustomerBooking(
       persons: 2,
     });
     return code;
+  } finally {
+    await connection.end();
+  }
+}
+
+/**
+ * Deja una reserva de `seedCustomerBooking` con su venta de $ 20.000 y cobrada, como si se hubiera pagado
+ * en la web (para probar los cambios sin pasar por el pago).
+ */
+export async function seedPaidSale(
+  code: string,
+  park: { location: string; product: string; today: string },
+) {
+  const { url } = parseTestDatabaseUrl(process.env.TEST_DATABASE_URL);
+  const connection = await mysql.createConnection({ uri: url, timezone: "Z" });
+  const db = drizzle(connection) as never as Parameters<typeof makeLocation>[0];
+  try {
+    const [booking] = await db.select().from(bookings).where(eq(bookings.code, code));
+    const [product] = await db.select().from(products).where(eq(products.id, park.product));
+    const sale = await createSale(
+      db,
+      {
+        locationId: park.location,
+        bookingId: booking.id,
+        context: "booking",
+        channel: "web",
+        customerId: booking.customerId,
+        organizationId: null,
+      },
+      [
+        {
+          productId: product.id,
+          productVariantId: null,
+          productName: product.name,
+          variantName: null,
+          businessUnitId: product.businessUnitId,
+          vatRate: product.vatRate,
+          quantity: 2,
+          unitListPrice: "10000.00",
+          listTotal: "20000.00",
+          discountTotal: "0.00",
+          total: "20000.00",
+          priceSource: "base",
+          priceRuleName: null,
+          useAt: booking.startsAt,
+          discounts: [],
+          children: [],
+        },
+      ],
+    );
+    await db.insert(payments).values({
+      id: newId(),
+      saleId: sale.id,
+      bookingId: booking.id,
+      amount: sale.total,
+      method: "online",
+      businessDate: park.today,
+      paidAt: new Date(),
+    });
   } finally {
     await connection.end();
   }

@@ -46,7 +46,14 @@ import { BookingError } from "./zones";
 
 export type QuoteCartFn = (
   db: DbExecutor,
-  input: { lines: QuoteLineInput[]; locationId: string; purchasedAt: Date; channel: SaleChannel },
+  input: {
+    lines: QuoteLineInput[];
+    locationId: string;
+    purchasedAt: Date;
+    channel: SaleChannel;
+    /** Recalcular algo ya vendido (reprogramar, descontar después). */
+    alreadySold?: boolean;
+  },
 ) => Promise<QuoteResult>;
 
 export type BookingStatus = "pending_payment" | "confirmed" | "cancelled" | "expired";

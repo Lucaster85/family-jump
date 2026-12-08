@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookingError, myBooking } from "@/core/bookings";
+import { BookingError, customerReprogramBlocker, moneyOf, myBooking } from "@/core/bookings";
 import { loadFamily } from "@/core/customers";
 import { businessDate, nowUtc } from "@/core/dates";
 import { getDb } from "@/core/db/client";
@@ -8,6 +8,7 @@ import { businessTimeZone } from "@/core/hours";
 import { isModuleEnabled } from "@/core/modules";
 import { getSetting } from "@/core/settings";
 import { whatsappLink } from "@/core/web/links";
+import { MyReprogramButton } from "@/modules/bookings/components/booking-changes";
 import { MyParticipantsEditor } from "@/modules/bookings/components/my-bookings";
 import { ConfirmedBooking } from "@/modules/bookings/components/web-booking-done";
 import { webBookingView } from "@/modules/bookings/web-view";
@@ -39,6 +40,19 @@ export default async function MyBookingPage({ params }: { params: Promise<{ code
   const whatsapp = whatsappLink((await getSetting("business.contact")).whatsapp);
   const notStarted = booking.startsAt > nowUtc();
   const open = view.status === "confirmed" || view.status === "pending_payment";
+  const settings = await getSetting("business.bookings");
+  const blocker =
+    view.status === "confirmed"
+      ? customerReprogramBlocker({
+          status: booking.status,
+          paid: (await moneyOf(db, booking.id)).paid,
+          startsAt: booking.startsAt,
+          now: nowUtc(),
+          hoursBefore: settings.customerReprogramHoursBefore,
+          timesUsed: booking.customerReprogramCount,
+          maxTimes: settings.customerReprogramMax,
+        })
+      : null;
   return (
     <>
       <PageHeader title="Mi reserva" />
@@ -59,11 +73,32 @@ export default async function MyBookingPage({ params }: { params: Promise<{ code
                 Pagar
               </Link>
             ) : null}
+            {view.status === "cancelled" && booking.cancelReason ? (
+              <CardText>Cancelada: {booking.cancelReason}</CardText>
+            ) : null}
+            {view.status === "expired" ? (
+              <CardText>Se venció el tiempo para pagar.</CardText>
+            ) : null}
             {view.balanceState === "to_refund" ? (
               <CardText>{view.balanceLabel}: te lo devolvemos.</CardText>
             ) : null}
           </Card>
         )}
+        {view.status === "confirmed" && notStarted ? (
+          <Card className="flex flex-col items-start gap-2">
+            <CardTitle>¿Necesitás otro día?</CardTitle>
+            {blocker ? (
+              <CardText>{blocker}</CardText>
+            ) : (
+              <MyReprogramButton
+                code={view.code}
+                today={businessDate(nowUtc(), timeZone)}
+                date={businessDate(booking.startsAt, timeZone)}
+                whatsapp={whatsapp}
+              />
+            )}
+          </Card>
+        ) : null}
         {open && notStarted ? (
           <MyParticipantsEditor
             code={view.code}

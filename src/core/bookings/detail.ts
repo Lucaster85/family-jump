@@ -142,7 +142,8 @@ export async function getBookingDetail(db: DbExecutor, bookingId: string) {
       .innerJoin(products, eq(products.id, bookingItems.productId))
       .innerJoin(zones, eq(zones.id, bookingItems.zoneId))
       .leftJoin(jumpProducts, eq(jumpProducts.productId, bookingItems.productId))
-      .where(and(eq(bookingItems.bookingId, booking.id), eq(bookingItems.status, "active")))
+      // También los de una reserva cancelada: se sigue viendo qué era.
+      .where(eq(bookingItems.bookingId, booking.id))
       .orderBy(asc(bookingItems.createdAt)),
     db
       .select({
@@ -166,7 +167,10 @@ export async function getBookingDetail(db: DbExecutor, bookingId: string) {
   const credited = new Set(
     documents.filter((d) => d.kind === "credit").map((d) => d.creditsSaleId),
   );
-  const current = documents.filter((d) => d.kind === "sale" && !credited.has(d.id)).at(-1);
+  // La venta vigente; en una cancelada, la última (ya acreditada), para que se vea qué era.
+  const current =
+    documents.filter((d) => d.kind === "sale" && !credited.has(d.id)).at(-1) ??
+    documents.filter((d) => d.kind === "sale").at(-1);
   const snapshot = quoteSnapshotSchema.safeParse(booking.quoteSnapshot);
   const lines = current
     ? current.items.map((item) => ({

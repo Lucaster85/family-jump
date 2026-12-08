@@ -39,6 +39,7 @@ export const SYSTEM_FAQ_SECTIONS: readonly SystemFaqSection[] = [
   { key: "prices", name: "Precios y promociones" },
   { key: "booking", name: "Reservar" },
   { key: "visit", name: "El día de la visita" },
+  { key: "changes", name: "Cambios" },
 ];
 
 export const SYSTEM_FAQ: readonly SystemFaqDefinition[] = [
@@ -194,5 +195,22 @@ export const SYSTEM_FAQ: readonly SystemFaqDefinition[] = [
     module: "bookings",
     question: "¿Cómo retiro las medias que pagué?",
     answer: "En recepción, cuando llegás: ahí elegís el **talle** y te las entregan.",
+  },
+  // Etapa 4 (RS10): sección Cambios.
+  {
+    key: "changes.reprogram",
+    section: "changes",
+    module: "bookings",
+    question: "¿Cómo cambio el día o la hora?",
+    answer:
+      "Entrá a **Mi cuenta → Mis reservas**, abrí la reserva y tocá **Cambiar día u hora**. Se puede hasta {{reprogramHours}} horas antes, con la reserva paga y a un horario que no cueste más (no se devuelve la diferencia si cuesta menos). Para un horario más caro o con menos anticipación, escribinos.",
+  },
+  {
+    key: "changes.cancel",
+    section: "changes",
+    module: "bookings",
+    question: "¿Puedo cancelar?",
+    answer:
+      "La cancelación la hace el local: escribinos desde la reserva, en **Mi cuenta → Mis reservas**. Si ya la habías pagado, te decimos cómo se devuelve. Si solo no podés ese día, podés cambiarlo vos hasta {{reprogramHours}} horas antes.",
   },
 ];

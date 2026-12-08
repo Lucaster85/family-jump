@@ -38,6 +38,8 @@ export interface CartInput {
   locationId: string;
   purchasedAt: Date;
   channel: SaleChannel;
+  /** Recalcular algo ya vendido: no exige que siga a la venta (ver `QuoteInput`). */
+  alreadySold?: boolean;
 }
 
 export async function quoteCart(db: DbExecutor, input: CartInput): Promise<QuoteResult> {
@@ -129,6 +131,7 @@ export async function quoteCart(db: DbExecutor, input: CartInput): Promise<Quote
 
   const quoteInput: QuoteInput = {
     lines: input.lines,
+    alreadySold: input.alreadySold,
     locationId: input.locationId,
     purchasedAt: input.purchasedAt,
     channel: input.channel,

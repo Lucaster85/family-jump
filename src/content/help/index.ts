@@ -108,6 +108,22 @@ export const HELP_TOPICS: HelpTopic[] = [
     screens: ["/admin/catalogo/venta-web"],
   },
   {
+    id: "cancelar-o-reprogramar-una-reserva",
+    category: "Reservas",
+    title: "Cancelar o reprogramar una reserva",
+    keywords: [
+      "cancelar",
+      "anular",
+      "reprogramar",
+      "cambiar de día",
+      "cambiar de hora",
+      "nota de crédito",
+      "a devolver",
+    ],
+    file: "cancelar-o-reprogramar-una-reserva.md",
+    screens: [],
+  },
+  {
     id: "zonas-aforo-y-franjas",
     category: "Reservas",
     title: "Zonas, aforo y franjas",
