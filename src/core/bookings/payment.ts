@@ -9,6 +9,7 @@ import { newId } from "../ids";
 import { compareMoney, toDbMoney } from "../money";
 import { createPaymentProvider, type PaymentProvider } from "../providers/payments";
 import { createSale, creditSale } from "../sales/service";
+import { notifyConfirmed } from "./notices";
 import { saleLinesFromQuote } from "../sales/snapshot";
 import { getSetting } from "../settings/service";
 import { addDays } from "../pricing/week-map";
@@ -225,6 +226,7 @@ export async function handlePaymentUpdate(
           .update(bookings)
           .set({ status: "confirmed", expiredAt: null })
           .where(eq(bookings.id, booking.id));
+        await notifyConfirmed(tx, booking.id, now);
         return { outcome: "confirmed", bookingId: booking.id };
       }
       // El pago llegó tarde y el lugar ya no estaba: la venta se acredita y queda a devolver.

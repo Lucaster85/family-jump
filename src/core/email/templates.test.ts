@@ -28,7 +28,21 @@ describe("plantillas de email", () => {
   });
 
   it("todas las plantillas devuelven asunto, HTML y texto plano, con el nombre del negocio", () => {
+    const booking = {
+      code: "KX3PM7QA",
+      dayText: "sábado 12 de diciembre",
+      time: "15:00",
+      products: ["1 hora ×2"],
+      arrivalMinutes: null,
+      pendingConsents: [],
+      consentUrl: null,
+      bookingUrl: null,
+    };
     const samples: Record<EmailTemplateName, unknown> = {
+      "booking-confirmed": booking,
+      "booking-reminder": booking,
+      "booking-reprogrammed": booking,
+      "booking-cancelled": booking,
       "verification-code": { code: "000000" },
       "password-reset": { code: "000000" },
       "link-code": { code: "123456" },

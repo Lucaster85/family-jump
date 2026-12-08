@@ -17,3 +17,4 @@ export * from "./payment";
 export * from "./web";
 export * from "./countdown";
 export * from "./changes";
+export * from "./notices";

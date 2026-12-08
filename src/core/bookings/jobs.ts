@@ -4,6 +4,7 @@ import { registerJobHandler } from "../jobs/registry";
 import { getSetting } from "../settings/service";
 import { withTransaction } from "../db/transaction";
 import { checkOccupancy } from "./capacity";
+import { REMINDER_JOB, runReminder } from "./notices";
 import { expireHolds } from "./service";
 import { runDailySlotSync, runSlotSync } from "./sync";
 
@@ -38,6 +39,20 @@ export function registerBookingJobHandlers(): void {
     if (!(await bookingsEnabled())) return;
     await runDailySlotSync(db as Database, now);
   });
+
+  // RS11: el recordatorio de una reserva, `reminderHoursBefore` antes.
+  registerJobHandler(
+    REMINDER_JOB,
+    z.object({
+      bookingId: z.string().length(26),
+      startsAt: z.string().max(40),
+      sent: z.boolean().optional(),
+    }),
+    async (payload, { db, jobId }) => {
+      if (!(await bookingsEnabled())) return;
+      await runReminder(db as Database, { jobId, ...payload });
+    },
+  );
 
   // RS4: vence las reservas web retenidas que no se pagaron a tiempo y libera sus franjas.
   registerJobHandler("bookings.expire_holds", z.object({}), async (_payload, { db, now }) => {

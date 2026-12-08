@@ -9,6 +9,7 @@ import { getSetting } from "../settings/service";
 import { hourOptions, HOUR_MS, type HourOption } from "./availability";
 import { paymentsOfBookings } from "./board";
 import { releaseSlots, reserveSlots } from "./capacity";
+import { notifyCancelled, notifyReprogrammed } from "./notices";
 import { bookingLinesOf, manualDiscountsOf, quoteBooking, recalculateBooking } from "./rebill";
 import { slotViews, type QuoteCartFn } from "./service";
 import { locationTimeZone } from "./zone-service";
@@ -239,6 +240,7 @@ export async function cancelBooking(
     .update(paymentIntents)
     .set({ status: "cancelled" })
     .where(and(eq(paymentIntents.bookingId, booking.id), eq(paymentIntents.status, "pending")));
+  await notifyCancelled(db, booking.id, booking.status === "confirmed");
   return { creditNumber: credit?.number ?? null };
 }
 
@@ -325,5 +327,6 @@ export async function reprogramBooking(
       customerReprogramCount: booking.customerReprogramCount + (params.by === "customer" ? 1 : 0),
     })
     .where(eq(bookings.id, booking.id));
+  await notifyReprogrammed(db, booking.id, now);
   return { previousTotal: money.currentTotal, newTotal: total, rebilled: rebill };
 }

@@ -19,6 +19,7 @@ import { addDays } from "../pricing/week-map";
 import type { QuoteLineInput, QuoteResult } from "../pricing/quote";
 import type { SaleChannel } from "../pricing/promotions";
 import { createSale } from "../sales/service";
+import { notifyConfirmed } from "./notices";
 import { applyManualDiscounts, DiscountError, type ManualDiscountInput } from "../sales/discounts";
 import { saleLinesFromQuote, type CatalogFacts, type ManualLineDiscount } from "../sales/snapshot";
 import { getSetting } from "../settings/service";
@@ -348,6 +349,7 @@ export async function createBooking(
       { now },
     );
     saleId = sale.id;
+    await notifyConfirmed(db, id, now);
   }
   const [{ code }] = await db
     .select({ code: bookings.code })
