@@ -267,3 +267,57 @@ export async function seedPaidSale(
     await connection.end();
   }
 }
+
+/**
+ * `count` reservas confirmadas de un día (a las 15, 16, …), con sus lugares ocupados y su venta. Devuelve
+ * sus códigos.
+ */
+export async function seedConfirmedBookings(
+  park: { location: string; zone: string; product: string; today: string },
+  date: string,
+  count: number,
+) {
+  const { url } = parseTestDatabaseUrl(process.env.TEST_DATABASE_URL);
+  const connection = await mysql.createConnection({ uri: url, timezone: "Z" });
+  const db = drizzle(connection) as never as Parameters<typeof makeLocation>[0];
+  const codes: string[] = [];
+  try {
+    for (let index = 0; index < count; index++) {
+      const startsAt = new Date(`${date}T${18 + index}:00:00Z`);
+      const code = `C${String(Date.now()).slice(-6)}${index + 2}`.replace(/[01]/g, "7");
+      const bookingId = await makeBooking(db, park.location, {
+        code,
+        startsAt,
+        businessDate: date,
+        persons: 2,
+      });
+      const itemId = newId();
+      await db.insert(bookingItems).values({
+        id: itemId,
+        bookingId,
+        productId: park.product,
+        zoneId: park.zone,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 3_600_000),
+        slotCount: 1,
+        persons: 2,
+      });
+      const [slot] = await db
+        .select()
+        .from(timeSlots)
+        .where(and(eq(timeSlots.zoneId, park.zone), eq(timeSlots.startsAt, startsAt)));
+      await db.insert(bookingSlotAllocations).values({
+        id: newId(),
+        bookingItemId: itemId,
+        timeSlotId: slot.id,
+        persons: 2,
+      });
+      await db.update(timeSlots).set({ occupied: 2 }).where(eq(timeSlots.id, slot.id));
+      codes.push(code);
+    }
+  } finally {
+    await connection.end();
+  }
+  for (const code of codes) await seedPaidSale(code, park);
+  return codes;
+}

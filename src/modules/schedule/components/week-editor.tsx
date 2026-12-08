@@ -2,7 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import * as React from "react";
-import { BottomSheet, Button, Card, CardText, CardTitle, TimeRangeField, useToast } from "@/ui";
+import {
+  BottomSheet,
+  Button,
+  Card,
+  CardText,
+  CardTitle,
+  TimeRangeField,
+  useToast,
+  WarningLink,
+} from "@/ui";
 import { saveDayHoursAction } from "../actions/schedule-actions";
 import type { DaySchedule } from "../queries/schedule";
 
@@ -17,6 +26,8 @@ export function WeekEditor({ locationId, week }: { locationId: string; week: Day
   const [ranges, setRanges] = React.useState<{ opensAt: string; closesAt: string }[]>([]);
   const [error, setError] = React.useState<string | undefined>();
   const [pending, setPending] = React.useState(false);
+
+  const [outside, setOutside] = React.useState<string>();
 
   function open(target: DaySchedule) {
     setDay(target);
@@ -35,13 +46,20 @@ export function WeekEditor({ locationId, week }: { locationId: string; week: Day
     }
     toast.show(next.length ? "Horario guardado" : "El día quedó cerrado", "success");
     // Etapa 4 (RS2): reservas en franjas que quedan fuera de horario.
-    if (result.data?.warning) toast.show(result.data.warning, "error");
+    setOutside(result.data?.warning ?? undefined);
     setDay(null);
     router.refresh();
   }
 
   return (
     <>
+      {outside ? (
+        <WarningLink
+          text={outside}
+          href={`/admin/reservas/cierre?sede=${locationId}`}
+          label="Ver y resolver esas reservas"
+        />
+      ) : null}
       <ul className="flex flex-col gap-3">
         {week.map((item) => (
           <li key={item.weekday}>

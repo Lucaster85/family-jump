@@ -394,7 +394,7 @@ test("se arma una página con bloques, se previsualiza, se publica y se ve en la
   await visitor.close();
 });
 
-test("se arma una página con tarjetas, preguntas y reserva: la reserva sin dirección no se ve", async ({
+test("se arma una página con tarjetas, preguntas y reserva: sin dirección, lleva a la reserva online", async ({
   browser,
 }, testInfo) => {
   const slug = `bloques-${unique()}`;
@@ -425,7 +425,7 @@ test("se arma una página con tarjetas, preguntas y reserva: la reserva sin dire
     .selectOption({ label: "Cuenta" });
   await admin.getByRole("dialog").getByRole("button", { name: "Listo" }).click();
 
-  // Botón de reserva: sin dirección de reserva configurada, no se muestra en la web.
+  // Botón de reserva: sin dirección configurada y con la reserva online disponible, lleva a /reservar (A20).
   await admin.getByRole("button", { name: "Agregar bloque" }).click();
   await admin.getByRole("button", { name: /^Botón de reserva/ }).click();
   await admin.getByRole("dialog").getByRole("button", { name: "Listo" }).click();
@@ -443,7 +443,8 @@ test("se arma una página con tarjetas, preguntas y reserva: la reserva sin dire
     "/cumpleanos",
   );
   await expect(page.getByText("¿Cómo entro con Google?")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Reservar", exact: true })).toHaveCount(0);
+  const book = page.getByRole("main").getByRole("link", { name: "Reservar", exact: true });
+  await expect(book.first()).toHaveAttribute("href", "/reservar");
 
   // Limpieza: se saca de la web.
   await admin.getByRole("button", { name: "Sacar de la web" }).click();
@@ -850,6 +851,8 @@ const SCREENS = [
   // Etapa 4: reservas.
   "/admin/reservas",
   "/admin/reservas/zonas",
+  "/admin/reservas/cierre",
+  "/admin/catalogo/venta-web",
   "/admin/reservas/bloqueos",
   "/admin/reservas/nueva",
 ];

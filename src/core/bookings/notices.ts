@@ -194,7 +194,17 @@ export async function whatsappNotice(db: DbExecutor, bookingId: string) {
       ? `¡Hola! Te escribimos de ${name}: cancelamos tu reserva ${detail.code}, que era ${when}.`
       : `¡Hola! Te escribimos de ${name}: tu reserva ${detail.code} es ${when}.` +
         (detail.arrivalMinutes ? ` Llegá ${detail.arrivalMinutes} minutos antes.` : "");
-  return { url: `${link}?text=${encodeURIComponent(text)}`, number, text };
+  const [customer] = await db
+    .select({ email: customers.email })
+    .from(customers)
+    .where(eq(customers.id, detail.customer.id))
+    .limit(1);
+  return {
+    url: `${link}?text=${encodeURIComponent(text)}`,
+    number,
+    text,
+    hasEmail: Boolean(customer?.email),
+  };
 }
 
 /** Deja registrado que alguien del personal abrió el aviso por WhatsApp. */
