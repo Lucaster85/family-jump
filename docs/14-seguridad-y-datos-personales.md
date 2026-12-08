@@ -145,6 +145,16 @@ Lo de las secciones 3, 5 y 7 que toca al catálogo, los precios, las promociones
 - **Evidencia que no se borra:** el historial de precios (`product_price_history`) se suma a `NO_DELETE_TABLES`. Las promociones dejan cada cambio en `audit_log`.
 - **Pendiente de infraestructura (viene de la etapa 0):** las diez tablas nuevas necesitan repetir el paso del usuario de la app después del despliegue.
 
+### 7.e. Estado de la etapa 4 (2026-12-08)
+
+Lo de las secciones 2.1, 3, 4, 5 y 9 que toca a las reservas, el aforo y las ventas está implementado y probado; el detalle y los riesgos aceptados están en `etapas/etapa-4-revision-de-seguridad.md`. Precisiones:
+
+- **Pertenencia:** el portal, la pantalla final y el pago simulado solo muestran reservas del cliente de la sesión; el código de reserva no da acceso por sí solo.
+- **Abuso de retenciones:** cuenta obligatoria, captcha, límites por IP y por cliente, tope de personas y de retenciones sin pagar. Sin captcha configurado, en producción la reserva online no se ofrece.
+- **Dinero:** `sales`, `sale_items`, `sale_discounts` y `payments` solo se agregan; `bookings`, `booking_items` y `payment_intents` no se borran.
+- **Lo que ve el cliente:** el motivo de una cancelación o de un cierre (la pantalla lo avisa al escribirlo); nunca las notas internas.
+- **Pendiente de infraestructura (viene de la etapa 0):** las quince tablas nuevas necesitan repetir el paso del usuario de la app después del despliegue.
+
 ## 8. Infraestructura
 
 - **Backups:** copia automática diaria de la base fuera de Railway (cifrada, en almacenamiento privado), con **prueba de restauración** periódica. Copia previa a cada despliegue a producción con migraciones.
