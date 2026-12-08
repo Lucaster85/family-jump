@@ -132,6 +132,14 @@ export const HELP_TOPICS: HelpTopic[] = [
     screens: [],
   },
   {
+    id: "cerrar-un-dia-con-reservas",
+    category: "Reservas",
+    title: "Cerrar un día con reservas",
+    keywords: ["cerrar", "cierre", "feriado", "lluvia", "corte de luz", "pasar reservas"],
+    file: "cerrar-un-dia-con-reservas.md",
+    screens: ["/admin/reservas/cierre"],
+  },
+  {
     id: "zonas-aforo-y-franjas",
     category: "Reservas",
     title: "Zonas, aforo y franjas",

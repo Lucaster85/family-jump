@@ -19,6 +19,7 @@ import {
   TimeRangeField,
   icons,
   useToast,
+  WarningLink,
 } from "@/ui";
 import { liftSlotBlockAction, saveSlotBlockAction } from "../actions/block-actions";
 
@@ -105,6 +106,7 @@ export function BlocksManager({
   const [lifting, setLifting] = React.useState<BlockView | null>(null);
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string>();
+  const [overbooked, setOverbooked] = React.useState<{ text: string; href: string }>();
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string[] | undefined>>();
   const fieldError = (name: string) => fieldErrors?.[`block.${name}`]?.[0];
   const set = (patch: Partial<BlockForm>) => setForm((f) => (f ? { ...f, ...patch } : f));
@@ -141,7 +143,14 @@ export function BlocksManager({
       return;
     }
     toast.show("Bloqueo guardado", "success");
-    if (result.data.warning) toast.show(result.data.warning, "error");
+    setOverbooked(
+      result.data.warning
+        ? {
+            text: result.data.warning,
+            href: `/admin/reservas/cierre?sede=${locationId}&fecha=${form.dateFrom}&zona=${form.zoneId}`,
+          }
+        : undefined,
+    );
     setForm(null);
     router.refresh();
   }
@@ -160,6 +169,7 @@ export function BlocksManager({
 
   return (
     <div className="flex flex-col gap-4">
+      {overbooked ? <WarningLink {...overbooked} label="Resolver esas reservas" /> : null}
       {locations.length > 1 ? (
         <Select
           id={`${uid}-location`}

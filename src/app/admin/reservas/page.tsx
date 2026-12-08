@@ -26,20 +26,31 @@ export default async function BookingsBoardPage({
     ? all
     : all.filter((l) => session?.locationIds.includes(l.id));
   const canCreateHeader = await hasPermission("bookings.create");
+  const canCloseHeader = await hasPermission("bookings.capacity");
   const header = (
     <PageHeader
       title="Reservas"
       description="Los turnos de cada zona, en vivo."
       helpTopic="el-tablero-de-reservas"
       action={
-        canCreateHeader ? (
-          <Link
-            href={`/admin/reservas/nueva${sede ? `?sede=${sede}` : ""}`}
-            className="inline-flex min-h-11 items-center gap-2 rounded-ui bg-brand px-4 font-medium text-brand-foreground hover:opacity-90"
-          >
-            <icons.Plus className="size-5" aria-hidden /> Nueva reserva
-          </Link>
-        ) : undefined
+        <div className="flex flex-wrap gap-2">
+          {canCloseHeader ? (
+            <Link
+              href={`/admin/reservas/cierre${sede ? `?sede=${sede}` : ""}`}
+              className="inline-flex min-h-11 items-center rounded-ui border-2 border-border px-4 font-medium"
+            >
+              Cerrar un día
+            </Link>
+          ) : null}
+          {canCreateHeader ? (
+            <Link
+              href={`/admin/reservas/nueva${sede ? `?sede=${sede}` : ""}`}
+              className="inline-flex min-h-11 items-center gap-2 rounded-ui bg-brand px-4 font-medium text-brand-foreground hover:opacity-90"
+            >
+              <icons.Plus className="size-5" aria-hidden /> Nueva reserva
+            </Link>
+          ) : null}
+        </div>
       }
     />
   );

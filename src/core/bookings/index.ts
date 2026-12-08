@@ -18,3 +18,4 @@ export * from "./web";
 export * from "./countdown";
 export * from "./changes";
 export * from "./notices";
+export * from "./closing";

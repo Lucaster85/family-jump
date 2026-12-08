@@ -16,6 +16,7 @@ import {
   TextField,
   TimeRangeField,
   useToast,
+  WarningLink,
 } from "@/ui";
 import {
   deleteCalendarExceptionAction,
@@ -73,6 +74,7 @@ export function CalendarManager({
   const [error, setError] = React.useState<string | undefined>();
   const [pending, setPending] = React.useState(false);
   const [removing, setRemoving] = React.useState<CalendarEntry | null>(null);
+  const [outside, setOutside] = React.useState<{ text: string; href: string }>();
 
   function reset(entry?: CalendarEntry) {
     setDate(entry?.date ?? "");
@@ -104,7 +106,11 @@ export function CalendarManager({
     toast.show(done, "success");
     // Etapa 4 (RS2): reservas en franjas que quedan fuera de horario.
     const warning = result.data && "warning" in result.data ? result.data.warning : null;
-    if (warning) toast.show(warning, "error");
+    setOutside(
+      warning
+        ? { text: warning, href: `/admin/reservas/cierre?sede=${locationId}&fecha=${date}` }
+        : undefined,
+    );
     setSheet(null);
     setRemoving(null);
     router.refresh();
@@ -125,6 +131,7 @@ export function CalendarManager({
   return (
     <>
       <div className="flex flex-col gap-3">
+        {outside ? <WarningLink {...outside} label="Ver y resolver esas reservas" /> : null}
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={() => {

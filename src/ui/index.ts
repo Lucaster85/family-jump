@@ -69,3 +69,4 @@ export { KioskFrame } from "./frames/kiosk-frame";
 export { SignaturePad } from "./signature-pad";
 export { DEFAULT_BRAND, themeCss, type Brand } from "./theme";
 export * as icons from "./icons";
+export { WarningLink } from "./warning-link";
