@@ -294,7 +294,7 @@ export function ReceptionForm({
             description="Configurá los saltos (pestaña Salto del producto) y que se vendan en el local."
           />
         ) : (
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {jumps.map((product) => (
               <li key={product.id}>
                 <Card className="flex items-center justify-between gap-2 p-3">
@@ -316,7 +316,7 @@ export function ReceptionForm({
         )}
         {extras.length ? (
           <FoldSection title="Medias y otros" defaultOpen>
-            <ul className="grid gap-2 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {extras.flatMap((product) =>
                 (product.variants.length ? product.variants : [{ id: "", name: "" }]).map(
                   (variant) => {

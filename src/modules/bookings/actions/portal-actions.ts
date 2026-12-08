@@ -30,6 +30,7 @@ import { instantSchema } from "../schemas";
 export const updateMyBookingParticipantsAction = defineAction({
   name: "bookings.portal.participants",
   access: { kind: "customer" },
+  module: "bookings",
   transactional: true,
   input: z.object({
     code: z.string().trim().min(1).max(10),
@@ -71,6 +72,7 @@ async function myReprogrammable(db: DbExecutor, userId: string | null, bookingCo
 export const quoteMyReprogramAction = defineAction({
   name: "bookings.portal.reprogramQuote",
   access: { kind: "customer" },
+  module: "bookings",
   rateLimit: { limit: 60, windowSeconds: 60 },
   input: z.object({ code, date: z.string().refine(isValidDateOnly, "La fecha no es válida") }),
   handler: ({ code: bookingCode, date }, { db, actorId }) =>
@@ -104,6 +106,7 @@ export const quoteMyReprogramAction = defineAction({
 export const reprogramMyBookingAction = defineAction({
   name: "bookings.portal.reprogram",
   access: { kind: "customer" },
+  module: "bookings",
   transactional: true,
   idempotent: true,
   rateLimit: { limit: 20, windowSeconds: 3600 },

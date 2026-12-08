@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { myBooking } from "@/core/bookings";
 import { findMyCustomer } from "@/core/customers";
 import { getDb } from "@/core/db/client";
+import { isModuleEnabled } from "@/core/modules";
 import { BookingError } from "@/core/bookings";
 import { WebBookingDone } from "@/modules/bookings/components/web-booking-done";
 import { webBookingView } from "@/modules/bookings/web-view";
@@ -16,6 +17,7 @@ export const metadata = { title: "Tu reserva", robots: { index: false, follow: f
  */
 export default async function BookingDonePage({ params }: { params: Promise<{ code: string }> }) {
   await connection();
+  if (!(await isModuleEnabled("bookings"))) notFound();
   const session = await getCustomerSession();
   const { code } = await params;
   if (!session) redirect(`/ingresar?volver=/reservar/listo/${encodeURIComponent(code)}`);

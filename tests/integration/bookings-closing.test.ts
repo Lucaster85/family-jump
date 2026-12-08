@@ -19,6 +19,10 @@ import { newId } from "../../src/core/ids";
 import { clearSettingsCache, setSetting } from "../../src/core/settings";
 import { applyPermissionDefaults, getEffectivePermissions } from "../../src/core/staff";
 import {
+  liftSlotBlockAction,
+  saveSlotBlockAction,
+} from "../../src/modules/bookings/actions/block-actions";
+import {
   bulkCancelBookingsAction,
   bulkReprogramBookingsAction,
   closeDayWithBookingsAction,
@@ -299,5 +303,27 @@ describe("cerrar un día con reservas", () => {
     });
     if (crossed.ok) expect(crossed.data[0].ok).toBe(false);
     expect((await reload(booking.id)).status).toBe("confirmed");
+  });
+
+  it("un bloqueo de otra sede no se crea ni se levanta", async () => {
+    const { location, manager } = await setup();
+    const elsewhere = await makeLocation(db);
+    const block = {
+      locationId: location,
+      dateFrom: dayOf(3),
+      dateTo: dayOf(3),
+      seats: null,
+      reason: "Evento",
+    };
+    operate(manager, elsewhere);
+    expect(await saveSlotBlockAction({ block })).toMatchObject({ ok: false });
+    expect(await db.select().from(slotBlocks)).toHaveLength(0);
+    operate(manager, location);
+    const saved = await saveSlotBlockAction({ block });
+    if (!saved.ok) throw new Error(saved.message);
+    operate(manager, elsewhere);
+    expect(await liftSlotBlockAction({ id: saved.data.id })).toMatchObject({ ok: false });
+    const [row] = await db.select().from(slotBlocks);
+    expect(row.archivedAt).toBeNull();
   });
 });

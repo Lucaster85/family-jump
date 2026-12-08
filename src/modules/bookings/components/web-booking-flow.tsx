@@ -238,7 +238,7 @@ export function WebBookingFlow({
           {jumps.length === 0 ? (
             <EmptyState title="Por ahora no hay saltos para reservar online" />
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {jumps.map((product) => (
                 <li key={product.id}>
                   <Card className="flex h-full flex-col gap-2">

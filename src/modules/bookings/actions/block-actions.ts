@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { audit, auditActorOf } from "@/core/audit";
 import {
+  BookingError,
   getSlotsPreview,
   liftSlotBlock,
   saveSlotBlock,
@@ -22,7 +23,11 @@ const id = z.string().length(26);
 
 export const saveSlotBlockAction = defineAction({
   name: "bookings.blocks.save",
-  access: capacity,
+  // De una sede en la que trabaja quien opera (un bloqueo no cambia de sede).
+  access: {
+    ...capacity,
+    locationId: (input: { block: { locationId: string } }) => input.block.locationId,
+  },
   transactional: true,
   input: z.object({ id: id.optional(), block: slotBlockInputSchema }),
   handler: ({ id: blockId, block }, { db, staff, approval }) =>
@@ -47,9 +52,12 @@ export const liftSlotBlockAction = defineAction({
   access: capacity,
   transactional: true,
   input: z.object({ id }),
-  handler: ({ id: blockId }, { db, staff }) =>
+  handler: ({ id: blockId }, { db, staff, session }) =>
     asAction(async () => {
       const before = await liftSlotBlock(db, blockId);
+      // La sede se sabe al leer el bloqueo: si no es de quien opera, se deshace todo.
+      if (!session?.isSuperadmin && !session?.locationIds.includes(before.locationId))
+        throw new BookingError("block_not_found", "Ese bloqueo ya no está activo.");
       await audit(db as never, {
         actor: auditActorOf(staff!),
         action: "slot_block.lifted",
