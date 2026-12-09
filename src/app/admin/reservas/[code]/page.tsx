@@ -91,7 +91,9 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
             <CardText className="text-sm">Llegar {detail.arrivalMinutes} minutos antes.</CardText>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            {canDiscount && detail.status === "confirmed" && detail.payments.length === 0 ? (
+            {canDiscount &&
+            detail.status === "confirmed" &&
+            (detail.payments.length === 0 || detail.balance.state === "to_collect") ? (
               <BookingDiscountButton
                 code={detail.code}
                 lines={detail.lines.map((line, index) => ({

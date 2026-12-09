@@ -285,7 +285,7 @@ describe("un descuento después (setBookingDiscount)", () => {
     ]);
   });
 
-  it("el encargado (30) no puede 50 % solo; una reserva con cobros no se descuenta", async () => {
+  it("el encargado (30) no puede 50 % solo; una reserva ya pagada no se descuenta", async () => {
     const { code } = await booked();
     const discount = { scope: "sale", lineIndex: null, kind: "percent", value: "50", reason: "x" };
     expect(
@@ -299,6 +299,39 @@ describe("un descuento después (setBookingDiscount)", () => {
         idempotencyKey: `k${keys++}`,
       }),
     ).toMatchObject({ ok: false, code: "booking_paid" });
+  });
+
+  it("pagada en parte: se descuenta hasta lo que falta cobrar y queda pagada", async () => {
+    const { code } = await booked();
+    // Pagó $ 10.000 de una reserva de $ 20.000 (por ejemplo, se la pasó a un día más caro).
+    setPaymentsReader(async (_db, ids) =>
+      ids.map((bookingId) => ({ bookingId, amount: "10000.00" })),
+    );
+    const set = (value: string) =>
+      setBookingDiscountAction(
+        {
+          code,
+          discount: { scope: "sale", lineIndex: null, kind: "amount", value, reason: "Cierre" },
+        } as never,
+        { idempotencyKey: `k${keys++}` },
+      );
+    const documents = () => db.select().from(sales);
+    // El 50 % supera el tope del encargado; el admin lo hace solo.
+    const [booking] = await db.select().from(bookings).where(eq(bookings.code, code));
+    operate(await makeStaff(db, "admin"), booking.locationId);
+    const over = await set("12000");
+    expect(over).toMatchObject({ ok: false, code: "discount_over_pending" });
+    if (!over.ok) expect(over.message).toMatch(/10\.000/);
+    expect(await documents()).toHaveLength(1);
+
+    expect(await set("10000")).toMatchObject({ ok: true, data: { total: "10000.00" } });
+    expect((await documents()).map((doc) => [doc.kind, doc.total]).sort()).toEqual([
+      ["credit", "-20000.00"],
+      ["sale", "10000.00"],
+      ["sale", "20000.00"],
+    ]);
+    // Ya no queda nada por cobrar.
+    expect(await set("100")).toMatchObject({ ok: false, code: "booking_paid" });
   });
 
   it("con una promo 3x2 y 10 % a toda la reserva: $1.000 en cada una que se paga", async () => {

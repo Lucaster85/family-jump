@@ -13,7 +13,7 @@ La reserva conserva los productos, las personas, quiénes saltan y los descuento
 Qué pasa con la plata:
 
 - **No había pagado nada:** se anula la venta con una nota de crédito y se hace una venta nueva con el precio de la hora nueva.
-- **Ya pagó y ahora cuesta más:** queda **A cobrar** la diferencia, en el local.
+- **Ya pagó y ahora cuesta más:** queda **A cobrar** la diferencia, en el local (se puede bonificar con **Hacer un descuento**).
 - **Ya pagó y cuesta igual o menos:** no se hace ningún movimiento y no se devuelve la diferencia.
 
 ## Cancelar

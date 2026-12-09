@@ -13,7 +13,7 @@ Para cuando hay que cerrar un día, o unas horas, que **ya tienen reservas** (un
 
 Cerrar **todo el día en todas las zonas** lo deja como día especial **Cerrado** en **Feriados y días especiales**. Un horario o una sola zona queda como **bloqueo** en **Bloqueos**. Para volver a abrir, sacá el día especial o levantá el bloqueo (las reservas que ya pasaste o cancelaste no vuelven solas).
 
-Al pasar una reserva valen las reglas de siempre de reprogramar: si ya estaba pagada y en el nuevo día cuesta más, queda **a cobrar** la diferencia en el local.
+Al pasar una reserva valen las reglas de siempre de reprogramar: si ya estaba pagada y en el nuevo día cuesta más, queda **a cobrar** la diferencia en el local. Si querés bonificarla, entrá a la reserva y usá **Hacer un descuento** por ese monto (con el motivo; según tu tope puede pedir la autorización de otra persona).
 
 Si llegaste desde un aviso de **horarios** o de un **bloqueo** que dejó reservas excedidas, la fecha ya viene puesta.
 
