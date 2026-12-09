@@ -37,7 +37,7 @@ jobs:
       R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
       R2_PRIVATE_BUCKET: ${{ secrets.R2_PRIVATE_BUCKET }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Instalar el cliente de MySQL
         run: sudo apt-get update && sudo apt-get install -y mysql-client
 
