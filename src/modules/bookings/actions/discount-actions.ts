@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import {
+  assertDiscountFits,
   BookingError,
   discountPlan,
   quoteBooking,
@@ -17,7 +18,8 @@ import { asAction } from "../errors";
 import { auditDiscounts, discountLimit } from "../discount-helpers";
 
 /**
- * Un descuento en una reserva ya cargada (plan de la etapa 4, paso RS7): solo confirmada y **sin cobros**;
+ * Un descuento en una reserva ya cargada (plan de la etapa 4, paso RS7): solo confirmada y, si ya tiene
+ * cobros, **hasta lo que falta cobrar**;
  * se recalcula con `quoteCart` y pasa por `rebillBooking` (nota de crédito de la venta vigente y venta
  * nueva). `bookings.discount` con su tope; por encima, autoriza con su PIN alguien con un tope mayor.
  */
@@ -55,6 +57,7 @@ async function previewOf(
     if (error instanceof DiscountError) throw new BookingError(error.code, error.message);
     throw error;
   }
+  await assertDiscountFits(db, booking.id, applied.total);
   return {
     booking,
     listTotal: before.quote.listTotal,

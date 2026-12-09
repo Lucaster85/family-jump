@@ -2,6 +2,7 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "../db/client";
 import { bookings, saleDiscounts, saleItems } from "../db/schema";
 import { nowUtc } from "../dates";
+import { compareMoney, formatMoney, subMoney, sumMoney, toDbMoney } from "../money";
 import type { QuoteLineInput, QuoteResult } from "../pricing/quote";
 import type { ManualDiscountInput } from "../sales/discounts";
 import { currentSaleOf, rebillBooking } from "../sales/service";
@@ -204,9 +205,34 @@ export async function recalculateBooking(
   return { ...result, total };
 }
 
-/** ¿La reserva tiene cobros? (un descuento después solo se hace sin cobros). */
-export async function hasPayments(db: DbExecutor, bookingId: string): Promise<boolean> {
-  return (await paymentsOfBookings(db, [bookingId])).length > 0;
+/** Lo cobrado de una reserva y lo que vale su venta vigente. */
+async function paidAndSold(db: DbExecutor, bookingId: string) {
+  const payments = await paymentsOfBookings(db, [bookingId]);
+  const sale = await currentSaleOf(db, bookingId);
+  return {
+    hasPayments: payments.length > 0,
+    paid: sumMoney(payments.map((payment) => payment.amount)),
+    sale,
+  };
+}
+
+/**
+ * Con cobros, un descuento solo baja **lo que falta cobrar** (decidido el 2026-12-08): nunca deja plata
+ * para devolver ni, si los precios cambiaron, más para cobrar que antes.
+ */
+export async function assertDiscountFits(db: DbExecutor, bookingId: string, newTotal: string) {
+  const { hasPayments, paid, sale } = await paidAndSold(db, bookingId);
+  if (!hasPayments || !sale) return;
+  if (compareMoney(newTotal, paid) < 0)
+    throw new BookingError(
+      "discount_over_pending",
+      `Ese descuento supera lo que falta cobrar (${formatMoney(toDbMoney(subMoney(sale.total, paid)))}).`,
+    );
+  if (compareMoney(newTotal, sale.total) >= 0)
+    throw new BookingError(
+      "discount_without_effect",
+      "Con los precios de hoy, ese descuento no baja lo que falta cobrar.",
+    );
 }
 
 /**
@@ -224,13 +250,18 @@ export async function setBookingDiscount(
   },
 ) {
   const { lines, discounts } = await discountPlan(db, booking, params.discount);
-  return recalculateBooking(db, booking, {
+  const recalculation = {
     lines,
     startsAt: booking.startsAt,
     discounts,
     authorizedBy: params.authorizedBy,
-    reason: "Descuento",
     quoteCart: params.quoteCart,
+  };
+  const { total } = await quoteBooking(db, booking, recalculation);
+  await assertDiscountFits(db, booking.id, total);
+  return recalculateBooking(db, booking, {
+    ...recalculation,
+    reason: "Descuento",
     now: params.now,
   });
 }
@@ -243,10 +274,11 @@ export async function discountPlan(
 ) {
   if (booking.status !== "confirmed")
     throw new BookingError("booking_not_confirmed", "Solo se descuenta una reserva confirmada.");
-  if (await hasPayments(db, booking.id))
+  const money = await paidAndSold(db, booking.id);
+  if (money.hasPayments && money.sale && compareMoney(money.paid, money.sale.total) >= 0)
     throw new BookingError(
       "booking_paid",
-      "La reserva ya tiene cobros: no se le puede hacer un descuento.",
+      "La reserva ya está pagada: no queda nada para descontar.",
     );
   const current = await currentSaleOf(db, booking.id);
   if (!current) throw new BookingError("no_sale", "La reserva no tiene venta vigente.");

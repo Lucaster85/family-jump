@@ -4,7 +4,7 @@ Un descuento inmediato se hace en el momento, en recepción: por un cumpleaños,
 
 ## Hacerlo
 
-1. En el resumen de **Nueva reserva** (o en el detalle de una reserva confirmada), tocá **Hacer un descuento**.
+1. En el resumen de **Nueva reserva** (o en el detalle de una reserva confirmada con algo por cobrar), tocá **Hacer un descuento**.
 2. Elegí **A toda la reserva** o una línea.
 3. **Porcentaje** o **Monto**, y el valor.
 4. El **motivo** (obligatorio).
@@ -20,7 +20,11 @@ Si el descuento supera tu tope, aparece **"Necesitás la autorización de alguie
 
 ## Después de cargar la reserva
 
-En el detalle de una reserva **confirmada y sin cobros** también podés hacer un descuento: el sistema deja una **nota de crédito** de la venta anterior y una **venta nueva** con el descuento (las ventas nunca se modifican). Una reserva que ya tiene cobros no se puede descontar.
+En el detalle de una reserva **confirmada** también podés hacer un descuento: el sistema deja una **nota de crédito** de la venta anterior y una **venta nueva** con el descuento (las ventas nunca se modifican).
+
+Si la reserva **ya tiene cobros**, el descuento llega como mucho hasta **lo que falta cobrar**: sirve, por ejemplo, para bonificar la diferencia de una reserva pagada que se pasó a un día más caro. Una reserva totalmente pagada no se descuenta (no se genera plata para devolver).
+
+El tope se mide sobre el total de la reserva: bonificar $ 10.000 de una de $ 20.000 es un 50 %.
 
 Todo descuento queda en la **auditoría**: quién, quién autorizó, motivo, porcentaje y monto.
 
